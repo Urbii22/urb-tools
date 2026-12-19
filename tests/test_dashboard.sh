@@ -85,6 +85,7 @@ test_dashboard_navigation_order_keys_and_blue_enabled() {
     dash_key_index s; assert_eq "${DI_LABEL[DASH_KIDX]}" "SESSIONS"
     dash_key_index p; assert_eq "${DI_LABEL[DASH_KIDX]}" "PALETTE"
     dash_key_index w; assert_eq "${DI_LABEL[DASH_KIDX]}" "WORKSPACES"
+    dash_key_index t; assert_eq "${DI_LABEL[DASH_KIDX]}" "PRODUCTIVITY"
     dash_key_index h; assert_eq "${DI_LABEL[DASH_KIDX]}" "HELP"
     dash_key_index q; assert_eq "${DI_LABEL[DASH_KIDX]}" "EXIT"
     assert_fail dash_key_index x

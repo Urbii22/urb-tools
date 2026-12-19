@@ -37,6 +37,10 @@ _urb_read_theme() {
 _urb_read_theme "${URB_GOD_DIR:-}/themes/urb.theme"
 [[ "${URB_PROFILE_THEME:-urb}" =~ '^[a-z]+$' && "${URB_PROFILE_THEME:-urb}" != urb ]] && \
     _urb_read_theme "${URB_GOD_DIR:-}/themes/${URB_PROFILE_THEME}.theme"
+if [[ -r "${URB_GOD_DIR:-}/../lib/appearance.sh" ]]; then
+    source "$URB_GOD_DIR/../lib/appearance.sh"
+    urb_appearance
+fi
 : "${URB_C_PRIMARY:=51}" "${URB_C_ELECTRIC:=39}" "${URB_C_GREEN:=48}" "${URB_C_WARN:=220}"
 : "${URB_C_BAD:=196}" "${URB_C_WHITE:=255}" "${URB_C_DIM:=242}"
 _urb_tag="${URB_PROFILE_TAG:-GOD}"
@@ -193,7 +197,7 @@ if (( $+functions[compdef] )); then
         local -a ids lines
         local REPLY line
         if (( CURRENT == 2 )); then
-            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette serve manual help version
+            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity theme update serve manual help version
             return
         fi
         case "${words[2]}" in
@@ -312,6 +316,10 @@ if (( $+functions[compdef] )); then
                 if (( CURRENT == 3 )); then compadd -- list info attach kill menu
                 elif (( CURRENT == 4 )); then compadd -- god red blue
                 fi ;;
+            update) (( CURRENT == 3 )) && compadd -- check apply ;;
+            theme)
+                if (( CURRENT == 3 )); then compadd -- list set
+                elif [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal; fi ;;
             workspace|ws)
                 if (( CURRENT == 3 )); then
                     compadd -- list new show open edit duplicate favorite delete help
@@ -339,7 +347,7 @@ if (( $+functions[compdef] )); then
             config)  (( CURRENT == 3 )) && compadd -- show path init edit set ;;
             scan)    (( CURRENT == 3 )) && compadd -- profiles results; _files ;;
             help)
-                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette serve manual
+                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity theme update serve manual
                 elif [[ "${words[3]}" == red ]] && (( CURRENT == 4 )); then
                     compadd -- shell lab target recon scans services findings notes report context
                 fi ;;

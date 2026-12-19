@@ -10,6 +10,8 @@
 
 [[ -n "${_URB_UI_LOADED:-}" ]] && return 0
 _URB_UI_LOADED=1
+source "${URB_HOME}/lib/appearance.sh"
+source "${URB_HOME}/modules/themes.sh"
 
 UI_COLS=80
 UI_ROWS=24
@@ -63,6 +65,7 @@ ui_init_theme() {
         # Sin color, el resaltado en vídeo inverso solo si es una terminal
         [[ -t 1 ]] || T_SEL=""
     fi
+    theme_apply_ui "${1:-}"
 }
 
 # =============================================================================

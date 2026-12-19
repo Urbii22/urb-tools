@@ -113,7 +113,7 @@ ok "Bash ${BASH_VERSION}"
 REQUIRED=("ip:iproute2" "ss:iproute2" "ps:procps" "df:coreutils" "awk:mawk" "sed:sed" "find:findutils" "tput:ncurses-bin")
 OPTIONAL=("nmap:nmap" "fzf:fzf" "figlet:figlet" "curl:curl" "ping:iputils-ping" "less:less" "tmux:tmux" "zsh:zsh" "python3:python3" "xclip:xclip")
 # God Mode (urb god): solo necesita tmux y zsh; sin ellos, el resto funciona igual
-GOD_FILES=(bin/urb-help lib/engine.sh modules/serve.sh commands/red-recon.spec commands/serve.spec docs/COMMANDS.md docs/EXAMPLES.md docs/ATAJOS.md godmode/god.sh godmode/session.sh modules/sessions.sh lib/findings.sh modules/findings.sh lib/scans.sh lib/nmap_services.py lib/investigation.py lib/blue_store.py lib/blue_ingest.py lib/blue_detect.py lib/blue_cli.py modules/blue.sh modules/inventory.sh godmode/tmux.conf godmode/zsh/.zshenv godmode/zsh/.zshrc godmode/hud/status.sh godmode/animations/fx.sh godmode/themes/urb.theme godmode/themes/god.theme godmode/themes/red.theme godmode/themes/blue.theme godmode/profiles/god.profile godmode/profiles/red.profile godmode/profiles/blue.profile lib/lab.sh lib/diagnose.sh modules/red.sh modules/layout.sh modules/workspace.sh modules/palette.sh)
+GOD_FILES=(bin/urb-help lib/engine.sh modules/serve.sh commands/red-recon.spec commands/serve.spec docs/COMMANDS.md docs/EXAMPLES.md docs/ATAJOS.md godmode/god.sh godmode/session.sh modules/sessions.sh lib/findings.sh modules/findings.sh lib/scans.sh lib/nmap_services.py lib/investigation.py lib/blue_store.py lib/blue_ingest.py lib/blue_detect.py lib/blue_cli.py modules/blue.sh modules/inventory.sh godmode/tmux.conf godmode/zsh/.zshenv godmode/zsh/.zshrc godmode/hud/status.sh godmode/animations/fx.sh godmode/themes/urb.theme godmode/themes/god.theme godmode/themes/red.theme godmode/themes/blue.theme godmode/profiles/god.profile godmode/profiles/red.profile godmode/profiles/blue.profile lib/lab.sh lib/diagnose.sh modules/red.sh modules/layout.sh modules/workspace.sh modules/palette.sh modules/productivity.sh modules/update.sh lib/appearance.sh modules/themes.sh)
 missing_req=() missing_opt=() pkgs=()
 for e in "${REQUIRED[@]}"; do has "${e%%:*}" || { missing_req+=("${e%%:*}"); pkgs+=("${e#*:}"); }; done
 for e in "${OPTIONAL[@]}"; do has "${e%%:*}" || { missing_opt+=("${e%%:*}"); pkgs+=("${e#*:}"); }; done
@@ -288,6 +288,9 @@ else
         [[ -f "${SRC_DIR}/${f}" ]] && cp -- "${SRC_DIR}/${f}" "$STAGING/"
     done
     printf 'installed=%s\nsource=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$SRC_DIR" >"${STAGING}/${MARKER}"
+    if [[ -e "$SRC_DIR/.git" ]] && revision=$(git -C "$SRC_DIR" rev-parse HEAD 2>/dev/null); then
+        printf 'revision=%s\n' "$revision" >>"${STAGING}/${MARKER}"
+    fi
     chmod +x -- "${STAGING}/bin/urb" "${STAGING}/bin/urb-help" "${STAGING}"/modules/*.sh "${STAGING}"/godmode/god.sh "${STAGING}"/godmode/hud/status.sh 2>/dev/null
     if ! verify_tree "$STAGING" 1; then
         rm -rf -- "$STAGING"; err "New version not installed; the existing installation was not modified."; exit 1

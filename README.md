@@ -125,7 +125,7 @@ Los modificadores se combinan en cualquier orden, usan el objetivo del laborator
 ```
 TERMINAL ENVIRONMENTS   [G] GOD MODE   [R] RED MODE   [B] BLUE MODE (COMING SOON)   [Z] NORMAL SHELL
 CYBERSECURITY TOOLS     [1] RECON  [2] NETWORK  [3] MONITOR  [4] LOGS  [5] CTF
-SYSTEM                  [6] SETTINGS  [S] SESSIONS  [W] WORKSPACES  [P] PALETTE  [H] HELP  [Q] EXIT
+SYSTEM                  [6] SETTINGS  [S] SESSIONS  [W] WORKSPACES  [T] PRODUCTIVITY  [P] PALETTE  [H] HELP  [Q] EXIT
 ```
 
 | Tecla | Acción |
@@ -135,6 +135,7 @@ SYSTEM                  [6] SETTINGS  [S] SESSIONS  [W] WORKSPACES  [P] PALETTE 
 | `G` `R` `Z` | GOD, RED, Zsh normal |
 | `1`–`6` | Herramientas y SETTINGS (los números de siempre) |
 | `W` | Abrir, crear y editar grupos de 1 a 9 paneles de QTerminal |
+| `T` | Notas, tareas y snippets personales o de un workspace |
 | `P` | Buscar acciones y workspaces, guardar favoritos y recuperar las últimas cinco acciones |
 | `S` · `H` | Sesiones · ayuda |
 | `Ctrl+L` | Refrescar datos |
@@ -488,6 +489,12 @@ Un árbol plegable con todas las sesiones abiertas, agrupadas por perfil y con s
 - `Detached from …`: te has desconectado (`Ctrl+B d` o has cerrado la ventana). La sesión sigue viva.
 - `… off. Session ended: its last shell exited …`: terminó la última shell de la sesión (`exit`, `Ctrl+D`) o alguien la cerró (`urb sessions kill`, `kill-session`). tmux no permite distinguir entre estos casos.
 - `… tmux server ended unexpectedly`: el servidor tmux murió estando conectado. Es un error (código 1), no una salida normal.
+
+### Productividad, temas y actualizaciones
+
+Pulsa **T**, elige **General** o un workspace y entra en **Notes**, **Tasks** o **Snippets**. También puedes buscar el workspace en **P** y elegir **Productivity**.
+
+En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
 
 ### Workspaces (`urb ws`)
 

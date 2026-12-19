@@ -27,6 +27,9 @@ _PALETTE=(
     'red|RED guide|help red|laboratorio ayuda'
     'help|All commands|help|comandos ayuda'
     'workspaces|Workspaces|ws|paneles espacios plantillas'
+    'productivity|Productivity|productivity|notes notas tasks tareas snippets fragmentos'
+    'themes|Themes|theme list|temas colores'
+    'update|Check updates|update check|actualizaciones actualizar'
 )
 
 _palette_save() (
@@ -130,7 +133,7 @@ palette_main() {
         toggle="Add favorite"; mode=add
         if [[ "${items[index]}" == '*'* ]]; then toggle="Remove favorite"; mode=remove; fi
         local -a actions=("Run|urb $cmd" "$toggle|${selected#ws-}")
-        [[ "$selected" == ws-* ]] && actions+=("Edit workspace|urb ws edit ${selected#ws-}")
+        [[ "$selected" == ws-* ]] && actions+=("Edit workspace|urb ws edit ${selected#ws-}" "Productivity|Notes, tasks and snippets")
         ui_menu PALETTE "urb $cmd" "${actions[@]}" || continue
         ui_suspend
         if [[ "$selected" == ws-* && "$UI_CHOICE" != 0 ]]; then
@@ -138,7 +141,8 @@ palette_main() {
                 "${URB_HOME}/bin/urb" ws favorite "${selected#ws-}" || ui_pause
             else
                 ui_screen_leave
-                "${URB_HOME}/bin/urb" ws edit "${selected#ws-}"
+                if (( UI_CHOICE == 2 )); then "${URB_HOME}/bin/urb" ws edit "${selected#ws-}"
+                else "${URB_HOME}/bin/urb" productivity "${selected#ws-}"; fi
                 ui_screen_enter
             fi
             continue
@@ -148,9 +152,9 @@ palette_main() {
             continue
         fi
         read -r -a args <<< "$cmd"
-        if [[ "$selected" == workspaces ]]; then
+        if [[ "$selected" == workspaces || "$selected" == productivity ]]; then
             ui_screen_leave
-            "${URB_HOME}/bin/urb" ws
+            "${URB_HOME}/bin/urb" "${args[@]}"
             ui_screen_enter
             continue
         fi

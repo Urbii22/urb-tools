@@ -46,6 +46,7 @@ DASH_ITEMS=(
     "SYS|6|SETTINGS|Configuration|tool|settings_menu|ready"
     "SYS|S|SESSIONS|GOD / RED / BLUE sessions: state and reconnect|sys|sessions|ready"
     "SYS|W|WORKSPACES|Save and open groups of QTerminal panes|sys|workspace|ready"
+    "SYS|T|PRODUCTIVITY|Notes, tasks and snippets by workspace|sys|productivity|ready"
     "SYS|P|PALETTE|Search actions, favorites and recent commands|sys|palette|ready"
     "SYS|H|HELP|Commands, keys and manual|sys|help|ready"
     "SYS|Q|EXIT|Close URB Terminal|sys|exit|ready"
@@ -267,7 +268,7 @@ _dash_draw() {
     ui_fit txt " ${DASH_STATUS}" "$W"
     if [[ -n "$DASH_STATUS" ]]; then ui_at "$row" "$x0" "${DASH_STATUS_COL}${txt}${C_RESET}"
     else ui_at "$row" "$x0" "$txt"; fi
-    ui_fit txt " ${G_UP}${G_DOWN} move  ${G_ENTER} open  W workspaces  P palette  G R B Z terminals  1-6 tools  S sessions  H help  q quit" "$W"
+    ui_fit txt " ${G_UP}${G_DOWN} move  ${G_ENTER} open  W workspaces  T productivity  P palette  G R B Z terminals  1-6 tools  S sessions  H help  q quit" "$W"
     ui_at $(( row + 1 )) "$x0" "${T_DIM}${txt}${C_RESET}"
     ui_flush
 }
@@ -419,6 +420,7 @@ _dash_launch() {
     # Los ajustes pueden haber cambiado dentro del módulo (SETTINGS)
     urb_load_config
     [[ "${URB_NO_ANIM:-0}" == "1" ]] && URB_CFG[ANIMATIONS]=0
+    ui_init_theme
     ui_resume
 }
 
@@ -605,6 +607,7 @@ _dash_activate() {
                 sessions) ui_suspend; _dash_sessions ;;
                 palette)  _dash_child 0 1 "${URB_HOME}/bin/urb" palette ;;
                 workspace) _dash_child 0 1 "${URB_HOME}/bin/urb" ws ;;
+                productivity) _dash_child 0 1 "${URB_HOME}/bin/urb" productivity ;;
             esac ;;
     esac
     return 0

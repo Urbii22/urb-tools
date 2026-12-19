@@ -147,6 +147,8 @@ settings_menu() {
             "Animations|Toggle animations (now: ${anim})" \
             "Menu engine|Toggle builtin / fzf (now: $(cfg MENU_ENGINE builtin))" \
             "Doctor|Check dependencies and environment" \
+            "Themes|Preview and apply (now: $URB_APPEARANCE)" \
+            "Update|Check GitHub main and confirm before updating" \
             "Back|Return to dashboard" || return 0
         case "$UI_CHOICE" in
             0) settings_paths; settings_show ;;
@@ -158,6 +160,8 @@ settings_menu() {
                else msg_warn "fzf is not installed (sudo apt install fzf)."; fi
                msg_ok "Menu engine: $(cfg MENU_ENGINE builtin)" ;;
             4) urb_doctor ;;
+            5) theme_menu; continue ;;
+            6) update_main apply ;;
             *) return 0 ;;
         esac
         ui_pause

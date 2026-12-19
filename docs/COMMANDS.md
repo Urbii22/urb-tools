@@ -1,5 +1,29 @@
 # URB-Tools — Manual de comandos
 
+## Productividad
+
+Abre **T** o `urb productivity`. Elige **General** para tus cosas personales o un workspace guardado. Para entrar directamente usa `urb productivity Dev` o busca `Dev` en la paleta y selecciona **Productivity**.
+
+- **Notes**. **Notebook** abre el mismo Markdown que el panel Notes del workspace. **New** crea una nota aparte. En nano guarda con **Ctrl+O**, **Enter** y sal con **Ctrl+X**.
+- **Tasks**. **New** añade una tarea. Selecciona una pendiente para marcar **Complete** o una terminada para elegir **Reopen**. Las pendientes aparecen primero.
+- **Snippets**. **New** guarda un fragmento de texto en nano. Usa **Open & edit** para revisarlo y **Copy text** para copiarlo con wl-copy, xclip o xsel. URB nunca ejecuta el fragmento.
+
+Las notas y los snippets admiten nombres de 1 a 40 letras inglesas, números, guiones y guiones bajos. Empieza por una letra o un número. Los datos se guardan en texto plano en `~/.local/share/urb-tools/productivity/` y el cuaderno de cada workspace en `workspaces/notes/` bajo la misma raíz de URB. Se respeta `XDG_DATA_HOME`. Borrar la definición de un workspace conserva los datos, que vuelven a estar disponibles si recreas el mismo nombre.
+
+## Temas
+
+En **6 → Themes** elige una paleta y revisa la vista previa antes de pulsar **Apply**. **Back** conserva el tema anterior. El dashboard cambia al volver de SETTINGS. Para ver todos los cambios de colores en el prompt, HUD y animaciones abre sesiones nuevas. La interfaz necesita 256 colores para mostrar la paleta personalizada.
+
+`urb theme list` muestra el tema actual. Usa `urb theme set matrix`, o elige `blood`, `cyberpunk`, `arctic`, `retro` o `minimal`. `urb theme set classic` recupera los colores propios de cada perfil. La preferencia se guarda en `~/.config/urb-tools/theme` (respeta `XDG_CONFIG_HOME`).
+
+## Actualizaciones
+
+**6 → Update** consulta `main` de Urbii22/urb-tools y muestra los identificadores y hasta doce commits recientes. Para consultar sin aplicar usa `urb update check`. Para confirmar y actualizar usa `urb update apply`. Hace falta Git y conexión a GitHub.
+
+URB exige un clon en `main` sin cambios pendientes y una actualización por avance directo. Antes de avanzar guarda la revisión anterior en una rama local `urb-backup/...`. Puedes verla con `git branch --list 'urb-backup/*'`. La copia cubre el código. Los datos personales se mantienen aparte.
+
+En modo `--link` o desde `./bin/urb` se actualiza el clon. Una instalación normal comprueba también los archivos instalados y vuelve a ejecutar el instalador sin instalar dependencias. Si tu instalación es anterior a esta función, actualiza el clon y ejecuta una vez `./install.sh` para registrar la revisión. Después de actualizar, cierra y vuelve a abrir URB.
+
 ## urb workspace
 
 **W** en el dashboard y `urb ws` abren el mismo selector. Elige un nombre con las flechas y pulsa **Enter**. Cada apertura crea una pestaña de QTerminal con paneles nuevos. Para retomar una sesión tmux que ya está en marcha usa **S**. Los casos de `urb blue workspace` se gestionan por separado.
@@ -220,6 +244,7 @@ Abre URB Terminal, el **centro de control**: un dashboard con datos reales (host
 | SYSTEM | `6` | SETTINGS | Configuración |
 | | `S` | SESSIONS | Lista las sesiones y permite elegir cuál retomar |
 | | `W` | WORKSPACES | Guarda y abre grupos de paneles |
+| | `T` | PRODUCTIVITY | Notas, tareas y snippets personales o de un workspace |
 | | `P` | PALETTE | Busca acciones y workspaces |
 | | `H` | HELP | `urb help` (con `less`) |
 | | `Q` / `Esc` | EXIT | Cerrar el dashboard y volver a la terminal |

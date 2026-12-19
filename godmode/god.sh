@@ -268,6 +268,7 @@ god_start() {
     local clip; clip="$(god_clip_cmd)"
     urb_read_theme "${GOD_DIR}/themes/urb.theme" 1
     [[ "$P_THEME" != "urb" ]] && urb_read_theme "${GOD_DIR}/themes/${P_THEME}.theme" 1
+    urb_appearance
     export URB_GOD_DIR="$GOD_DIR" URB_GOD_TERM="$term" URB_GOD_HUD_POSITION="$pos" URB_GOD_CLIP="$clip"
     export URB_PROFILE="$P_PROFILE" URB_PROFILE_TAG="$P_TAG" URB_PROFILE_LABEL="$P_LABEL" \
            URB_PROFILE_THEME="$P_THEME" URB_PROFILE_HUD="$P_HUD" URB_PROFILE_CMD="$P_CMD"
