@@ -26,6 +26,7 @@ _PALETTE=(
     'blue|BLUE guide|help blue|soc ayuda'
     'red|RED guide|help red|laboratorio ayuda'
     'help|All commands|help|comandos ayuda'
+    'workspaces|Workspaces|ws|paneles espacios plantillas'
 )
 
 _palette_save() (
@@ -42,7 +43,7 @@ _palette_save() (
         if [[ -f "$file" ]]; then
             while IFS= read -r old; do
                 (( limit > 0 )) || break
-                [[ "$old" != "$id" && "$old" =~ ^[a-z]+$ ]] || continue
+                [[ "$old" != "$id" ]] && _palette_id "$old" || continue
                 printf '%s\n' "$old" || return 1
                 limit=$(( limit - 1 ))
             done < "$file"
@@ -50,10 +51,14 @@ _palette_save() (
     } > "$tmp" && mv -fT -- "$tmp" "$file"
 )
 
+_palette_id() {
+    [[ "$1" =~ ^[a-z]+$ ]] || { [[ "$1" == ws-* ]] && _ws_name "${1#ws-}"; }
+}
+
 _palette_rows() {
     local query="${1,,}" row id label cmd key mark
-    local -a order=()
-    local -A seen=() stars=() last=()
+    local -a order=() catalog=("${_PALETTE[@]}") WS_NAMES WS_ITEMS WS_STARS
+    local -A seen=() stars=() last=() by_id=()
     ids=(); items=(); commands=()
     if [[ -f "$favorites" ]]; then
         while IFS= read -r key; do
@@ -63,23 +68,29 @@ _palette_rows() {
     fi
     if [[ -f "$recent" ]]; then
         while IFS= read -r key; do
-            [[ "$key" =~ ^[a-z]+$ ]] || continue
+            _palette_id "$key" || continue
             last[$key]=1; order+=("$key")
         done < "$recent"
     fi
-    for row in "${_PALETTE[@]}"; do order+=("${row%%|*}"); done
+    _ws_collect
+    for key in "${WS_NAMES[@]}"; do
+        catalog+=("ws-$key|$key|ws open $key|workspace espacio")
+    done
+    for key in "${WS_STARS[@]}"; do stars[ws-$key]=1; done
+    order=("${WS_STARS[@]/#/ws-}" "${order[@]}")
+    for row in "${catalog[@]}"; do
+        id="${row%%|*}"; by_id[$id]="$row"; order+=("$id")
+    done
     for key in "${order[@]}"; do
         [[ -z "${seen[$key]:-}" ]] || continue
         seen[$key]=1
-        for row in "${_PALETTE[@]}"; do
-            [[ "$row" == "$key|"* && "${row,,}" == *"$query"* ]] || continue
-            IFS='|' read -r id label cmd _ <<< "$row"
-            mark=' '
-            [[ -n "${last[$id]:-}" ]] && mark='+'
-            [[ -n "${stars[$id]:-}" ]] && mark='*'
-            ids+=("$id"); items+=("$mark $label|urb $cmd"); commands+=("$cmd")
-            break
-        done
+        row="${by_id[$key]:-}"
+        [[ -n "$row" && "${row,,}" == *"$query"* ]] || continue
+        IFS='|' read -r id label cmd _ <<< "$row"
+        mark=' '
+        [[ -n "${last[$id]:-}" ]] && mark='+'
+        [[ -n "${stars[$id]:-}" ]] && mark='*'
+        ids+=("$id"); items+=("$mark $label|urb $cmd"); commands+=("$cmd")
     done
 }
 
@@ -118,13 +129,31 @@ palette_main() {
         cmd="${commands[index]}"
         toggle="Add favorite"; mode=add
         if [[ "${items[index]}" == '*'* ]]; then toggle="Remove favorite"; mode=remove; fi
-        ui_menu PALETTE "urb $cmd" "Run|urb $cmd" "$toggle|$selected" || continue
+        local -a actions=("Run|urb $cmd" "$toggle|${selected#ws-}")
+        [[ "$selected" == ws-* ]] && actions+=("Edit workspace|urb ws edit ${selected#ws-}")
+        ui_menu PALETTE "urb $cmd" "${actions[@]}" || continue
         ui_suspend
+        if [[ "$selected" == ws-* && "$UI_CHOICE" != 0 ]]; then
+            if (( UI_CHOICE == 1 )); then
+                "${URB_HOME}/bin/urb" ws favorite "${selected#ws-}" || ui_pause
+            else
+                ui_screen_leave
+                "${URB_HOME}/bin/urb" ws edit "${selected#ws-}"
+                ui_screen_enter
+            fi
+            continue
+        fi
         if (( UI_CHOICE == 1 )); then
             _palette_save "$favorites" "$selected" "${#_PALETTE[@]}" "$mode" || { msg_warn "Cannot save favorites"; ui_pause; }
             continue
         fi
         read -r -a args <<< "$cmd"
+        if [[ "$selected" == workspaces ]]; then
+            ui_screen_leave
+            "${URB_HOME}/bin/urb" ws
+            ui_screen_enter
+            continue
+        fi
         if "${URB_HOME}/bin/urb" "${args[@]}"; then
             _palette_save "$recent" "$selected" 5 || msg_warn "Cannot save recent actions"
         fi

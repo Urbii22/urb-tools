@@ -193,7 +193,7 @@ if (( $+functions[compdef] )); then
         local -a ids lines
         local REPLY line
         if (( CURRENT == 2 )); then
-            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout palette serve manual help version
+            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette serve manual help version
             return
         fi
         case "${words[2]}" in
@@ -312,6 +312,16 @@ if (( $+functions[compdef] )); then
                 if (( CURRENT == 3 )); then compadd -- list info attach kill menu
                 elif (( CURRENT == 4 )); then compadd -- god red blue
                 fi ;;
+            workspace|ws)
+                if (( CURRENT == 3 )); then
+                    compadd -- list new show open edit duplicate favorite delete help
+                elif (( CURRENT == 4 )) && [[ ${words[3]} == (show|open|edit|duplicate|favorite|delete) ]]; then
+                    local -a ws_files
+                    ws_files=("${XDG_DATA_HOME:-$HOME/.local/share}"/urb-tools/workspaces/*.ws(N:t:r))
+                    (( ${#ws_files} )) && compadd -- "${ws_files[@]}"
+                elif (( CURRENT == 5 )) && [[ ${words[3]} == new ]]; then
+                    compadd -- general development laboratory soc system {1..9}
+                fi ;;
             layout)
                 if (( CURRENT == 3 )); then
                     compadd -- {2..9} add show edit reset help
@@ -329,7 +339,7 @@ if (( $+functions[compdef] )); then
             config)  (( CURRENT == 3 )) && compadd -- show path init edit set ;;
             scan)    (( CURRENT == 3 )) && compadd -- profiles results; _files ;;
             help)
-                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout palette serve manual
+                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette serve manual
                 elif [[ "${words[3]}" == red ]] && (( CURRENT == 4 )); then
                     compadd -- shell lab target recon scans services findings notes report context
                 fi ;;

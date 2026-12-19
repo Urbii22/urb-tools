@@ -197,6 +197,11 @@ layout_open() {
     command -v busctl >/dev/null 2>&1 || { msg_err "urb layout needs busctl (systemd), which was not found."; return 1; }
     _layout_ensure_file "$file" "$@" || { msg_err "Could not create ${file}."; return 1; }
     _layout_read "$file" "$@" || return 1
+    _layout_open_panes "$@"
+}
+
+# Tanto layout como workspace preparan LAYOUT_DIR y LAYOUT_CMD antes de abrir.
+_layout_open_panes() {
     if ! _lq_find_service; then
         msg_err "No QTerminal found on D-Bus: urb layout only works in QTerminal."
         return 1

@@ -25,7 +25,7 @@ unset _urb_src
 for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/findings.sh lib/scans.sh lib/engine.sh lib/dashboard.sh \
           modules/scan.sh modules/network.sh modules/monitor.sh \
           modules/logs.sh modules/ctf.sh modules/settings.sh modules/red.sh modules/findings.sh modules/inventory.sh \
-          modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/palette.sh; do
+          modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/workspace.sh modules/palette.sh; do
     # shellcheck source=/dev/null
     source "${URB_HOME}/${_f}" || { echo "urb: failed to load ${_f}" >&2; exit 1; }
 done
@@ -49,12 +49,13 @@ urb_help() {
         blue)             blue_help; return $? ;;
         sessions|session) sessions_help; return 0 ;;
         layout)           layout_help; return 0 ;;
+        workspace|ws)     ws_help; return 0 ;;
         palette)          palette_help; return 0 ;;
         serve)            eng_help serve; return $? ;;
         manual)           urb_manual_help; return 0 ;;
         help|version)     ;;
         *) msg_err "No help topic '${topic}'."
-           msg_dim "    Topics: scan network monitor logs ctf config god red blue sessions layout palette serve manual"
+           msg_dim "    Topics: scan network monitor logs ctf config god red blue sessions layout workspace palette serve manual"
            return 2 ;;
     esac
     ui_print_logo
@@ -78,6 +79,7 @@ ${C_BOLD}COMMANDS${C_RESET}
   ${T_KEY}blue${C_RESET} [command]       URB Blue: offline SOC investigation
   ${T_KEY}sessions${C_RESET} [action]    List / inspect / attach / end GOD, RED and BLUE sessions
   ${T_KEY}layout${C_RESET} [N|add APP]   Open a QTerminal layout or add to the active tab
+  ${T_KEY}workspace${C_RESET} (ws)       Save and open QTerminal workspaces (dashboard W)
   ${T_KEY}palette${C_RESET} [text]       Find actions, favorites and recent commands (dashboard P)
   ${T_KEY}serve${C_RESET} [options]      Local HTTP server for the current directory (python3)
   ${T_KEY}doctor${C_RESET}               Check dependencies and environment
@@ -227,6 +229,7 @@ main() {
         manual|man)          urb_manual "$@" ;;
         sessions|session)   sessions_main "$@" ;;
         layout)              layout_main "$@" ;;
+        workspace|ws)        ws_main "$@" ;;
         palette)             palette_main "$@" ;;
         help|-h|--help)      urb_help "$@" ;;
         version|-v|--version) urb_version ;;

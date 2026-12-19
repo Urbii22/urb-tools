@@ -45,6 +45,7 @@ DASH_ITEMS=(
     "TOOLS|5|CTF|Laboratory Management|tool|ctf_menu|ready"
     "SYS|6|SETTINGS|Configuration|tool|settings_menu|ready"
     "SYS|S|SESSIONS|GOD / RED / BLUE sessions: state and reconnect|sys|sessions|ready"
+    "SYS|W|WORKSPACES|Save and open groups of QTerminal panes|sys|workspace|ready"
     "SYS|P|PALETTE|Search actions, favorites and recent commands|sys|palette|ready"
     "SYS|H|HELP|Commands, keys and manual|sys|help|ready"
     "SYS|Q|EXIT|Close URB Terminal|sys|exit|ready"
@@ -266,7 +267,7 @@ _dash_draw() {
     ui_fit txt " ${DASH_STATUS}" "$W"
     if [[ -n "$DASH_STATUS" ]]; then ui_at "$row" "$x0" "${DASH_STATUS_COL}${txt}${C_RESET}"
     else ui_at "$row" "$x0" "$txt"; fi
-    ui_fit txt " ${G_UP}${G_DOWN} move  ${G_ENTER} open  P palette  G R B Z terminals  1-6 tools  S sessions  H help  q quit" "$W"
+    ui_fit txt " ${G_UP}${G_DOWN} move  ${G_ENTER} open  W workspaces  P palette  G R B Z terminals  1-6 tools  S sessions  H help  q quit" "$W"
     ui_at $(( row + 1 )) "$x0" "${T_DIM}${txt}${C_RESET}"
     ui_flush
 }
@@ -603,6 +604,7 @@ _dash_activate() {
                 help)     _dash_child 0 0 _dash_run_help ;;
                 sessions) ui_suspend; _dash_sessions ;;
                 palette)  _dash_child 0 1 "${URB_HOME}/bin/urb" palette ;;
+                workspace) _dash_child 0 1 "${URB_HOME}/bin/urb" ws ;;
             esac ;;
     esac
     return 0

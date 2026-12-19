@@ -1,5 +1,43 @@
 # URB-Tools — Manual de comandos
 
+## urb workspace
+
+**W** en el dashboard y `urb ws` abren el mismo selector. Elige un nombre con las flechas y pulsa **Enter**. Cada apertura crea una pestaña de QTerminal con paneles nuevos. Para retomar una sesión tmux que ya está en marcha usa **S**. Los casos de `urb blue workspace` se gestionan por separado.
+
+### Tu primer workspace
+
+1. Pulsa **W → N**. Escribe un nombre de hasta 40 caracteres, por ejemplo `Mi-proyecto`. Empieza por una letra inglesa o un número. También puedes usar `-` y `_`.
+2. Elige una plantilla y la carpeta de partida. **Enter** acepta la carpeta actual. Las rutas admiten espacios y `~/`.
+3. En la vista previa elige un panel para cambiar su modo o carpeta. **Keep mode** conserva el modo. Puedes añadir paneles o retirar el último. **Esc** en la vista previa descarta el borrador.
+4. Elige **Save only** para guardarlo o **Save & open** para abrirlo también. Si QTerminal no está disponible, la definición queda guardada.
+
+| Plantilla | Paneles en orden |
+|---|---|
+| General | GOD, shell |
+| Development | GOD, shell, monitor |
+| Laboratory | RED, shell, notas, monitor |
+| SOC | BLUE, resumen de logs, resumen de red, monitor |
+| System | Monitor, resumen de red, resumen de logs |
+| Custom | De 1 a 9 shells que puedes personalizar |
+
+En **W**, **F** marca o desmarca un favorito, **E** edita, **C** duplica, **D** pide confirmación para eliminar y **Q** vuelve. Los favoritos aparecen primero, ordenados por nombre. En **P** busca el nombre para abrir, editar o cambiar el mismo favorito.
+
+```bash
+urb ws new Dev development "$HOME"    # guardar sin abrir
+urb ws new Personal 3                # tres shells en la carpeta actual
+urb ws list
+urb ws show Dev
+urb ws favorite Dev
+urb ws open Dev
+urb ws duplicate Dev Copia
+urb ws edit Copia
+urb ws delete Copia
+```
+
+Los archivos se guardan en `~/.local/share/urb-tools/workspaces/` (respeta `XDG_DATA_HOME`). Guardar requiere `flock` de util-linux. Abrir requiere QTerminal con D-Bus y `busctl`. Se comprueban todas las carpetas antes de abrir. Si falta alguna, corrígela con **E**. Las notas usan `nano` y se guardan en `notes/NOMBRE.md`. Duplicar copia la distribución y las carpetas. Eliminar conserva las notas y las carpetas.
+
+Se conservan los modos y las rutas tras reiniciar. No se capturan procesos, comandos del historial ni las pestañas actuales. Las configuraciones de `urb layout` quedan intactas.
+
 ## urb palette
 
 Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una lista filtrada prueba `urb palette cpu`, `urb palette rutas` o `urb palette atajos`.
@@ -181,6 +219,8 @@ Abre URB Terminal, el **centro de control**: un dashboard con datos reales (host
 | CYBERSECURITY TOOLS | `1`–`5` | RECON, NETWORK, MONITOR, LOGS, CTF | Los módulos de siempre, con los mismos números |
 | SYSTEM | `6` | SETTINGS | Configuración |
 | | `S` | SESSIONS | Lista las sesiones y permite elegir cuál retomar |
+| | `W` | WORKSPACES | Guarda y abre grupos de paneles |
+| | `P` | PALETTE | Busca acciones y workspaces |
 | | `H` | HELP | `urb help` (con `less`) |
 | | `Q` / `Esc` | EXIT | Cerrar el dashboard y volver a la terminal |
 

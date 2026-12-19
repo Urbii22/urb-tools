@@ -125,7 +125,7 @@ Los modificadores se combinan en cualquier orden, usan el objetivo del laborator
 ```
 TERMINAL ENVIRONMENTS   [G] GOD MODE   [R] RED MODE   [B] BLUE MODE (COMING SOON)   [Z] NORMAL SHELL
 CYBERSECURITY TOOLS     [1] RECON  [2] NETWORK  [3] MONITOR  [4] LOGS  [5] CTF
-SYSTEM                  [6] SETTINGS  [S] SESSIONS  [P] PALETTE  [H] HELP  [Q] EXIT
+SYSTEM                  [6] SETTINGS  [S] SESSIONS  [W] WORKSPACES  [P] PALETTE  [H] HELP  [Q] EXIT
 ```
 
 | Tecla | Acción |
@@ -134,7 +134,8 @@ SYSTEM                  [6] SETTINGS  [S] SESSIONS  [P] PALETTE  [H] HELP  [Q] E
 | `Enter` / `→` | Abrir |
 | `G` `R` `Z` | GOD, RED, Zsh normal |
 | `1`–`6` | Herramientas y SETTINGS (los números de siempre) |
-| `P` | Buscar acciones, guardar favoritos y recuperar las últimas cinco acciones |
+| `W` | Abrir, crear y editar grupos de 1 a 9 paneles de QTerminal |
+| `P` | Buscar acciones y workspaces, guardar favoritos y recuperar las últimas cinco acciones |
 | `S` · `H` | Sesiones · ayuda |
 | `Ctrl+L` | Refrescar datos |
 | `q` / `Esc` | Salir |
@@ -487,6 +488,12 @@ Un árbol plegable con todas las sesiones abiertas, agrupadas por perfil y con s
 - `Detached from …`: te has desconectado (`Ctrl+B d` o has cerrado la ventana). La sesión sigue viva.
 - `… off. Session ended: its last shell exited …`: terminó la última shell de la sesión (`exit`, `Ctrl+D`) o alguien la cerró (`urb sessions kill`, `kill-session`). tmux no permite distinguir entre estos casos.
 - `… tmux server ended unexpectedly`: el servidor tmux murió estando conectado. Es un error (código 1), no una salida normal.
+
+### Workspaces (`urb ws`)
+
+Pulsa **W → N**, ponle un nombre, elige una plantilla y acepta la carpeta actual con **Enter**. En la vista previa puedes cambiar cada panel. **Save & open** guarda el conjunto y lo abre en una pestaña nueva de QTerminal. Con **F** puedes marcarlo como favorito para abrirlo después con **W → Enter**.
+
+También puedes probarlo con `urb ws new Dev development` y `urb ws open Dev`. En **P** busca `Dev` para abrirlo o editarlo. [Plantillas, atajos y comandos](docs/COMMANDS.md#urb-workspace).
 
 ### Disposición de trabajo (`urb layout`)
 
