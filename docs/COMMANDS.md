@@ -1,5 +1,16 @@
 # URB-Tools — Manual de comandos
 
+## urb palette
+
+Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una lista filtrada prueba `urb palette cpu`, `urb palette rutas` o `urb palette atajos`.
+
+1. Elige **Search**, escribe una palabra y pulsa **Enter**. Deja el campo vacío para ver todo.
+2. Selecciona una acción con las flechas y **Enter**. **Run** ejecuta el comando mostrado. **Add favorite** lo fija arriba y **Remove favorite** lo desmarca.
+3. Los favoritos llevan `*`. Las cinco últimas acciones distintas que terminaron correctamente desde la paleta llevan `+`. Si coinciden, verás solo `*`.
+4. **Esc** vuelve atrás, quita el filtro o cierra la paleta. En el menú integrado también sirve **q**. Con fzf puedes escribir directamente para filtrar los títulos.
+
+La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb-tools/palette/` (respeta `XDG_DATA_HOME`). No registra lo que escribes en la shell ni los resultados. Con la salida redirigida o sin terminal, solo imprime la lista filtrada.
+
 ## URB BLUE — análisis SOC offline
 
 `urb blue` abre el perfil BLUE con su propio socket tmux; `urb blue --help`

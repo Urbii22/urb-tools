@@ -125,7 +125,7 @@ Los modificadores se combinan en cualquier orden, usan el objetivo del laborator
 ```
 TERMINAL ENVIRONMENTS   [G] GOD MODE   [R] RED MODE   [B] BLUE MODE (COMING SOON)   [Z] NORMAL SHELL
 CYBERSECURITY TOOLS     [1] RECON  [2] NETWORK  [3] MONITOR  [4] LOGS  [5] CTF
-SYSTEM                  [6] SETTINGS  [S] SESSIONS  [H] HELP  [Q] EXIT
+SYSTEM                  [6] SETTINGS  [S] SESSIONS  [P] PALETTE  [H] HELP  [Q] EXIT
 ```
 
 | Tecla | Acción |
@@ -134,9 +134,12 @@ SYSTEM                  [6] SETTINGS  [S] SESSIONS  [H] HELP  [Q] EXIT
 | `Enter` / `→` | Abrir |
 | `G` `R` `Z` | GOD, RED, Zsh normal |
 | `1`–`6` | Herramientas y SETTINGS (los números de siempre) |
+| `P` | Buscar acciones, guardar favoritos y recuperar las últimas cinco acciones |
 | `S` · `H` | Sesiones · ayuda |
 | `Ctrl+L` | Refrescar datos |
 | `q` / `Esc` | Salir |
+
+**Prueba la paleta.** Pulsa `P`, elige **Search** y escribe `cpu`. Selecciona **System snapshot** y elige **Run** para ver el estado del equipo o **Add favorite** para tenerlo arriba. Cada opción enseña su comando. También puedes entrar con `urb palette cpu`. [Guía rápida](docs/COMMANDS.md#urb-palette).
 
 **Ir y volver.** GOD y RED se abren con los mismos lanzadores que `urb god` y `urb red`. Cada apertura inicia una sesión independiente en el directorio actual, aunque el mismo modo ya esté abierto en otra terminal. NORMAL SHELL abre **tu Zsh de siempre** (`~/.zshrc`, alias, historial, autocompletado) sin tema ni HUD de URB.
 

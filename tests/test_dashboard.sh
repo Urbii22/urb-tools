@@ -83,6 +83,7 @@ test_dashboard_navigation_order_keys_and_blue_enabled() {
     dash_key_index 1; assert_eq "${DI_LABEL[DASH_KIDX]}" "RECON"
     dash_key_index 6; assert_eq "${DI_LABEL[DASH_KIDX]}" "SETTINGS"
     dash_key_index s; assert_eq "${DI_LABEL[DASH_KIDX]}" "SESSIONS"
+    dash_key_index p; assert_eq "${DI_LABEL[DASH_KIDX]}" "PALETTE"
     dash_key_index h; assert_eq "${DI_LABEL[DASH_KIDX]}" "HELP"
     dash_key_index q; assert_eq "${DI_LABEL[DASH_KIDX]}" "EXIT"
     assert_fail dash_key_index x
@@ -105,7 +106,13 @@ test_dashboard_blue_launches_and_detaches() {
     _dcleanup
 }
 
-_k_scroll() { sleep 2; local i; for (( i = 0; i < 12; i++ )); do printf 'j'; sleep 0.15; done; sleep 0.6; printf 'q'; sleep 1; }
+_k_scroll() {
+    source "$URB_HOME/lib/dashboard.sh"
+    sleep 2
+    local i
+    for (( i = 1; i < ${#DASH_ITEMS[@]}; i++ )); do printf 'j'; sleep 0.15; done
+    sleep 0.6; printf 'q'; sleep 1
+}
 test_dashboard_adaptive_sizes_never_hide_options() {
     _dhave_script || return 0
     local sz r c cap
