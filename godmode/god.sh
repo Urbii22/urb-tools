@@ -283,11 +283,12 @@ god_start() {
     fi
 
     if (( ! attach_only )); then
-        local zcmd
+        local zcmd desk="${URB_DESK:-}"
+        [[ "$desk" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$ ]] || desk=""
         printf -v zcmd 'exec %q -i' "$GOD_ZSH_BIN"
         if ! god_tmux -f "${GOD_DIR}/tmux.conf" new-session -d -s "$session" -c "$PWD" \
                 -x "$UI_COLS" -y "$UI_ROWS" \
-                env ZDOTDIR="${GOD_DIR}/zsh" URB_GOD=1 URB_GOD_DIR="$GOD_DIR" URB_HOME="$URB_HOME" \
+                env ZDOTDIR="${GOD_DIR}/zsh" URB_GOD=1 URB_GOD_DIR="$GOD_DIR" URB_HOME="$URB_HOME" URB_DESK="$desk" \
                     URB_USER_ZDOTDIR="${ZDOTDIR:-$HOME}" URB_PROFILE="$P_PROFILE" URB_PROFILE_TAG="$P_TAG" \
                     URB_PROFILE_THEME="$P_THEME" URB_PROFILE_CMD="$P_CMD" "$GOD_ZSH_BIN" -i; then
             trap - INT TERM HUP
@@ -299,10 +300,11 @@ god_start() {
         local kv cfg_err=0
         for kv in "ZDOTDIR=${GOD_DIR}/zsh" "URB_GOD=1" "URB_GOD_DIR=${GOD_DIR}" "URB_HOME=${URB_HOME}" \
                   "URB_USER_ZDOTDIR=${ZDOTDIR:-$HOME}" "URB_PROFILE=${P_PROFILE}" "URB_PROFILE_TAG=${P_TAG}" \
-                  "URB_PROFILE_THEME=${P_THEME}" "URB_PROFILE_CMD=${P_CMD}"; do
+                  "URB_PROFILE_THEME=${P_THEME}" "URB_PROFILE_CMD=${P_CMD}" "URB_DESK=$desk"; do
             god_tmux set-environment -t "=${session}:" "${kv%%=*}" "${kv#*=}" || cfg_err=1
         done
         god_tmux set-option -t "=${session}:" default-command "$zcmd" >/dev/null || cfg_err=1
+        god_tmux set-option -t "=${session}:" @urb_desk "$desk" >/dev/null || cfg_err=1
         if (( cfg_err )); then
             # Sin reintentos: se informa. Si la sesión ya no existe, su shell terminó al arrancar.
             if god_session_exists "$session"; then

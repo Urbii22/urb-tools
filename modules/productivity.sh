@@ -28,72 +28,43 @@ _prod_editor() {
 }
 
 _prod_new() {
-    local dir="$1" kind="$2" text path
-    if [[ "$kind" == Tasks ]]; then
-        ui_prompt text "Task" || return 0
-        [[ -n "$text" ]] || return 0
-        [[ "$text" != *[[:cntrl:]]* ]] || return 1
-        path=$(mktemp "$dir/task.XXXXXXXX") || return 1
-        printf '%s\n' "$text" > "$path" || { rm -f -- "$path"; return 1; }
-    else
-        ui_prompt text "Name (letters, digits, - or _)" || return 0
-        [[ -n "$text" ]] || return 0
-        _ws_name "$text" || { msg_err "Invalid name."; return 1; }
-        path="$dir/$text.md"
-        [[ ! -e "$path" && ! -L "$path" ]] || { msg_err "Name already in use."; return 1; }
-        _prod_editor "$path"
-    fi
+    local dir="$1" text path
+    ui_prompt text "Name (letters, digits, - or _)" || return 0
+    [[ -n "$text" ]] || return 0
+    _ws_name "$text" || { msg_err "Invalid name."; return 1; }
+    path="$dir/$text.md"
+    [[ ! -e "$path" && ! -L "$path" ]] || { msg_err "Name already in use."; return 1; }
+    _prod_editor "$path"
 }
 
 _prod_items() {
-    local kind="$1" dir="$root/$1" path label text target file i
-    local -a rows paths actions files
+    local kind="$1" dir="$root/$1" path label file i
+    local -a rows paths
+    if [[ "$kind" == Tasks ]]; then _task_menu "${root##*/}" 1; return; fi
     mkdir -p -- "$dir" || return 1
     while :; do
         rows=("New|Add to $kind"); paths=("")
         if [[ "$kind" == Notes ]]; then
             rows+=("Notebook|Main Markdown file"); paths+=("$notebook")
         fi
-        if [[ "$kind" == Tasks ]]; then files=("$dir"/task.* "$dir"/done.*)
-        else files=("$dir"/*.md); fi
-        for file in "${files[@]}"; do
+        for file in "$dir"/*.md; do
             [[ -f "$file" && ! -L "$file" ]] || continue
             label="${file##*/}"
-            if [[ "$kind" == Tasks ]]; then
-                [[ "$label" =~ ^(task|done)\.[a-zA-Z0-9]+$ ]] || continue
-                IFS= read -r text < "$file" || continue
-                [[ "$text" != *[[:cntrl:]]* ]] || continue
-                if [[ "$label" == done.* ]]; then label='[x]'; else label='[ ]'; fi
-                rows+=("$label|$text")
-            else
-                _ws_name "${label%.md}" || continue
-                rows+=("${label%.md}|Open")
-            fi
-            paths+=("$file")
+            _ws_name "${label%.md}" || continue
+            rows+=("${label%.md}|Open"); paths+=("$file")
         done
         ui_menu "$kind · $scope" "Select an item" "${rows[@]}" || return 0
         i=$UI_CHOICE
-        if (( i == 0 )); then _prod_new "$dir" "$kind" || ui_pause; continue; fi
+        if (( i == 0 )); then _prod_new "$dir" || ui_pause; continue; fi
         path="${paths[i]}"
         if [[ "$path" == "$notebook" ]]; then _prod_editor "$path" || ui_pause; continue; fi
         [[ -f "$path" && ! -L "$path" ]] || continue
-        if [[ "$kind" == Tasks ]]; then
-            label="${path##*/}"
-            if [[ "$label" == task.* ]]; then target="$dir/done.${label#*.}"; actions=('Complete')
-            else target="$dir/task.${label#*.}"; actions=('Reopen'); fi
-            actions+=('Show full task' 'Delete')
-        else
-            actions=('Open & edit' 'Copy text' 'Delete')
-        fi
-        if [[ "$kind" == Tasks ]]; then label="${rows[i]#*|}"; else label="${rows[i]%%|*}"; fi
-        ui_menu "$kind" "$label" "${actions[@]}" || continue
+        label="${rows[i]%%|*}"
+        ui_menu "$kind" "$label" "Open & edit" "Copy text" "Delete" || continue
         case "$UI_CHOICE" in
-            0) if [[ "$kind" == Tasks ]]; then mv -nT -- "$path" "$target" || ui_pause
-               else _prod_editor "$path" || ui_pause; fi ;;
-            1) if [[ "$kind" == Tasks ]]; then printf '%s\n' "${rows[i]#*|}"
-               elif _prod_copy "$path"; then msg_ok "Copied to clipboard."; fi
-               ui_pause ;;
-            2) if confirm "Delete selected item?"; then rm -- "$path" || ui_pause; fi ;;
+            0) _prod_editor "$path" || ui_pause ;;
+            1) if _prod_copy "$path"; then msg_ok "Copied to clipboard."; fi; ui_pause ;;
+            2) if confirm "Delete '$label'?"; then rm -- "$path" || ui_pause; fi ;;
         esac
     done
 }
@@ -116,6 +87,10 @@ _prod_overview() {
 productivity_main() {
     local scope="${1:-}" root notebook kind
     local -a WS_NAMES WS_ITEMS WS_STARS
+    if (( $# == 0 )) && _ws_name "${URB_DESK:-}" && _ws_read "$URB_DESK"; then
+        scope="$URB_DESK"
+        set -- "$scope"
+    fi
     if [[ "$scope" == --help ]]; then productivity_help; return; fi
     if (( $# > 1 )) || { (( $# == 1 )) && { ! _ws_name "$scope" || ! _ws_read "$scope"; }; }; then
         msg_err "Choose a saved workspace from 'urb ws list'."; return 2
@@ -127,7 +102,9 @@ productivity_main() {
     while :; do
         if (( $# == 0 )); then
             _ws_collect
-            ui_menu PRODUCTIVITY "Choose a workspace" 'General|Personal items' "${WS_ITEMS[@]}" || break
+            ui_menu PRODUCTIVITY "Choose a workspace" 'General|Personal items' "${WS_ITEMS[@]}" \
+                'All tasks|Pending across every workspace' || break
+            if (( UI_CHOICE > ${#WS_NAMES[@]} )); then _task_menu "" 0; continue; fi
             if (( UI_CHOICE == 0 )); then scope=""; else scope="${WS_NAMES[UI_CHOICE-1]}"; fi
         fi
         root="$URB_DATA_DIR/productivity/${scope:-_general}"

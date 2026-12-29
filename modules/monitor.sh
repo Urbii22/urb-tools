@@ -14,6 +14,8 @@ ${C_BOLD}urb monitor${C_RESET} — live system monitoring
 
 ${C_BOLD}USAGE${C_RESET}
   urb monitor                 Live full-screen monitor (q to quit, s to sort)
+  urb monitor --history       CPU and RAM charts, last 120 samples in memory
+  Live keys: H charts / processes, Space pause / resume, R refresh, Q back
   urb monitor --once          One snapshot, printed (scripts / non-interactive)
   urb monitor procs [-n N]    Top processes by CPU
   Options: --interval N (seconds), --procs N (rows)
@@ -69,12 +71,55 @@ monitor_procs_table() {
 }
 
 # --- Monitor en vivo (pantalla completa) ---------------------------------------------
+# The samples belong to the running monitor. No background job or log file.
+_mon_append() {
+    local -n samples="$1"
+    local value="$2"
+    [[ "$value" =~ ^[0-9]{1,3}$ ]] && (( 10#$value <= 100 )) || return 1
+    if (( ${#samples[@]} == 120 )); then samples=("${samples[@]:1}"); fi
+    samples+=("$((10#$value))")
+}
+
+_mon_chart() {
+    local -n values="$1"
+    local label="$2" row="$3" height="$4" color="$5" i y units val text
+    local width=$((W-11)) count=${#values[@]} sum=0 peak=0 start=0 bars=$((height-3))
+    local levels=' ▁▂▃▄▅▆▇█'
+    [[ "$G_FULL" == '#' ]] && levels=' .:-=+*#@'
+    (( count > width )) && start=$((count-width))
+    ui_box "$row" "$x0" "$W" "$height" "$label"
+    (( count > 0 )) || return 0
+    local -a lines=()
+    for ((y=0; y<bars; y++)); do lines+=(""); done
+    for ((i=start; i<count; i++)); do
+        val=${values[i]}
+        sum=$((sum+val)); (( val > peak )) && peak=$val
+        units=$(((val*bars*8+99)/100))
+        for ((y=0; y<bars; y++)); do
+            if (( units >= 8 )); then lines[y]+="${levels:8:1}"; units=$((units-8))
+            else lines[y]+="${levels:units:1}"; units=0; fi
+        done
+    done
+    local shown=$((count-start)) pad axis
+    ui_repeat pad ' ' "$((width-shown))"
+    for ((y=0; y<bars; y++)); do
+        axis="    "
+        (( y == 0 )) && axis="  0%"
+        (( y == bars-1 )) && axis="100%"
+        ui_at $((row+height-2-y)) $((x0+2)) "${T_DIM}${axis} ${G_V} ${color}${pad}${lines[y]}${C_RESET}"
+    done
+    printf -v text 'Now %d%%    Avg %d%%    Peak %d%%    %d samples' "${values[count-1]}" "$((sum/shown))" "$peak" "$shown"
+    ui_at $((row+1)) $((x0+2)) "${T_VALUE}${text}${C_RESET}"
+}
+
 monitor_live() {
     if [[ ! -t 0 || ! -t 1 ]]; then monitor_snapshot "$(cfg MONITOR_PROCS 12)"; return $?; fi
     local interval="${1:-$(cfg MONITOR_INTERVAL 2)}" nprocs="${2:-$(cfg MONITOR_PROCS 12)}"
     is_uint "$interval" && (( interval >= 1 )) || interval=2
     is_uint "$nprocs" || nprocs=12
-    local sort="pcpu" last=-999 own=0
+    local sort="pcpu" last=-1 own=0 charts=${3:-0} paused=0
+    local stamp="" summary="" state=LIVE
+    local -a cpu_history=() ram_history=()
     local -A pt=() pi=() ct=() ci=()
     local -a cores=() disks=() procs=()
 
@@ -87,7 +132,7 @@ monitor_live() {
 
     while :; do
         ui_term_size
-        if (( SECONDS - last >= interval )); then
+        if (( !paused && (last < 0 || SECONDS - last >= interval) )); then
             sys_cpu_read ct ci
             cores=()
             local k
@@ -97,6 +142,12 @@ monitor_live() {
                 pt[$k]=${ct[$k]}; pi[$k]=${ci[$k]}
             done
             sys_mem_read
+            if [[ "${cores[0]:-}" == cpu\|* ]]; then
+                _mon_append cpu_history "${cores[0]#*|}"
+                _mon_append ram_history "$MEM_PCT"
+            fi
+            printf -v stamp '%(%H:%M:%S)T' -1
+            summary="$(sys_hostname)   up $(sys_uptime)   load $(sys_loadavg)"
             mapfile -t disks < <(_mon_disks)
             mapfile -t procs < <(_mon_procs 40 "$sort")
             last=$SECONDS
@@ -105,8 +156,16 @@ monitor_live() {
         ui_read_key 1
         case "$UI_KEY" in
             q|Q|ESC|EOF|LEFT) break ;;
-            s|S) if [[ "$sort" == "pcpu" ]]; then sort="pmem"; else sort="pcpu"; fi; last=-999 ;;
-            r|R) last=-999 ;;
+            h|H) charts=$((1-charts)); UI_NEED_CLEAR=1 ;;
+            ' ') if (( paused )); then
+                     paused=0; state=LIVE; last=-1
+                     sys_cpu_read pt pi; sleep 0.2
+                 else paused=1; state=PAUSED; fi ;;
+            s|S) if (( !paused && !charts )); then
+                     if [[ "$sort" == pcpu ]]; then sort=pmem; else sort=pcpu; fi
+                     mapfile -t procs < <(_mon_procs 40 "$sort")
+                 fi ;;
+            r|R) last=-1 ;;
             *) : ;;
         esac
     done
@@ -125,9 +184,19 @@ _monitor_draw() {
         ui_flush; return 0
     fi
     inner=$(( W - 4 ))
-    ui_fit txt "${G_DIAM} URB ${G_ARROW} MONITOR   $(sys_hostname)   up $(sys_uptime)   load $(sys_loadavg)" $(( W - 10 ))
-    ui_at "$row" "$x0" "${T_TITLE}${txt}${C_RESET}${T_VALUE}$(printf '%(%H:%M:%S)T' -1)${C_RESET}"
+    ui_fit txt "${G_DIAM} URB ${G_ARROW} MONITOR   $state   $summary" $(( W - 10 ))
+    ui_at "$row" "$x0" "${T_TITLE}${txt}${C_RESET}${T_VALUE}$stamp${C_RESET}"
     row=$(( row + 2 ))
+    if (( charts )); then
+        local chart_h=$(((UI_ROWS-3)/2))
+        (( chart_h > 16 )) && chart_h=16
+        _mon_chart cpu_history CPU "$row" "$chart_h" "$T_ACCENT"
+        _mon_chart ram_history RAM "$((row+chart_h))" "$chart_h" "$T_KEY"
+        ui_fit txt " H processes  Space pause/resume  Q back   interval ${interval}s" "$W"
+        ui_at "$UI_ROWS" "$x0" "${T_VALUE}${txt}${C_RESET}"
+        ui_flush
+        return 0
+    fi
 
     # CPU: total + núcleos en columnas
     local ncores=$(( ${#cores[@]} - 1 )) cols percol h
@@ -136,7 +205,7 @@ _monitor_draw() {
     percol=$(( (ncores + cols - 1) / cols )); (( percol > 4 )) && percol=4
     h=$(( 3 + percol ))
     ui_box "$row" "$x0" "$W" "$h" "CPU"
-    pct="${cores[0]#*|}"; pct="${pct:-0}"
+    pct="${cores[0]:-0}"; pct="${pct#*|}"
     bw=$(( inner - 12 )); (( bw > 60 )) && bw=60
     ui_bar bar "$pct" "$bw"; ui_pct_color pc "$pct"
     ui_at $(( row + 1 )) $(( x0 + 2 )) "${T_LABEL}ALL  ${C_RESET}${bar} ${pc}$(printf '%3d%%' "$pct")${C_RESET}"
@@ -198,13 +267,13 @@ _monitor_draw() {
         done
         row=$(( row + np + 3 ))
     fi
-    ui_fit txt " q quit  s sort cpu/mem  r refresh   * %CPU = average over process lifetime (ps)" "$W"
+    ui_fit txt " H charts  Space pause/resume  S sort  R refresh  Q back  * %CPU = lifetime average" "$W"
     ui_at "$UI_ROWS" "$x0" "${T_DIM}${txt}${C_RESET}"
     ui_flush
 }
 
 monitor_main() {
-    local once=0 interval="" nprocs=""
+    local once=0 charts=0 interval="" nprocs=""
     case "${1:-}" in
         procs|processes)
             shift
@@ -218,6 +287,7 @@ monitor_main() {
     while (( $# > 0 )); do
         case "$1" in
             --once)     once=1; shift ;;
+            --history)  charts=1; shift ;;
             --interval) is_uint "${2:-}" && (( $2 >= 1 )) || { msg_err "--interval needs a number >= 1"; return 2; }; interval="$2"; shift 2 ;;
             --procs)    is_uint "${2:-}" || { msg_err "--procs needs a number"; return 2; }; nprocs="$2"; shift 2 ;;
             *) msg_err "Unknown option: $1"; msg_dim "    See: urb help monitor"; return 2 ;;
@@ -226,7 +296,7 @@ monitor_main() {
     if (( once )) || [[ ! -t 1 || ! -t 0 ]]; then
         monitor_snapshot "${nprocs:-$(cfg MONITOR_PROCS 12)}"
     else
-        monitor_live "$interval" "$nprocs"
+        monitor_live "$interval" "$nprocs" "$charts"
     fi
 }
 

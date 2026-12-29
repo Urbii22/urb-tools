@@ -53,6 +53,34 @@ test_ws_validates_before_open_and_never_runs_saved_text() {
     assert_fail test -e "$HOME/bus.log"
 }
 
+test_ws_check_is_read_only_and_shares_launch_validation() {
+    source "$URB_HOME/tests/test_layout.sh"
+    _fake_busctl
+    local dir="$XDG_DATA_HOME/urb-tools/workspaces" result
+    export PATH="$HOME/fakebin:$PATH"
+    ln -s /bin/true "$HOME/fakebin/nano"
+    assert_ok _ws_cli new Demo laboratory
+    result="$(_ws_cli check Demo)"
+    assert_contains "$result" 'Ready. No tabs opened.'
+    assert_contains "$result" '4 panes'
+    assert_not_contains "$(cat "$HOME/bus.log")" 'newTab'
+    assert_fail test -e "$dir/.last"
+    assert_fail test -e "$dir/notes"
+    : > "$HOME/bus.log"
+    URB_GOD_ZSH=/missing/zsh assert_fail _ws_cli open Demo
+    assert_fail test -s "$HOME/bus.log"
+    assert_fail test -e "$dir/notes"
+    mkdir "$dir/notes"
+    ln -s "$HOME/elsewhere" "$dir/notes/Demo.md"
+    assert_fail _ws_cli open Demo
+    assert_fail test -s "$HOME/bus.log"
+    assert_ok _ws_cli new Shell 1
+    URB_GOD_ZSH=/missing/zsh assert_ok _ws_cli check Shell
+    printf '#!/bin/sh\nexit 1\n' > "$HOME/fakebin/busctl"
+    assert_fail _ws_cli check Shell
+    assert_ok _ws_cli show Shell
+}
+
 test_ws_every_template_and_size_in_qterminal() {
     source "$URB_HOME/tests/test_layout.sh"
     _fake_busctl
@@ -122,8 +150,43 @@ test_ws_dashboard_wizard_edit_favorite_open_and_return() {
     assert_contains "$(_ws_cli show Studio)" "$HOME/my project"
     assert_contains "$(cat "$HOME/bus.log")" 'my\ project && '
     assert_contains "$(cat "$HOME/bus.log")" '/bin/urb god'
+    assert_contains "$(cat "$HOME/bus.log")" 'export URB_DESK=Studio'
     _dstty_same
     _dscreen_restored "$HOME/ws.pty"
+}
+
+test_ws_last_tracks_successful_opens_only() {
+    source "$URB_HOME/tests/test_layout.sh"
+    _fake_busctl
+    export PATH="$HOME/fakebin:$PATH"
+    assert_fail _ws_cli last
+    assert_ok _ws_cli new One general
+    assert_ok _ws_cli new Two 3
+    assert_ok _ws_cli open One
+    assert_fail env PATH="$PATH" LAYOUT_TEST_FAIL_SPLIT='/terminals/a:splitHorizontal' "$URB_HOME/bin/urb" ws open Two
+    assert_contains "$(_ws_cli last)" 'One (2 panes'
+    assert_contains "$(_URB palette ultimo)" 'urb ws reopen'
+    : > "$HOME/bus.log"
+    assert_ok _ws_cli reopen
+    assert_eq "$(grep -c 'export URB_DESK=One' "$HOME/bus.log")" 2
+    assert_ok _URB --yes ws delete One
+    assert_fail _ws_cli reopen
+    assert_not_contains "$(_URB palette)" 'urb ws reopen'
+}
+
+test_ws_tmux_context_is_session_local() {
+    source "$URB_HOME/tests/test_sessions.sh"
+    _have_deps || return 0
+    _unique_sockets
+    _pty "$HOME/desk" "URB_DESK=Studio $URB_HOME/bin/urb --no-anim god" _keys_detach
+    assert_eq "$(_rc_of "$HOME/desk")" 0
+    assert_eq "$(tmux -L "$URB_GOD_SOCKET" show-environment -t god URB_DESK)" 'URB_DESK=Studio'
+    assert_contains "$(_URB sessions)" '[Studio]'
+    assert_contains "$(_URB sessions info god)" 'Workspace Studio'
+    _pty "$HOME/default" "URB_DESK= $URB_HOME/bin/urb --no-anim god" _keys_detach
+    assert_eq "$(_rc_of "$HOME/default")" 0
+    assert_eq "$(_URB sessions | grep -Fc '[Studio]')" 1
+    _cleanup_sockets
 }
 
 _ws_palette_keys() {

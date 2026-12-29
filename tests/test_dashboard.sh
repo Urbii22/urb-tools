@@ -97,6 +97,26 @@ test_dashboard_navigation_order_keys_and_blue_enabled() {
     assert_eq "$(printf '%s\n' "${DASH_ROWS[@]}" | grep -c '^I|')" "${#DASH_ITEMS[@]}"
 }
 
+test_dashboard_counts_without_exposing_private_content() {
+    load_urb
+    source "$URB_HOME/lib/dashboard.sh"
+    local data="$URB_DATA_DIR" w
+    mkdir -p "$data/workspaces"
+    printf '0\nshell /\n' > "$data/workspaces/Dev.ws"
+    for w in Dev _general Removed; do
+        mkdir -p "$data/productivity/$w/Tasks"
+        printf 'private\n' > "$data/productivity/$w/Tasks/task.abc"
+        touch "$data/productivity/$w/Tasks/done.abc"
+    done
+    D_SES=([god]=detached [red]=none [blue]=attached)
+    _dash_personal
+    assert_eq "$D_TASKS" 2
+    assert_eq "$D_WORKSPACES" 1
+    assert_eq "$D_RUNNING" 2
+    _dash_hint productivity
+    assert_contains "$D_HINT" "urb productivity"
+}
+
 _k_blue() { sleep 2; printf 'b'; sleep 4; printf '\002d'; sleep 2; printf 'q'; sleep 1; }
 test_dashboard_blue_launches_and_detaches() {
     _dhave || return 0

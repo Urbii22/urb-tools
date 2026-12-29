@@ -555,3 +555,55 @@ Web estática de presentación en `site/`: `index.html` (inicio), `entornos.html
 | Despliegue en Pages | ✅ | ⏳ tras activar Settings → Pages → Source = GitHub Actions |
 
 **URL prevista:** https://urbii22.github.io/urb-tools/
+
+## 2026-12-06 · Verificación en Kali de lo pendiente y README al día
+
+Diego confirma en Kali que todo lo pendiente funciona. No ha detallado cada paso, así que esto es una confirmación general, no paso a paso:
+- Dashboard con BLUE activo.
+- BLUE v0.1 (workspace SOC offline).
+- RED v0.2: `findings link`, `scans diff` y `report`.
+- Scan Manager e inventario de servicios.
+- Command Engine y `urb serve`.
+- Menú de sesiones.
+- Copiar con el ratón.
+- `urb layout` de 2 a 9 paneles, `urb layout add` y el autocompletado.
+- Rueda en `less`/`man`, Shift+arrastrar y los atajos con †.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Todo lo pendiente hasta 15a005a | ✅ | ✅ WSL | ✅ Kali | ✅ Kali (Diego, 2026-12-06, confirmación general) |
+
+**Docs:** el README, EXAMPLES y un comentario de `lib/dashboard.sh` seguían diciendo que BLUE era *coming soon*, aunque desde 3fc0075 está activo. Se ha corregido y la hoja de ruta ya refleja lo hecho de la Fase 2 (servicios desde XML, `scans diff`, informe Markdown).
+
+Pendientes de baja prioridad que siguen abiertos (QA del 18-nov): las rutas con caracteres CJK descuadran el borde del menú de sesiones y el aviso de cerrar se corta a 40 columnas.
+
+## 2026-12-19 · Paleta, workspaces, tareas, copias y guía
+
+Tres commits ese día (4be3967, 2954a34, a461e7f) y un cuarto bloque subido el 2026-12-29 para poder instalarlo en Kali con `git pull`.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Paleta de acciones (favoritos, recientes, filtro al teclear) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Workspaces con paneles de QTerminal, `ws check/last/reopen` | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Notas, snippets, temas y `urb update` | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| `urb tasks` (lista global y captura rápida) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| `urb backup` (ZIP personal, sin cifrar) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| `urb guide` y ratón en los menús (`M`) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| `urb monitor --history` | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| `urb about`; workspace visible en el HUD y el prompt | ✅ | sin comprobar cobertura | ⏳ Kali | ⏳ Kali |
+
+Resultado (2026-12-29, WSL): 232/232 tests · `shellcheck -S warning` sin avisos.
+
+**Pendiente de probar en Kali:**
+
+```bash
+cd ~/urb-tools && git pull && ./install.sh
+urb about                                  # revisión instalada
+urb guide
+urb tasks add "Prueba" && urb tasks list
+urb backup create && urb backup list
+urb monitor --history                      # H alterna, Espacio pausa
+urb                                        # P → cpu → Enter; M → clic y rueda
+#   W → crear un workspace y abrirlo; comprobar su nombre en el HUD y el prompt
+urb ws last && urb ws reopen
+```

@@ -238,7 +238,7 @@ urb                             # dashboard
   R                             # URB Red con el laboratorio de esta carpeta y su objetivo
     urb red recon quick         # …
     Ctrl+B d                    # → dashboard; el escaneo sigue corriendo dentro de RED
-  B                             # "BLUE MODE: coming soon, not available yet" (no abre nada)
+  B                             # URB BLUE (workspace SOC offline); Ctrl+B d → dashboard
   H                             # ayuda (less: q para volver)
   q                             # salir a QTerminal
 ```

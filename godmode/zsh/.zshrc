@@ -67,6 +67,9 @@ else
 fi
 
 PROMPT="%F{$URB_C_ELECTRIC}${_urb_tl}%F{$URB_C_PRIMARY}[%B%F{$URB_C_GREEN}${_urb_tag}%b%F{$URB_C_PRIMARY}]"
+if [[ "${URB_DESK:-}" =~ '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$' ]]; then
+    PROMPT+="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[WS %F{$URB_C_WHITE}${URB_DESK}%F{$URB_C_PRIMARY}]"
+fi
 if [[ "$_urb_tag" == RED ]]; then
     # RED: laboratorio ▸ objetivo en lugar de usuario@host
     PROMPT+='${_urb_red_seg}'
@@ -197,7 +200,7 @@ if (( $+functions[compdef] )); then
         local -a ids lines
         local REPLY line
         if (( CURRENT == 2 )); then
-            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity theme update serve manual help version
+            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual help version
             return
         fi
         case "${words[2]}" in
@@ -317,13 +320,23 @@ if (( $+functions[compdef] )); then
                 elif (( CURRENT == 4 )); then compadd -- god red blue
                 fi ;;
             update) (( CURRENT == 3 )) && compadd -- check apply ;;
+            tasks|task)
+                if [[ "${words[CURRENT-1]}" == (--workspace|-w) ]]; then
+                    local -a desks
+                    desks=("${XDG_DATA_HOME:-$HOME/.local/share}"/urb-tools/workspaces/*.ws(N:t:r))
+                    (( ${#desks} )) && compadd -- "${desks[@]}"
+                elif [[ "${words[CURRENT-1]}" == list ]]; then compadd -- --all
+                else compadd -- list add done reopen menu --workspace --general; fi ;;
+            backup)
+                if (( CURRENT == 3 )); then compadd -- create list show restore
+                elif (( CURRENT == 4 )); then _files -g '*.zip'; fi ;;
             theme)
                 if (( CURRENT == 3 )); then compadd -- list set
                 elif [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal; fi ;;
             workspace|ws)
                 if (( CURRENT == 3 )); then
-                    compadd -- list new show open edit duplicate favorite delete help
-                elif (( CURRENT == 4 )) && [[ ${words[3]} == (show|open|edit|duplicate|favorite|delete) ]]; then
+                    compadd -- list new show check open last reopen edit duplicate favorite delete help
+                elif (( CURRENT == 4 )) && [[ ${words[3]} == (show|check|open|edit|duplicate|favorite|delete) ]]; then
                     local -a ws_files
                     ws_files=("${XDG_DATA_HOME:-$HOME/.local/share}"/urb-tools/workspaces/*.ws(N:t:r))
                     (( ${#ws_files} )) && compadd -- "${ws_files[@]}"
@@ -341,13 +354,13 @@ if (( $+functions[compdef] )); then
                 fi ;;
             god)     compadd -- --no-anim --status --kill --check --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;
-            monitor) compadd -- --once --interval procs ;;
+            monitor) compadd -- --once --history --interval --procs procs ;;
             logs)    (( CURRENT == 3 )) && compadd -- summary auth ssh errors search ;;
             ctf)     (( CURRENT == 3 )) && compadd -- new list path ;;
             config)  (( CURRENT == 3 )) && compadd -- show path init edit set ;;
             scan)    (( CURRENT == 3 )) && compadd -- profiles results; _files ;;
             help)
-                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity theme update serve manual
+                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual
                 elif [[ "${words[3]}" == red ]] && (( CURRENT == 4 )); then
                     compadd -- shell lab target recon scans services findings notes report context
                 fi ;;

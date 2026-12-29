@@ -22,6 +22,9 @@ UI_NEED_CLEAR=1
 _UI_STTY=""
 _UI_ACTIVE=0
 _UI_RESIZED=0
+_UI_MOUSE=0
+_UI_PRESS=""
+_UI_HIT_COUNT=0
 
 # =============================================================================
 #  Tema y glifos
@@ -48,7 +51,7 @@ ui_init_theme() {
         T_OK=$'\e[38;5;47m'
         T_WARN=$'\e[38;5;220m'
         T_BAD=$'\e[38;5;196m'
-        T_DIM=$'\e[38;5;242m'
+        T_DIM=$'\e[38;5;246m'
         T_DIMBAR=$'\e[38;5;238m'
         T_SEL=$'\e[1;38;5;16;48;5;44m'   # texto oscuro sobre cian
         T_KEY=$'\e[1;38;5;45m'
@@ -195,7 +198,7 @@ ui_term_size() {
 # Ambas son idempotentes (llamarlas dos veces no hace nada) y seguras desde
 # traps. El estado stty se guarda UNA vez por proceso (el de la shell que
 # lanzó urb) y es el que se restaura siempre, aunque un programa hijo lo
-# haya dejado alterado. URB no activa modos de ratón ni toca otros modos.
+# haya dejado alterado. El ratón opcional solo se captura en los menús.
 ui_screen_enter() {
     (( _UI_ACTIVE )) && return 0
     [[ -n "$_UI_STTY" ]] || _UI_STTY="$(stty -g </dev/tty 2>/dev/null || true)"
@@ -206,6 +209,7 @@ ui_screen_enter() {
 }
 
 ui_screen_leave() {
+    ui_mouse_end
     (( _UI_ACTIVE )) || return 0
     _UI_ACTIVE=0
     printf '\e[0m\e[?25h\e[?1049l'
@@ -227,6 +231,51 @@ ui_tty_restore() {
 # (1000/1002/1003/1005/1006/1015); nada más (p. ej. no se toca el 1007).
 ui_mouse_reset() { printf '\e[?1000l\e[?1002l\e[?1003l\e[?1005l\e[?1006l\e[?1015l'; }
 
+# Los menús registran únicamente las filas visibles. Nunca se activa al pulsar:
+# esperamos que se suelte el botón en la misma celda para evitar arrastres.
+ui_mouse_region() {
+    _UI_HIT_Y=$1 _UI_HIT_X=$2 _UI_HIT_WIDTH=$3 _UI_HIT_COUNT=$4 _UI_HIT_FIRST=$5
+}
+
+ui_mouse_end() {
+    if (( _UI_MOUSE )); then printf '\e[?1000l\e[?1006l'; fi
+    _UI_MOUSE=0 _UI_PRESS=""
+}
+
+_ui_mouse_event() {
+    local report="$1" re='^([0-9]{1,3});([0-9]{1,5});([0-9]{1,5})([Mm])$' x y button
+    UI_KEY=OTHER
+    (( _UI_MOUSE && _UI_HIT_COUNT > 0 )) && [[ "$report" =~ $re ]] || return 0
+    button="${BASH_REMATCH[1]}${BASH_REMATCH[4]}"
+    x=$((10#${BASH_REMATCH[2]})); y=$((10#${BASH_REMATCH[3]}))
+    case "$button" in
+        64M) UI_KEY=UP; _UI_PRESS=""; return ;;
+        65M) UI_KEY=DOWN; _UI_PRESS=""; return ;;
+    esac
+    if (( y < _UI_HIT_Y || y >= _UI_HIT_Y + _UI_HIT_COUNT ||
+          x < _UI_HIT_X || x >= _UI_HIT_X + _UI_HIT_WIDTH )); then
+        _UI_PRESS=""; return 0
+    fi
+    UI_CLICK_INDEX=$((_UI_HIT_FIRST + y - _UI_HIT_Y))
+    case "$button" in
+        0M) _UI_PRESS="$x:$y:$UI_CLICK_INDEX"; return ;;
+        0m) if [[ "$_UI_PRESS" == "$x:$y:$UI_CLICK_INDEX" ]]; then UI_KEY=CLICK; fi ;;
+    esac
+    _UI_PRESS=""
+}
+
+ui_read_menu_key() {
+    if (( !_UI_MOUSE && _UI_HIT_COUNT > 0 )) && cfg_bool MENU_MOUSE 0 && [[ "${TERM:-dumb}" != dumb ]]; then
+        _UI_MOUSE=1
+        printf '\e[?1006h\e[?1000h'
+    fi
+    ui_read_key "$1"
+    case "$UI_KEY" in
+        TIMEOUT|OTHER) ;;
+        *) ui_mouse_end ;;
+    esac
+}
+
 # Descarta teclas pendientes (p. ej. pulsadas mientras volvía un hijo)
 ui_drain_input() {
     local _k
@@ -236,6 +285,7 @@ ui_drain_input() {
 
 # Para ejecutar una tarea "normal" (con eco y cursor) dentro de la pantalla TUI
 ui_suspend() {
+    ui_mouse_end
     printf '\e[0m\e[2J\e[H\e[?25h'
     if [[ -n "$_UI_STTY" ]]; then stty "$_UI_STTY" </dev/tty 2>/dev/null || true; fi
 }
@@ -269,6 +319,7 @@ ui_remove_traps() { trap - EXIT INT QUIT TERM HUP TSTP WINCH; }
 #  Búfer de dibujo
 # =============================================================================
 ui_buf_begin() {
+    _UI_HIT_COUNT=0
     if (( UI_NEED_CLEAR )); then UI_BUF=$'\e[0m\e[2J\e[H'; UI_NEED_CLEAR=0
     else UI_BUF=$'\e[0m\e[H'
     fi
@@ -323,10 +374,30 @@ ui_read_key() {
         $'\e')
             IFS= read -rsn2 -t 0.02 rest </dev/tty || true
             case "$rest" in
+                '[<')  local report="" ch
+                       while (( ${#report} < 24 )) && IFS= read -rsn1 -t 0.03 ch </dev/tty; do
+                           report+="$ch"
+                           [[ "$ch" == m || "$ch" == M ]] && break
+                       done
+                       _ui_mouse_event "$report" ;;
                 '[A'|'OA') UI_KEY="UP" ;;
                 '[B'|'OB') UI_KEY="DOWN" ;;
                 '[C'|'OC') UI_KEY="RIGHT" ;;
                 '[D'|'OD') UI_KEY="LEFT" ;;
+                '[H'|'OH') UI_KEY="HOME" ;;
+                '[F'|'OF') UI_KEY="END" ;;
+                '[1'|'[4'|'[5'|'[6'|'[7'|'[8')
+                           UI_KEY=OTHER
+                           if IFS= read -rsn1 -t 0.02 junk </dev/tty && [[ "$junk" == '~' ]]; then
+                               case "$rest" in
+                                   '[1'|'[7') UI_KEY=HOME ;;
+                                   '[4'|'[8') UI_KEY=END ;;
+                                   '[5') UI_KEY=PAGE_UP ;;
+                                   '[6') UI_KEY=PAGE_DOWN ;;
+                               esac
+                           else
+                               while IFS= read -rsn1 -t 0.005 junk </dev/tty; do :; done
+                           fi ;;
                 '')        UI_KEY="ESC" ;;
                 *)         UI_KEY="OTHER"
                            # Consumir el resto de secuencias largas (PgUp, F1...)
@@ -350,7 +421,7 @@ ui_pause() {
     printf '\n'
 }
 
-# ui_prompt VAR "Etiqueta" [defecto] → entrada con edición readline
+# ui_prompt VAR "Etiqueta" [defecto] [texto editable inicial]
 ui_prompt() {
     local -n __pr_out=$1
     local __pdef="${3:-}" __pans=""
@@ -358,7 +429,7 @@ ui_prompt() {
     [[ -n "$__pdef" ]] && __pp+=" ${T_DIM}[${__pdef}]${C_RESET}"
     __pp+=": "
     printf '%s' "$__pp"
-    IFS= read -re __pans </dev/tty || { __pr_out=""; return 1; }
+    IFS= read -re -i "${4:-}" __pans </dev/tty || { __pr_out=""; return 1; }
     [[ -z "$__pans" ]] && __pans="$__pdef"
     __pr_out="$__pans"
 }
@@ -387,8 +458,10 @@ ui_menu() {
     while :; do
         ui_term_size
         _ui_menu_draw "$title" "$sub" "$sel" "${items[@]}"
-        ui_read_key 1
+        ui_read_menu_key 1
         case "$UI_KEY" in
+            CLICK) UI_CHOICE=$UI_CLICK_INDEX; rc=0; break ;;
+            HOME|END|PAGE_UP|PAGE_DOWN) ui_page sel "$n" ;;
             UP|k|K)        sel=$(( (sel - 1 + n) % n )) ;;
             DOWN|j|J)      sel=$(( (sel + 1) % n )) ;;
             ENTER|RIGHT|l) UI_CHOICE=$sel; rc=0; break ;;
@@ -404,6 +477,18 @@ ui_menu() {
     else stty echo </dev/tty 2>/dev/null || true
     fi
     return "$rc"
+}
+
+ui_page() {
+    local -n __sel=$1
+    local max=$(( $2-1 )) page=$((UI_ROWS-6))
+    (( page >= 1 )) || page=1
+    case "$UI_KEY" in
+        HOME) __sel=0 ;;
+        END) __sel=$max ;;
+        PAGE_UP) __sel=$((__sel > page ? __sel-page : 0)) ;;
+        PAGE_DOWN) __sel=$((__sel+page < max ? __sel+page : max)) ;;
+    esac
 }
 
 _ui_menu_draw() {
@@ -430,6 +515,12 @@ _ui_menu_draw() {
     ui_fit line "${G_DIAM} URB ${G_ARROW} ${title}" "$w"
     ui_at "$r0" "$c0" "${T_TITLE}${line}${C_RESET}"
     ui_box $(( r0 + 1 )) "$c0" "$w" "$h" "$sub"
+    ui_mouse_region $((r0+3)) $((c0+2)) "$inner" "$visible" "$first"
+    if (( n > visible )); then
+        local position=" $((first+1))-$((first+visible))/$n "
+        ui_at $((r0+h)) $((c0+w-${#position}-2)) "${T_KEY}${position}${C_RESET}"
+    fi
+    (( lw > inner-15 )) && lw=$((inner-15))
     for (( i = first; i < first + visible; i++ )); do
         label="${items[i]%%|*}"
         desc="${items[i]#*|}"
@@ -445,7 +536,7 @@ _ui_menu_draw() {
         fi
     done
     jump=$(( n < 9 ? n : 9 ))
-    ui_fit line "${G_UP}${G_DOWN} move  ${G_ENTER} select  1-${jump} jump  q/Esc back" "$w"
+    ui_fit line "${UI_MENU_HINT:-${G_UP}${G_DOWN} move  ${G_ENTER} select  1-${jump} jump  q/Esc back}" "$w"
     ui_at $(( r0 + h + 1 )) "$c0" "${T_DIM}${line}${C_RESET}"
     ui_flush
 }

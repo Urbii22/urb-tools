@@ -2,6 +2,12 @@
 
 ## Productividad
 
+Pulsa **?** en el dashboard o ejecuta `urb guide` para abrir la guía rápida. `urb help guide` imprime sus atajos.
+
+### urb tasks
+
+En **T → All tasks** puedes revisar todos los pendientes. **New** permite elegir el destino. Selecciona una tarea para leerla, editarla, completarla o reabrirla. En la terminal, `urb tasks add "Revisar informe"` usa el workspace activo o General. Usa `urb tasks --general` o `urb tasks --workspace Dev` para elegir el ámbito. `urb tasks list --all` incluye las completadas. Usa el identificador con `urb tasks done ID` o `urb tasks reopen ID`. Para abrir el panel usa `urb tasks menu`.
+
 Abre **T** o `urb productivity`. Elige **General** para tus cosas personales o un workspace guardado. Para entrar directamente usa `urb productivity Dev` o busca `Dev` en la paleta y selecciona **Productivity**.
 
 - **Notes**. **Notebook** abre el mismo Markdown que el panel Notes del workspace. **New** crea una nota aparte. En nano guarda con **Ctrl+O**, **Enter** y sal con **Ctrl+X**.
@@ -16,7 +22,25 @@ En **6 → Themes** elige una paleta y revisa la vista previa antes de pulsar **
 
 `urb theme list` muestra el tema actual. Usa `urb theme set matrix`, o elige `blood`, `cyberpunk`, `arctic`, `retro` o `minimal`. `urb theme set classic` recupera los colores propios de cada perfil. La preferencia se guarda en `~/.config/urb-tools/theme` (respeta `XDG_CONFIG_HOME`).
 
+## Copias personales
+
+En **6 → Personal backups**, selecciona **Create backup**. Para recuperar datos, elige una copia de la lista. Verás cuántos archivos faltan antes de confirmar. Si ya completaste una tarea, restaurar una copia anterior conserva su estado actual.
+
+```bash
+urb backup create
+urb backup list
+urb backup create "$HOME/mi-urb.zip"
+urb backup show "$HOME/mi-urb.zip"
+urb backup restore "$HOME/mi-urb.zip"
+```
+
+La copia ZIP contiene workspaces, notas, tareas, snippets, tema y preferencias de PALETTE. Se guarda por defecto en `~/.local/share/urb-tools/backups` (respeta `XDG_DATA_HOME`). Las rutas de los paneles siguen siendo las originales. Si cambias de equipo puedes corregirlas con **W → E**.
+
+Guarda una copia en otro dispositivo seguro. El ZIP es privado por defecto y **no está cifrado**. Importa solo tus propios archivos de confianza. Se validan los archivos antes de restaurar y solo se añaden los que faltan. No incluye `urb.conf`, comandos de layout, laboratorios, escaneos ni casos de BLUE. Límite de 10 000 archivos y 64 MiB sin comprimir. Requiere Python 3.
+
 ## Actualizaciones
+
+Para comprobar qué ejecuta realmente tu terminal, usa `urb about` o **6 → About URB**. Funciona sin conexión. Compara la ruta y la revisión con `./bin/urb about` desde el clon. **installed** indica una copia, **checkout** usa el código del repositorio y **portable** identifica una carpeta sin datos de Git. Una rama y su revisión aparecen directamente en el encabezado del dashboard cuando hay espacio.
 
 **6 → Update** consulta `main` de Urbii22/urb-tools y muestra los identificadores y hasta doce commits recientes. Para consultar sin aplicar usa `urb update check`. Para confirmar y actualizar usa `urb update apply`. Hace falta Git y conexión a GitHub.
 
@@ -51,6 +75,9 @@ urb ws new Dev development "$HOME"    # guardar sin abrir
 urb ws new Personal 3                # tres shells en la carpeta actual
 urb ws list
 urb ws show Dev
+urb ws check Dev                     # W → I comprueba sin abrir pestañas
+urb ws last                          # último que se abrió correctamente
+urb ws reopen                        # W → R vuelve a abrirlo en otra pestaña
 urb ws favorite Dev
 urb ws open Dev
 urb ws duplicate Dev Copia
@@ -66,10 +93,10 @@ Se conservan los modos y las rutas tras reiniciar. No se capturan procesos, coma
 
 Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una lista filtrada prueba `urb palette cpu`, `urb palette rutas` o `urb palette atajos`.
 
-1. Elige **Search**, escribe una palabra y pulsa **Enter**. Deja el campo vacío para ver todo.
+1. Escribe directamente para filtrar mientras tecleas. Prueba **P → cpu → Enter**. Con **Retroceso** corriges y con **Ctrl+U** vacías la búsqueda. Si buscas un nombre que empieza por un número o por `q`, pulsa `/` antes de escribir en el menú integrado. También puedes elegir **Search**.
 2. Selecciona una acción con las flechas y **Enter**. **Run** ejecuta el comando mostrado. **Add favorite** lo fija arriba y **Remove favorite** lo desmarca.
 3. Los favoritos llevan `*`. Las cinco últimas acciones distintas que terminaron correctamente desde la paleta llevan `+`. Si coinciden, verás solo `*`.
-4. **Esc** vuelve atrás, quita el filtro o cierra la paleta. En el menú integrado también sirve **q**. Con fzf puedes escribir directamente para filtrar los títulos.
+4. **Esc** vuelve atrás, quita el filtro o cierra la paleta. En el menú integrado, **q** sale cuando no estás escribiendo. Con fzf puedes escribir directamente para filtrar los títulos.
 
 La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb-tools/palette/` (respeta `XDG_DATA_HOME`). No registra lo que escribes en la shell ni los resultados. Con la salida redirigida o sin terminal, solo imprime la lista filtrada.
 
@@ -209,6 +236,7 @@ Claves principales (valores por defecto entre paréntesis):
 | `REFRESH_INTERVAL` (`2`) | Segundos entre refrescos del dashboard (también `Ctrl+L`) |
 | `LOGO_STYLE` (`block`), `LOGO_FONT` (`slant`) | Logo incluido o de `figlet` |
 | `MENU_ENGINE` (`builtin`) | Menús propios o `fzf` |
+| `MENU_MOUSE` (`0`) | Pulsa M en el dashboard para activar o desactivar el clic y la rueda en los menús propios. Inicio, Fin, Re Pág y Av Pág permiten recorrer listas largas. |
 | `START_MODE` (`dashboard`) | Qué abre `urb` sin comando: `dashboard`, `god` o `red` (§2) |
 | `SCAN_DIR` (`~/.local/share/urb-tools/scans`) | Resultados de `urb scan` fuera de un laboratorio |
 | `LABS_DIR` (`~/urb-labs`) | Carpeta de los laboratorios |
@@ -627,6 +655,7 @@ Añade un panel debajo del activo en la misma pestaña de QTerminal. Arranca `ur
 ### `urb monitor`
 - `urb monitor`: monitor a pantalla completa (`q` para salir, `s` para ordenar por CPU o memoria). Admite `--interval N` y `--procs N`.
 - `urb monitor --once`: una instantánea en texto.
+- `urb monitor --history`: gráficas de CPU y RAM. **H** alterna entre gráficas y procesos. **Espacio** pausa o reanuda el muestreo. La media y el pico corresponden al tramo visible, con las muestras más recientes a la derecha. Se guardan hasta 120 muestras en memoria hasta salir. No crea ficheros ni deja procesos en segundo plano.
 - `urb monitor procs [-n N]`: procesos que más CPU consumen.
 
 El `%CPU` de los procesos es la media durante toda su vida (`ps`), no el consumo instantáneo.

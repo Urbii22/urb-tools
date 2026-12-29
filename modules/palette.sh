@@ -3,7 +3,8 @@
 palette_help() {
     cat <<'EOF'
 urb palette [text]   Search actions (dashboard P). Try: urb palette cpu
-  Search in English or Spanish. Select an action to run it or toggle a favorite.
+  Type to filter in English or Spanish. Enter shows the command before running.
+  Backspace edits the filter. Esc clears it or returns to the previous screen.
   * favorite    + recent (last five successful actions)    q back
   Without a terminal, print matching commands only.
 EOF
@@ -28,8 +29,12 @@ _PALETTE=(
     'help|All commands|help|comandos ayuda'
     'workspaces|Workspaces|ws|paneles espacios plantillas'
     'productivity|Productivity|productivity|notes notas tasks tareas snippets fragmentos'
+    'tasks|All tasks|tasks menu|pendientes tareas lista completar'
+    'quicktask|New task|tasks add|añadir tarea apuntar nueva'
     'themes|Themes|theme list|temas colores'
     'update|Check updates|update check|actualizaciones actualizar'
+    'about|About URB|about|version rama copia instalacion instalación ruta git'
+    'backups|Personal backups|backup list|copias respaldo restaurar archivos'
 )
 
 _palette_save() (
@@ -62,7 +67,7 @@ _palette_rows() {
     local query="${1,,}" row id label cmd key mark
     local -a order=() catalog=("${_PALETTE[@]}") WS_NAMES WS_ITEMS WS_STARS
     local -A seen=() stars=() last=() by_id=()
-    ids=(); items=(); commands=()
+    ids=(); items=(); commands=(); search_text=()
     if [[ -f "$favorites" ]]; then
         while IFS= read -r key; do
             [[ "$key" =~ ^[a-z]+$ ]] || continue
@@ -76,6 +81,9 @@ _palette_rows() {
         done < "$recent"
     fi
     _ws_collect
+    if [[ -n "$WS_LAST" ]]; then
+        catalog+=("reopen|Reopen $WS_LAST|ws reopen|último ultimo reconstruir workspace")
+    fi
     for key in "${WS_NAMES[@]}"; do
         catalog+=("ws-$key|$key|ws open $key|workspace espacio")
     done
@@ -94,13 +102,68 @@ _palette_rows() {
         [[ -n "${last[$id]:-}" ]] && mark='+'
         [[ -n "${stars[$id]:-}" ]] && mark='*'
         ids+=("$id"); items+=("$mark $label|urb $cmd"); commands+=("$cmd")
+        search_text+=("${row,,}")
+    done
+}
+
+# The catalog is built once. Typing never reopens files or executes a command.
+_palette_pick() {
+    local sel=0 n i match editing=0 redraw=1
+    local -a shown positions
+    local UI_MENU_HINT="Type to search  ${G_UP}${G_DOWN} move  Enter select  Esc back"
+    if [[ "$(cfg MENU_ENGINE builtin)" == fzf ]] && has_cmd fzf; then
+        ui_menu PALETTE '* favorites   + recent' 'Search|Type a word or clear filter' "${items[@]}"
+        return $?
+    fi
+    ui_resume
+    while :; do
+        if (( redraw )); then
+            match="${query,,}"
+            shown=("Search|${query:-Type here to filter actions}")
+            positions=(0)
+            for i in "${!ids[@]}"; do
+                [[ "${search_text[i]}" == *"$match"* ]] || continue
+                shown+=("${items[i]}"); positions+=("$((i+1))")
+            done
+            n=${#shown[@]}
+            sel=0
+            if (( n == 1 )); then shown[0]="No matches|Backspace to edit, Esc to clear"
+            elif [[ -n "$query" ]]; then sel=1; fi
+            redraw=0; UI_NEED_CLEAR=1
+        fi
+        ui_term_size
+        _ui_menu_draw PALETTE "$((n-1)) matches   * favorite   + recent" "$sel" "${shown[@]}"
+        ui_read_menu_key 1
+        case "$UI_KEY" in
+            CLICK) if (( n > 1 )); then UI_CHOICE=${positions[UI_CLICK_INDEX]}; return 0; fi ;;
+            HOME|END|PAGE_UP|PAGE_DOWN) ui_page sel "$n" ;;
+            UP) sel=$(((sel+n-1)%n)) ;;
+            DOWN) sel=$(((sel+1)%n)) ;;
+            ENTER|RIGHT)
+                (( n > 1 )) || continue
+                UI_CHOICE=${positions[sel]}; return 0 ;;
+            ESC|LEFT|EOF) return 1 ;;
+            BACKSPACE|$'\025')
+                if [[ "$UI_KEY" == BACKSPACE ]]; then query="${query%?}"; else query=""; fi
+                editing=1; redraw=1 ;;
+            [[:print:]])
+                if (( ! editing )); then
+                    case "$UI_KEY" in
+                        q|Q) return 1 ;;
+                        /) editing=1; query=""; redraw=1; continue ;;
+                        [1-9]) if (( UI_KEY <= n )); then UI_CHOICE=${positions[UI_KEY-1]}; return 0; fi ;;
+                    esac
+                fi
+                (( ${#query} < 80 )) || continue
+                query+="$UI_KEY"; editing=1; redraw=1 ;;
+        esac
     done
 }
 
 palette_main() {
     local favorites="$URB_DATA_DIR/palette/favorites" recent="$URB_DATA_DIR/palette/recent"
     local query="$*" selected cmd toggle index item mode
-    local -a ids items commands args
+    local -a ids items commands args search_text
     case "${1:-}" in -h|--help) palette_help; return ;; esac
     if [[ ! -t 0 || ! -t 1 ]]; then
         _palette_rows "$query"
@@ -109,22 +172,25 @@ palette_main() {
     fi
     ui_install_traps
     ui_screen_enter
+    query="${query//[[:cntrl:]]/}"
     while :; do
         ui_suspend
-        _palette_rows "$query"
+        if [[ "$(cfg MENU_ENGINE builtin)" == fzf ]] && has_cmd fzf; then _palette_rows "$query"
+        else _palette_rows ""; fi
         if (( ! ${#ids[@]} )); then
             msg_warn "No matches. Showing all actions."
             ui_pause
             query=""
             continue
         fi
-        ui_menu PALETTE '* favorites   + recent' 'Search|Type a word or clear filter' "${items[@]}" || {
+        _palette_pick || {
             if [[ -n "$query" ]]; then query=""; continue; fi
             break
         }
         ui_suspend
         if (( UI_CHOICE == 0 )); then
             ui_prompt query "Search (cpu, red, atajos)" || query=""
+            query="${query//[[:cntrl:]]/}"
             continue
         fi
         index=$(( UI_CHOICE - 1 ))
@@ -152,7 +218,7 @@ palette_main() {
             continue
         fi
         read -r -a args <<< "$cmd"
-        if [[ "$selected" == workspaces || "$selected" == productivity ]]; then
+        if [[ "$selected" == workspaces || "$selected" == productivity || "$selected" == tasks ]]; then
             ui_screen_leave
             "${URB_HOME}/bin/urb" "${args[@]}"
             ui_screen_enter

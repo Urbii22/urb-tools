@@ -21,7 +21,7 @@ de terminal: es una aplicación independiente que se abre con `urb`.
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
-| **Dashboard 2.0** (`urb`) | ✅ v2 | Centro de control: abre GOD, RED y una Zsh normal sin salir del menú (y vuelves a él con `exit` o `Ctrl+B d`), las herramientas y SESSIONS/HELP. BLUE aparece como *coming soon*. Datos reales (host, IP, VPN, CPU/RAM/disco), diseño adaptable con menú desplazable y `START_MODE` configurable. Ver [Dashboard](#dashboard). |
+| **Dashboard 2.0** (`urb`) | ✅ v2 | Centro de control: abre GOD, RED, BLUE y una Zsh normal sin salir del menú (y vuelves a él con `exit` o `Ctrl+B d`), las herramientas y SESSIONS/HELP. Datos reales (host, IP, VPN, CPU/RAM/disco), diseño adaptable con menú desplazable y `START_MODE` configurable. Ver [Dashboard](#dashboard). |
 | **RECON** (`urb scan`) | ✅ operativo | Nmap con perfiles configurables, puertos abiertos en vivo, progreso **real** de nmap (`--stats-every`), tabla de puertos/servicios/versiones y resultados en `.nmap`, `.xml` y `.gnmap`. Ctrl+C cancela limpio. |
 | **NETWORK** (`urb network`) | ✅ operativo | Resumen, interfaces (MAC/IPv4/IPv6), rutas, gateway, conexiones (`ss`), descubrimiento de hosts (`nmap -sn`, solo redes privadas salvo `--force`), ping y chequeo de conectividad. |
 | **MONITOR** (`urb monitor`) | ✅ operativo | Monitor a pantalla completa: CPU total y por núcleo, RAM, swap, discos y procesos (ordenar por CPU/MEM). `--once` para una instantánea. |
@@ -123,16 +123,16 @@ Los modificadores se combinan en cualquier orden, usan el objetivo del laborator
 `urb` abre el centro de control. Todo está a una tecla, sin submenús:
 
 ```
-TERMINAL ENVIRONMENTS   [G] GOD MODE   [R] RED MODE   [B] BLUE MODE (COMING SOON)   [Z] NORMAL SHELL
+TERMINAL ENVIRONMENTS   [G] GOD MODE   [R] RED MODE   [B] BLUE MODE   [Z] NORMAL SHELL
 CYBERSECURITY TOOLS     [1] RECON  [2] NETWORK  [3] MONITOR  [4] LOGS  [5] CTF
 SYSTEM                  [6] SETTINGS  [S] SESSIONS  [W] WORKSPACES  [T] PRODUCTIVITY  [P] PALETTE  [H] HELP  [Q] EXIT
 ```
 
 | Tecla | Acción |
 |---|---|
-| `↑ ↓` / `j k` | Moverse (BLUE se salta: aún no existe) |
+| `↑ ↓` / `j k` | Moverse |
 | `Enter` / `→` | Abrir |
-| `G` `R` `Z` | GOD, RED, Zsh normal |
+| `G` `R` `B` `Z` | GOD, RED, BLUE, Zsh normal |
 | `1`–`6` | Herramientas y SETTINGS (los números de siempre) |
 | `W` | Abrir, crear y editar grupos de 1 a 9 paneles de QTerminal |
 | `T` | Notas, tareas y snippets personales o de un workspace |
@@ -141,7 +141,9 @@ SYSTEM                  [6] SETTINGS  [S] SESSIONS  [W] WORKSPACES  [T] PRODUCTI
 | `Ctrl+L` | Refrescar datos |
 | `q` / `Esc` | Salir |
 
-**Prueba la paleta.** Pulsa `P`, elige **Search** y escribe `cpu`. Selecciona **System snapshot** y elige **Run** para ver el estado del equipo o **Add favorite** para tenerlo arriba. Cada opción enseña su comando. También puedes entrar con `urb palette cpu`. [Guía rápida](docs/COMMANDS.md#urb-palette).
+**Prueba la paleta.** Pulsa `P` y escribe `cpu`. La lista se filtra al teclear. Selecciona **System snapshot** y elige **Run** para ver el estado del equipo o **Add favorite** para tenerlo arriba. Cada opción enseña su comando. También puedes entrar con `urb palette cpu`. [Guía rápida](docs/COMMANDS.md#urb-palette).
+
+**¿Ves una versión antigua?** Ejecuta `urb about` y, desde el repositorio, `./bin/urb about`. Comprueba qué copia estás usando, la rama y la revisión local sin conectarte a GitHub.
 
 **Ir y volver.** GOD y RED se abren con los mismos lanzadores que `urb god` y `urb red`. Cada apertura inicia una sesión independiente en el directorio actual, aunque el mismo modo ya esté abierto en otra terminal. NORMAL SHELL abre **tu Zsh de siempre** (`~/.zshrc`, alias, historial, autocompletado) sin tema ni HUD de URB.
 
@@ -588,9 +590,9 @@ shellcheck -x bin/urb lib/*.sh modules/*.sh godmode/*.sh godmode/hud/*.sh godmod
 
 ## Hoja de ruta
 
-- **Fase 2 — Reconocimiento y análisis:** importar resultados XML de nmap al informe del laboratorio, enumeración por servicio (HTTP, SMB, FTP), comparar escaneos, más patrones de logs (fail2ban, servidores web) y exportar a CSV/Markdown.
+- **Fase 2 — Reconocimiento y análisis:** enumeración por servicio (HTTP, SMB, FTP), más patrones de logs (fail2ban, servidores web) y exportar a CSV. (Ya hecho: inventario de servicios desde los XML de nmap, `scans diff` e informe Markdown con `urb red report`.)
 - **Fase 3 — Experiencia visual:** temas de color, informes HTML/PDF, más animaciones (desactivables), gráficas históricas de CPU/RAM y soporte de ratón.
-- **BLUE MODE:** entorno Blue Team (ya reservado en el dashboard como *coming soon*; sin módulos ni HUD hasta que se desarrolle).
+- **BLUE MODE:** ampliar el workspace SOC (v0.1: importación de CSV de Windows y logs de Linux, regla 4625, alertas y casos) con más reglas y fuentes.
 
 ## Licencia
 

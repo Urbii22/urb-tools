@@ -26,7 +26,7 @@ for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/fi
           modules/scan.sh modules/network.sh modules/monitor.sh \
           modules/logs.sh modules/ctf.sh modules/settings.sh modules/red.sh modules/findings.sh modules/inventory.sh \
           modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/workspace.sh \
-          modules/productivity.sh modules/update.sh modules/palette.sh; do
+          modules/tasks.sh modules/productivity.sh modules/update.sh modules/backup.sh modules/palette.sh; do
     # shellcheck source=/dev/null
     source "${URB_HOME}/${_f}" || { echo "urb: failed to load ${_f}" >&2; exit 1; }
 done
@@ -53,13 +53,17 @@ urb_help() {
         workspace|ws)     ws_help; return 0 ;;
         palette)          palette_help; return 0 ;;
         productivity)     productivity_help; return 0 ;;
+        tasks|task)       tasks_help; return 0 ;;
         theme)            theme_main list; echo 'urb theme set NAME (or SETTINGS > Themes)'; return 0 ;;
         update)           update_help; return 0 ;;
+        backup)           backup_help; return 0 ;;
+        about)            echo 'urb about — show the running copy, Git revision, launcher and data paths (offline)'; return 0 ;;
+        guide)            guide_print; return 0 ;;
         serve)            eng_help serve; return $? ;;
         manual)           urb_manual_help; return 0 ;;
         help|version)     ;;
         *) msg_err "No help topic '${topic}'."
-           msg_dim "    Topics: scan network monitor logs ctf config god red blue sessions layout workspace palette productivity theme update serve manual"
+           msg_dim "    Topics: guide scan network monitor logs ctf config god red blue sessions layout workspace palette productivity tasks theme update about backup serve manual"
            return 2 ;;
     esac
     ui_print_logo
@@ -86,8 +90,12 @@ ${C_BOLD}COMMANDS${C_RESET}
   ${T_KEY}workspace${C_RESET} (ws)       Save and open QTerminal workspaces (dashboard W)
   ${T_KEY}palette${C_RESET} [text]       Find actions, favorites and recent commands (dashboard P)
   ${T_KEY}productivity${C_RESET} [NAME]  Notes, tasks and snippets (dashboard T)
+  ${T_KEY}tasks${C_RESET} [action]      List, add and complete tasks across workspaces
   ${T_KEY}theme${C_RESET} list|set NAME  Choose a color theme
   ${T_KEY}update${C_RESET} check|apply   Check GitHub main or update with backup
+  ${T_KEY}about${C_RESET}               Identify this copy and compare with your Git clone
+  ${T_KEY}guide${C_RESET}               Guía interactiva en español (dashboard ?)
+  ${T_KEY}backup${C_RESET} [action]     Save or restore personal URB files
   ${T_KEY}serve${C_RESET} [options]      Local HTTP server for the current directory (python3)
   ${T_KEY}doctor${C_RESET}               Check dependencies and environment
   ${T_KEY}manual${C_RESET} [which]       Manual: (none) commands · examples · atajos (keyboard shortcuts)
@@ -98,7 +106,8 @@ ${C_BOLD}DASHBOARD${C_RESET} (urb)
   TERMINAL ENVIRONMENTS  ${T_KEY}G${C_RESET} GOD MODE  ${T_KEY}R${C_RESET} RED MODE  ${T_KEY}B${C_RESET} BLUE  ${T_KEY}Z${C_RESET} normal zsh
   CYBERSECURITY TOOLS    ${T_KEY}1${C_RESET} RECON  ${T_KEY}2${C_RESET} NETWORK  ${T_KEY}3${C_RESET} MONITOR  ${T_KEY}4${C_RESET} LOGS  ${T_KEY}5${C_RESET} CTF
   SYSTEM                 ${T_KEY}6${C_RESET} SETTINGS  ${T_KEY}S${C_RESET} SESSIONS  ${T_KEY}H${C_RESET} HELP  ${T_KEY}Q${C_RESET}/Esc EXIT
-  ${G_UP}${G_DOWN}/jk move · Enter open · Ctrl+L refresh
+  WORKSPACE              ${T_KEY}W${C_RESET} WORKSPACES  ${T_KEY}T${C_RESET} PRODUCTIVITY  ${T_KEY}P${C_RESET} PALETTE
+  ${G_UP}${G_DOWN}/jk move · Enter open · Ctrl+L refresh · M mouse · ? guía rápida
   Inside GOD/RED/BLUE: ${T_KEY}Ctrl+B d${C_RESET} detach (keeps running) → back to the dashboard
                    ${T_KEY}exit${C_RESET} ends the session → back to the dashboard
   Normal zsh:      ${T_KEY}exit${C_RESET} → back to the dashboard
@@ -222,6 +231,12 @@ main() {
     case "$cmd" in
         "")                  urb_start ;;
         dashboard|ui|tui)   dashboard_run ;;
+        guide)
+            case "${1:-}" in
+                "") if [[ -t 0 && -t 1 ]]; then dashboard_run "" "" guide; else guide_print; fi ;;
+                help|--help|-h) guide_print ;;
+                *) msg_err "Usage: urb guide"; return 2 ;;
+            esac ;;
         scan|recon)          scan_main "$@" ;;
         network|net)         network_main "$@" ;;
         monitor|mon)         monitor_main "$@" ;;
@@ -239,8 +254,11 @@ main() {
         workspace|ws)        ws_main "$@" ;;
         palette)             palette_main "$@" ;;
         productivity)        productivity_main "$@" ;;
+        tasks|task)          tasks_main "$@" ;;
         theme)               theme_main "$@" ;;
         update)              update_main "$@" ;;
+        about)               urb_about ;;
+        backup)              backup_main "$@" ;;
         help|-h|--help)      urb_help "$@" ;;
         version|-v|--version) urb_version ;;
         *)

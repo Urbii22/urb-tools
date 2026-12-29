@@ -73,7 +73,7 @@ sessions_list() {
         else
             for row in "${S_ROWS[@]}"; do
                 sess_read_row "$row" 1
-                _sessions_list_row "$p" "$S_STATE" "$S_WINDOWS" "$S_PANES" "$S_CLIENTS" "$S_NAME"
+                _sessions_list_row "$p" "$S_STATE" "$S_WINDOWS" "$S_PANES" "$S_CLIENTS" "$S_NAME${S_DESK:+  [$S_DESK]}"
             done
         fi
     done < <(sess_profiles)
@@ -102,6 +102,7 @@ sessions_info() {
     msg_section "SESSION ${G_SEP} ${P_NAME}"
     printf '  %s%-9s%s %s%s%s\n' "$T_LABEL" "State" "$C_RESET" "$(_sess_state_color "$S_STATE")" "$S_STATE" "$C_RESET"
     printf '  %s%-9s%s %s (session "%s")\n' "$T_LABEL" "Socket" "$C_RESET" "$(sess_socket_path "$GOD_SOCKET")" "$S_NAME"
+    if [[ -n "$S_DESK" ]]; then printf '  %sWorkspace%s %s\n' "$T_LABEL" "$C_RESET" "$S_DESK"; fi
     printf '  %s%-9s%s %s\n' "$T_LABEL" "Created" "$C_RESET" "$(printf '%(%Y-%m-%d %H:%M:%S)T' "$S_CREATED")"
     printf '  %s%-9s%s %s window(s), %s pane(s), %s client(s)\n' "$T_LABEL" "Size" "$C_RESET" "$S_WINDOWS" "$S_PANES" "$S_CLIENTS"
     bin="$(sess_tmux_bin)" || return 1
@@ -220,7 +221,7 @@ _sm_profile_color() {
 # Una consulta por perfil (solo lectura)
 _sm_collect() {
     local p row
-    SMP=() SMS_P=() SMS_N=() SMS_ST=() SMS_W=() SMS_PATH=() SMS_ACT=()
+    SMP=() SMS_P=() SMS_N=() SMS_ST=() SMS_W=() SMS_PATH=() SMS_ACT=() SMS_DESK=()
     printf -v SM_NOW '%(%s)T' -1
     while IFS= read -r p; do
         sess_load_profile "$p" >/dev/null 2>&1 || continue
@@ -234,6 +235,7 @@ _sm_collect() {
             sess_read_row "$row"
             SMS_P+=("$p") SMS_N+=("$S_NAME") SMS_ST+=("$S_STATE") SMS_W+=("$S_WINDOWS")
             SMS_PATH+=("${S_PATH:-}") SMS_ACT+=("${S_ACTIVITY:-$S_CREATED}")
+            SMS_DESK+=("$S_DESK")
         done
     done < <(sess_profiles)
 }
@@ -318,6 +320,7 @@ _sm_draw() {
     ui_fit line "${G_DIAM} URB ${G_ARROW} SESSIONS" "$w"
     ui_at "$r0" "$c0" "${T_TITLE}${line}${C_RESET}"
     ui_box $(( r0 + 1 )) "$c0" "$w" "$h" "$SM_SUB"
+    ui_mouse_region $((r0+3)) $((c0+2)) "$inner" "$visible" "$first"
     for (( k = first; k < first + visible; k++ )); do
         row=$(( r0 + 3 + k - first ))
         if [[ "${SM_ROW_T[k]}" == P ]]; then
@@ -338,6 +341,7 @@ _sm_draw() {
             _sm_age age "${SMS_ACT[i]}"
             path="${SMS_PATH[i]}"
             [[ -n "${HOME:-}" && "$path" == "$HOME"* ]] && path="~${path#"$HOME"}"
+            if [[ -n "${SMS_DESK[i]:-}" ]]; then path="[${SMS_DESK[i]}] $path"; fi
             st="${SMS_ST[i]}"; _sm_is_current "$i" && st="current"
             printf -v txt '   %s %-20s %-9s %3sw %5s  %s' "$G_DOT" "${SMS_N[i]}" "$st" "${SMS_W[i]}" "$age" "$path"
             ui_fit line "$txt" "$inner"
@@ -399,13 +403,15 @@ _sm_run() {
         ui_term_size
         msg="$SM_MSG"; SM_MSG=""
         _sm_draw "$msg"
-        ui_read_key 2
+        ui_read_menu_key 2
+        if [[ "$UI_KEY" == CLICK ]]; then SM_SEL=$UI_CLICK_INDEX; UI_KEY=ENTER; fi
         n=${#SM_ROW_T[@]}
         (( n > 0 )) || n=1
         i="${SM_ROW_I[SM_SEL]:-}"
         case "${SM_ROW_T[SM_SEL]:-}" in P) p="$i" ;; S) p="${SMS_P[i]}" ;; *) p="" ;; esac
         case "$UI_KEY" in
             TIMEOUT|r|R) _sm_reload 1 ;;
+            HOME|END|PAGE_UP|PAGE_DOWN) ui_page SM_SEL "$n" ;;
             UP|k|K)      SM_SEL=$(( (SM_SEL - 1 + n) % n )) ;;
             DOWN|j|J)    SM_SEL=$(( (SM_SEL + 1) % n )) ;;
             RIGHT|l|L)   if [[ -n "$p" ]]; then SM_FOLD[$p]=0; _sm_reload 0; fi ;;

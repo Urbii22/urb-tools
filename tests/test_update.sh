@@ -8,6 +8,8 @@ test_update_checks_backup_install_and_refusals() {
     export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.org GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.org
     export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file
     git init -q -b main
+    git config core.filemode true
+    chmod 644 modules/workspace.sh
     git add .
     git commit -qm initial
     old=$(git rev-parse HEAD)
@@ -27,7 +29,18 @@ exec "$REAL_GIT" "$@"
 SH
     chmod +x "$HOME/mock/git"
     export PATH="$HOME/mock:$PATH"
+    assert_ok bash install.sh --no-deps --yes --link
+    assert_eq "$(git status --porcelain)" ""
+    printf '\nlocal copy\n' >> README.md
+    assert_contains "$(bin/urb about 2>&1)" '+local'
     assert_ok bash install.sh --no-deps --yes
+    git restore -- README.md
+    assert_contains "$("$app/bin/urb" about 2>&1)" '+local'
+    assert_not_contains "$(bin/urb about 2>&1)" '+local'
+    assert_ok bash install.sh --no-deps --yes
+    assert_contains "$(bin/urb about)" "main · ${old:0:8}"
+    assert_contains "$("$app/bin/urb" about)" "installed · ${old:0:8}"
+    assert_contains "$(PATH="$HOME/.local/bin:$PATH" bin/urb about 2>&1)" 'different copy'
     assert_contains "$("$app/bin/urb" update check 2>&1)" 'New release'
     assert_eq "$(git rev-parse HEAD)" "$old"
     touch pending
@@ -44,6 +57,7 @@ SH
     assert_eq "$(git rev-parse HEAD)" "$tip"
     assert_eq "$(git for-each-ref --format='%(objectname)' refs/heads/urb-backup/)" "$old"
     assert_ok cmp "$app/README.md" "$remote/README.md"
+    assert_contains "$("$app/bin/urb" about)" "installed · ${tip:0:8}"
     assert_contains "$(bin/urb update check 2>&1)" 'Already up to date'
     git remote set-url origin https://example.org/other
     assert_fail bin/urb update check

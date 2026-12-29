@@ -15,6 +15,8 @@ URB_START_MODES=(dashboard god red blue)
 settings_validate() {
     local key="$1" val="$2" m
     case "$key" in
+        MENU_MOUSE)
+            [[ "$val" == 0 || "$val" == 1 ]] || { msg_err "MENU_MOUSE expects 0 or 1."; return 2; } ;;
         START_MODE)
             for m in "${URB_START_MODES[@]}"; do [[ "$val" == "$m" ]] && return 0; done
             msg_err "Invalid START_MODE: '$val'."
@@ -100,7 +102,9 @@ urb_doctor() {
                   "curl:curl:HTTPS connectivity check" "ping:iputils-ping:ping / gateway checks" "journalctl:systemd:log analysis without auth.log" \
                   "less:less:log paging" "sudo:sudo:privileged nmap profiles" \
                   "tmux:tmux:God Mode (urb god)" "zsh:zsh:God Mode (urb god)" \
-                  "python3:python3:URB Red service inventory (urb red services)")
+                  "python3:python3:BLUE and service inventory" "git:git:updates and revision checks" \
+                  "flock:util-linux:workspace changes" "busctl:systemd:QTerminal panel control" \
+                  "nano:nano:notes and snippets")
     for t in "${req[@]}"; do
         pkg="${t#*:}"; t="${t%%:*}"
         if has_cmd "$t"; then ok=$(( ok + 1 )); printf '  %s%s%s %-12s %srequired%s\n' "$T_OK" "$G_OK" "$C_RESET" "$t" "$T_DIM" "$C_RESET"
@@ -137,10 +141,15 @@ settings_main() {
     esac
 }
 
+settings_toggle_mouse() {
+    if cfg_bool MENU_MOUSE 0; then config_set MENU_MOUSE 0; else config_set MENU_MOUSE 1; fi
+}
+
 settings_menu() {
-    local anim
+    local anim mouse
     while :; do
         if cfg_bool ANIMATIONS 1; then anim="on"; else anim="off"; fi
+        if cfg_bool MENU_MOUSE 0; then mouse="on"; else mouse="off"; fi
         ui_menu "SETTINGS" "Configuration" \
             "Show config|Effective configuration and paths" \
             "Edit config|Open your config file in \$EDITOR" \
@@ -149,6 +158,9 @@ settings_menu() {
             "Doctor|Check dependencies and environment" \
             "Themes|Preview and apply (now: $URB_APPEARANCE)" \
             "Update|Check GitHub main and confirm before updating" \
+            "About URB|Running version, installation and data paths" \
+            "Personal backups|Create, preview or restore a ZIP" \
+            "Menu mouse|Click and wheel ($mouse) · M on dashboard" \
             "Back|Return to dashboard" || return 0
         case "$UI_CHOICE" in
             0) settings_paths; settings_show ;;
@@ -162,6 +174,9 @@ settings_menu() {
             4) urb_doctor ;;
             5) theme_menu; continue ;;
             6) update_main apply ;;
+            7) urb_about ;;
+            8) backup_menu; continue ;;
+            9) settings_toggle_mouse || ui_pause; continue ;;
             *) return 0 ;;
         esac
         ui_pause

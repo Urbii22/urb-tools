@@ -55,3 +55,25 @@ test_palette_dashboard_roundtrip() {
     _dstty_same
     _dscreen_restored "$capture"
 }
+
+_palette_live_keys() {
+    sleep .8; printf 'inexistent'
+    sleep .4; printf '\025cpuX\177'
+    sleep .4; printf '\n'
+    sleep .4; printf 2
+    sleep .5; printf q
+    sleep .4; printf q
+}
+
+test_palette_live_search_and_backspace_never_auto_runs() {
+    source "$URB_HOME/tests/test_dashboard.sh"
+    _dhave_script || return 0
+    local dir="$XDG_DATA_HOME/urb-tools/palette"
+    _dpty "$HOME/live" palette _palette_live_keys 24 80
+    assert_eq "$(_drc "$HOME/live")" 0
+    assert_ok grep -aq 'No matches' "$HOME/live"
+    assert_eq "$(cat "$dir/favorites")" monitor
+    assert_fail test -e "$dir/recent"
+    _dstty_same
+    _dscreen_restored "$HOME/live"
+}

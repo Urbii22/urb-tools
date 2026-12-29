@@ -4,7 +4,7 @@
 #  lib/dashboard.sh — URB Terminal: dashboard principal (centro de control)
 #
 #  Desde aquí se abren, sin menús anidados:
-#   - Entornos de terminal: GOD, RED, (BLUE: próximamente) y una Zsh normal
+#   - Entornos de terminal: GOD, RED, BLUE y una Zsh normal
 #   - Herramientas: RECON, NETWORK, MONITOR, LOGS, CTF
 #   - Sistema: SETTINGS, SESSIONS, HELP, EXIT
 #
@@ -15,7 +15,7 @@
 #     vuelve aquí; el dashboard nunca mata sesiones ni procesos.
 #   - Los módulos de herramientas se ejecutan en una subshell dentro de la
 #     pantalla alternativa, como siempre.
-#  Diseño adaptable: alineado arriba a la izquierda; en pantallas pequeñas se
+#  Diseño adaptable: centrado horizontalmente. En pantallas pequeñas se
 #  ocultan primero los paneles de información y el menú se desplaza.
 # =============================================================================
 
@@ -34,20 +34,20 @@ DASH_SECTIONS=(
     "SYS|SYSTEM"
 )
 DASH_ITEMS=(
-    "ENV|G|GOD MODE|Productivity shell: zsh + tmux + HUD|env|god|ready"
-    "ENV|R|RED MODE|Offensive labs: target, workspace, red HUD|env|red|ready"
+    "ENV|G|GOD MODE|Zsh with tmux and HUD|env|god|ready"
+    "ENV|R|RED MODE|Lab workspace and notes|env|red|ready"
     "ENV|B|BLUE MODE|Offline SOC investigation|env|blue|ready"
-    "ENV|Z|NORMAL SHELL|Your plain zsh: no URB theme or HUD|env|zsh|ready"
-    "TOOLS|1|RECON|Network Scanning (nmap)|tool|scan_menu|ready"
-    "TOOLS|2|NETWORK|Network Discovery|tool|network_menu|ready"
-    "TOOLS|3|MONITOR|System Monitoring|tool|monitor_live|ready"
-    "TOOLS|4|LOGS|Security Log Analysis|tool|logs_menu|ready"
-    "TOOLS|5|CTF|Laboratory Management|tool|ctf_menu|ready"
-    "SYS|6|SETTINGS|Configuration|tool|settings_menu|ready"
-    "SYS|S|SESSIONS|GOD / RED / BLUE sessions: state and reconnect|sys|sessions|ready"
-    "SYS|W|WORKSPACES|Save and open groups of QTerminal panes|sys|workspace|ready"
-    "SYS|T|PRODUCTIVITY|Notes, tasks and snippets by workspace|sys|productivity|ready"
-    "SYS|P|PALETTE|Search actions, favorites and recent commands|sys|palette|ready"
+    "ENV|Z|NORMAL SHELL|Your usual Zsh|env|zsh|ready"
+    "TOOLS|1|RECON|Network scanning (nmap)|tool|scan_menu|ready"
+    "TOOLS|2|NETWORK|Interfaces, routes and connections|tool|network_menu|ready"
+    "TOOLS|3|MONITOR|Live CPU, memory and processes|tool|monitor_live|ready"
+    "TOOLS|4|LOGS|Logins and system errors|tool|logs_menu|ready"
+    "TOOLS|5|CTF|Create and manage labs|tool|ctf_menu|ready"
+    "SYS|6|SETTINGS|Themes, updates and preferences|tool|settings_menu|ready"
+    "SYS|S|SESSIONS|Resume a running terminal|sys|sessions|ready"
+    "SYS|W|WORKSPACES|Open a saved set of panes|sys|workspace|ready"
+    "SYS|T|PRODUCTIVITY|Notes, tasks and snippets|sys|productivity|ready"
+    "SYS|P|PALETTE|Find an action or workspace|sys|palette|ready"
     "SYS|H|HELP|Commands, keys and manual|sys|help|ready"
     "SYS|Q|EXIT|Close URB Terminal|sys|exit|ready"
 )
@@ -113,6 +113,7 @@ _dash_status() { DASH_STATUS="$2"; DASH_STATUS_COL="$1"; }
 declare -gA _D_TOT_PREV=() _D_IDL_PREV=()
 D_CPU=0
 _dash_collect_static() {
+    urb_build_info
     D_HOST="$(sys_hostname)"
     D_USER="$(sys_user)"
     D_OS="$(sys_os)"
@@ -142,10 +143,39 @@ _dash_collect() {
     D_LOAD="$(sys_loadavg)"
     D_IP="$(sys_local_ip)"
     D_GW="$(sys_gateway)"
+    local old_count=${#D_IFACES[@]}
     mapfile -t D_IFACES < <(sys_interfaces 2>/dev/null)
+    (( old_count == ${#D_IFACES[@]} )) || UI_NEED_CLEAR=1
     mapfile -t D_VPN < <(printf '%s\n' "${D_IFACES[@]}" | sys_vpn_detect /dev/stdin 2>/dev/null)
     D_STAMP="$(printf '%(%H:%M:%S)T' -1)"
     _dash_collect_sessions
+    _dash_personal
+}
+
+# Only count the items visible in Productivity. Never read or show note text.
+_dash_personal() {
+    local file group dir restore=0
+    D_WORKSPACES=0 D_TASKS=0 D_RUNNING=0
+    for group in "${D_SES[@]}"; do
+        case "$group" in attached|detached|multiple) D_RUNNING=$((D_RUNNING+1)) ;; esac
+    done
+    shopt -q nullglob || restore=1
+    shopt -s nullglob
+    local -a groups=(_general) tasks
+    for file in "$URB_DATA_DIR/workspaces/"*.ws; do
+        [[ -f "$file" && ! -L "$file" ]] || continue
+        group="${file##*/}"; group="${group%.ws}"
+        [[ "$group" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$ ]] || continue
+        groups+=("$group")
+        D_WORKSPACES=$((D_WORKSPACES+1))
+    done
+    for group in "${groups[@]}"; do
+        dir="$URB_DATA_DIR/productivity/$group/Tasks"
+        tasks=("$dir"/task.*)
+        D_TASKS=$((D_TASKS+${#tasks[@]}))
+    done
+    (( restore )) && shopt -u nullglob
+    return 0
 }
 
 # Estado de las sesiones de los perfiles del menú (solo lectura: nunca crea nada)
@@ -183,20 +213,19 @@ _dash_draw() {
         return 0
     fi
 
-    # Alineado arriba a la izquierda, con un margen fijo de 1 columna a cada lado
-    W=$(( UI_COLS - 2 )); (( W > 120 )) && W=120
-    x0=2
+    W=$(( UI_COLS - 2 )); (( W > 144 )) && W=144
+    x0=$(( (UI_COLS - W) / 2 + 1 ))
     (( W >= 100 )) && wide=1
     menu_full=$(( ${#DASH_ROWS[@]} + 2 ))
 
     # Cabecera grande (logo) solo si cabe el menú completo; si no, una línea
     local lw; lw="$(ui_logo_width)"
-    if (( W >= lw + 32 )); then
+    if (( W >= lw + 44 )); then
         if (( wide )) && (( UI_ROWS >= 7 + menu_full + foot_h )); then big=1
         elif (( ! wide )) && (( UI_ROWS >= 7 + menu_full + foot_h + 5 )); then big=1
         fi
     fi
-    if (( big )); then header_h=7; elif (( UI_ROWS >= 18 )); then header_h=2; else header_h=1; fi
+    if (( big )); then header_h=7; elif (( UI_ROWS >= menu_full + foot_h + 2 )); then header_h=2; else header_h=1; fi
     body_h=$(( UI_ROWS - header_h - foot_h ))
     menu_h=$menu_full; (( menu_h > body_h )) && menu_h=$body_h
 
@@ -211,9 +240,20 @@ _dash_draw() {
             ui_at $(( row + i )) $(( x0 + 1 )) "${UI_LOGO_COLORS[i % 6]}${UI_LOGO[i]}${C_RESET}"
         done
         local tx=$(( x0 + lw + 4 ))
-        ui_at $(( row + 1 )) "$tx" "${T_TITLE}URB-TOOLS${C_RESET} ${T_DIM}v${URB_VERSION}${C_RESET}"
-        ui_at $(( row + 2 )) "$tx" "${T_ACCENT}CONTROL CENTER${C_RESET} ${T_DIM}${G_SEP} terminals ${G_SEP} cyber tools${C_RESET}"
-        ui_at $(( row + 3 )) "$tx" "${T_DIM}${D_USER}@${D_HOST}${C_RESET}"
+        local right=$((x0+W-32)) text_w=$((W-lw-5))
+        if (( right - tx >= 35 )); then
+            text_w=$((right-tx-1))
+            ui_box 1 "$right" 32 6 "OVERVIEW"
+            ui_kv 2 $((right+2)) 28 "Workspaces" "$D_WORKSPACES" "$T_VALUE" 17
+            ui_kv 3 $((right+2)) 28 "Pending tasks" "$D_TASKS" "$T_VALUE" 17
+            ui_kv 4 $((right+2)) 28 "Active profiles" "$D_RUNNING / ${#D_SES[@]}" "$T_VALUE" 17
+            ui_kv 5 $((right+2)) 28 "Theme" "$URB_APPEARANCE" "$T_ACCENT" 17
+        fi
+        ui_at "$row" "$tx" "${T_TITLE}URB-TOOLS${C_RESET} ${T_VALUE}v${URB_VERSION}${C_RESET}"
+        ui_fit txt "$BUILD_LABEL" "$text_w"
+        ui_at $(( row + 1 )) "$tx" "${T_DIM}${txt}${C_RESET}"
+        ui_fit txt "${D_USER}@${D_HOST}" "$text_w"
+        ui_at $(( row + 3 )) "$tx" "${T_VALUE}${txt}${C_RESET}"
         ui_at $(( row + 4 )) "$tx" "${pcol}${pulse}${C_RESET} ${T_DIM}LIVE${C_RESET}  ${T_VALUE}${D_STAMP}${C_RESET}"
         ui_at $(( row + 5 )) "$tx" "$vpn"
     else
@@ -227,7 +267,7 @@ _dash_draw() {
     _dash_info_lines
     if (( wide )); then
         # Menú a la izquierda; recursos, sistema y red apilados a la derecha
-        local mw=$(( W * 56 / 100 )); (( mw > 66 )) && mw=66
+        local mw=$(( W * 56 / 100 )); (( mw > 78 )) && mw=78
         local sw=$(( W - mw - 1 )) sx=$(( x0 + mw + 1 )) sr=$row h
         _dash_draw_menu "$row" "$x0" "$mw" "$menu_h" "$sel"
         rem=$body_h
@@ -265,12 +305,44 @@ _dash_draw() {
     fi
 
     # ---------- Pie: estado de la última acción + teclas ----------
-    ui_fit txt " ${DASH_STATUS}" "$W"
-    if [[ -n "$DASH_STATUS" ]]; then ui_at "$row" "$x0" "${DASH_STATUS_COL}${txt}${C_RESET}"
-    else ui_at "$row" "$x0" "$txt"; fi
-    ui_fit txt " ${G_UP}${G_DOWN} move  ${G_ENTER} open  W workspaces  T productivity  P palette  G R B Z terminals  1-6 tools  S sessions  H help  q quit" "$W"
-    ui_at $(( row + 1 )) "$x0" "${T_DIM}${txt}${C_RESET}"
+    if [[ -n "$DASH_STATUS" ]]; then
+        ui_fit txt " $DASH_STATUS" "$W"
+        ui_at "$row" "$x0" "${DASH_STATUS_COL}${txt}${C_RESET}"
+    else
+        _dash_hint "${DI_TARGET[sel]}"
+        ui_fit txt " ${G_ARROW} $D_HINT" "$W"
+        ui_at "$row" "$x0" "${T_ACCENT}${txt}${C_RESET}"
+    fi
+    local mouse=off keys
+    cfg_bool MENU_MOUSE 0 && mouse=on
+    keys=" ${G_UP}${G_DOWN} move  Enter open  P find  ? guía  Q quit"
+    if (( W >= 74 )); then keys=" ${G_UP}${G_DOWN} move  Enter open  P find  W spaces  T tasks  M mouse:$mouse  ? guía  Q quit"; fi
+    ui_fit txt "$keys" "$W"
+    ui_at $(( row + 1 )) "$x0" "${T_VALUE}${txt}${C_RESET}"
     ui_flush
+}
+
+_dash_hint() {
+    case "$1" in
+        god|red|blue) D_HINT="urb $1   ·   Ctrl+B d to detach, S to resume" ;;
+        zsh) D_HINT="zsh -i   ·   Type exit to return" ;;
+        scan_menu) D_HINT="urb help scan   ·   Profiles and saved results" ;;
+        network_menu) D_HINT="urb network   ·   Or try urb network connections" ;;
+        monitor_live) D_HINT="urb monitor   ·   Use --once for a snapshot" ;;
+        logs_menu) D_HINT="urb logs   ·   Filter by date, user or IP" ;;
+        ctf_menu) D_HINT="urb ctf list   ·   Browse your local labs" ;;
+        settings_menu) D_HINT="urb about   ·   Check which copy is running" ;;
+        sessions) D_HINT="urb sessions menu   ·   Resume without opening a new shell" ;;
+        workspace)
+            D_HINT="urb ws   ·   N new, E edit, F favorite"
+            if _ws_last; then D_HINT="urb ws reopen   ·   Last opened: $WS_LAST"; fi ;;
+        productivity) D_HINT="urb productivity   ·   Choose General or a workspace" ;;
+        palette) D_HINT="urb palette cpu   ·   Search in English or Spanish" ;;
+        help) D_HINT="urb manual atajos   ·   Keyboard shortcuts in Spanish" ;;
+        exit) D_HINT="Exit the dashboard. Detached sessions keep running." ;;
+        *) D_HINT="" ;;
+    esac
+    D_HINT="${D_HINT//·/$G_SEP}"
 }
 
 _dash_info_lines() {
@@ -292,7 +364,7 @@ _dash_draw_resources() {
     bw=$(( inner - 36 )); (( bw > 48 )) && bw=48; (( bw < 10 )) && bw=10
     ui_box "$r" "$c" "$w" 5 "RESOURCES"
     ui_bar bar "$D_CPU" "$bw"; ui_pct_color pc "$D_CPU"
-    ui_fit txt "load ${D_LOAD} (${D_NCPU} cpu)" $(( inner - bw - 12 ))
+    ui_fit txt "load ${D_LOAD%% *} / ${D_NCPU} CPUs" $(( inner - bw - 12 ))
     ui_at $(( r + 1 )) $(( c + 2 )) "${T_LABEL}CPU  ${C_RESET}${bar} ${pc}$(printf '%3d%%' "$D_CPU")${C_RESET}  ${T_DIM}${txt}${C_RESET}"
     ui_bar bar "$MEM_PCT" "$bw"; ui_pct_color pc "$MEM_PCT"
     ui_fit txt "$(fmt_kb "$MEM_USED_KB") / $(fmt_kb "$MEM_TOTAL_KB")" $(( inner - bw - 12 ))
@@ -307,6 +379,10 @@ _dash_item_tag() {
     local i=$1 t="${DI_TARGET[$1]}"
     DTAG="" DTAG_COL=""
     if [[ "${DI_STATE[i]}" == "soon" ]]; then DTAG="COMING SOON"; DTAG_COL=$T_WARN; return 0; fi
+    case "$t" in
+        workspace) if (( D_WORKSPACES )); then DTAG="$D_WORKSPACES saved"; DTAG_COL=$T_KEY; fi ;;
+        productivity) if (( D_TASKS )); then DTAG="$D_TASKS pending"; DTAG_COL=$T_WARN; fi ;;
+    esac
     [[ "${DI_KIND[i]}" == "env" ]] || return 0
     case "${D_SES[$t]:-}" in
         attached) DTAG="${G_DOT} attached"; DTAG_COL=$T_OK ;;
@@ -331,6 +407,7 @@ _dash_draw_menu() {
     (( DASH_OFF < 0 )) && DASH_OFF=0
 
     ui_box "$r" "$c" "$w" "$h" "MAIN MENU"
+    ui_mouse_region $((r+1)) $((c+2)) "$inner" "$vis" "$DASH_OFF"
     if (( DASH_OFF > 0 )); then ui_at "$r" $(( c + w - 9 )) "${T_KEY} ${G_UP} more ${C_RESET}"; fi
     if (( DASH_OFF + vis < n )); then ui_at $(( r + h - 1 )) $(( c + w - 9 )) "${T_KEY} ${G_DOWN} more ${C_RESET}"; fi
 
@@ -415,7 +492,7 @@ _dash_launch() {
     declare -F "$fn" >/dev/null || { _dash_status "$T_BAD" "${G_BAD} ${fn}: not available"; return 0; }
     ui_suspend
     trap ':' INT
-    ( trap - INT TERM EXIT; "$fn" )
+    ( trap - INT TERM; trap 'ui_mouse_end' EXIT; "$fn" )
     trap 'exit 130' INT
     # Los ajustes pueden haber cambiado dentro del módulo (SETTINGS)
     urb_load_config
@@ -613,6 +690,51 @@ _dash_activate() {
     return 0
 }
 
+# Guía por objetivos: los atajos remiten a los mismos destinos del dashboard.
+_GUIDE_TOPICS=(
+    'P|Encontrar una función|Escribe cpu, tareas o rutas|Filtra al escribir. Enter muestra las opciones.|urb palette cpu'
+    'W|Preparar mi escritorio|Guardar carpetas y paneles|N crea un espacio. R abre el último en otra pestaña.|urb ws'
+    'S|Retomar una sesión|Volver a un proceso que sigue abierto|Elige la sesión. Ctrl+B y luego d la deja activa.|urb sessions menu'
+    'T|Organizar mi trabajo|Notas, tareas y snippets|Elige General, tu espacio o la lista de pendientes.|urb productivity'
+    'G|Abrir una terminal|Zsh con panel de estado y tmux|Usa Z para abrir tu Zsh habitual sin tmux.|urb god'
+    '3|Ver el rendimiento|Gráficas de CPU y RAM|H alterna las gráficas. Espacio pausa el muestreo.|urb monitor'
+    '2|Consultar mi red|Interfaces y conexiones locales|Elige Summary para ver la IP y la puerta de enlace.|urb network'
+    '4|Revisar registros|Accesos y errores del sistema|Consulta el resumen o filtra por fecha y usuario.|urb logs'
+    '6|Configurar URB|Temas, copias y actualizaciones|About URB muestra la copia que estás ejecutando.|urb about'
+)
+
+guide_print() {
+    local entry key title detail hint example
+    printf 'URB · Guía rápida (tecla ? en el dashboard)\n\n'
+    for entry in "${_GUIDE_TOPICS[@]}"; do
+        IFS='|' read -r key title detail hint example <<< "$entry"
+        printf '  [%s] %s  —  %s\n      %s\n' "$key" "$title" "$example" "$hint"
+    done
+}
+
+_dash_guide() {
+    local entry key title detail hint example
+    local UI_MENU_HINT="${G_UP}${G_DOWN} elegir  Enter continuar  Esc volver"
+    local -a options=()
+    for entry in "${_GUIDE_TOPICS[@]}"; do
+        IFS='|' read -r key title detail hint example <<< "$entry"
+        options+=("$title|$detail")
+    done
+    ui_suspend
+    while ui_menu "GUÍA RÁPIDA" "¿Qué quieres hacer?" "${options[@]}"; do
+        IFS='|' read -r key title detail hint example <<< "${_GUIDE_TOPICS[UI_CHOICE]}"
+        dash_key_index "$key" || continue
+        ui_menu "$title" "$hint" "Abrir [${key}]|${DI_LABEL[DASH_KIDX]}" "Volver|Elegir otra opción" || continue
+        (( UI_CHOICE == 0 )) || continue
+        DASH_SEL=$DASH_KIDX
+        UI_MENU_HINT=""
+        ui_resume
+        _dash_activate "$DASH_SEL"
+        return
+    done
+    ui_resume
+}
+
 # --- Bucle principal --------------------------------------------------------------
 # dashboard_run ["mensaje de estado inicial" [color]]
 dashboard_run() {
@@ -625,6 +747,7 @@ dashboard_run() {
     interval="$(cfg REFRESH_INTERVAL 2)"; is_uint "$interval" && (( interval >= 1 )) || interval=2
 
     _dash_parse
+    local -a D_IFACES=()
     DASH_SEL=0; DASH_OFF=0
     dash_selectable 0 || dash_move 0 1
     _dash_status "${2:-$T_WARN}" "${1:-}"
@@ -636,6 +759,7 @@ dashboard_run() {
     _dash_boot
     _dash_collect_static
     _dash_collect
+    if [[ "${3:-}" == guide ]]; then _dash_guide; _dash_collect; fi
     UI_NEED_CLEAR=1
     last=$SECONDS
 
@@ -645,11 +769,23 @@ dashboard_run() {
         now=$SECONDS
         if (( now - last >= interval )); then _dash_collect; last=$now; fi
         _dash_draw "$tick" "$DASH_SEL"
-        ui_read_key 1
+        ui_read_menu_key 1
         rc=0
+        if [[ "$UI_KEY" == CLICK ]]; then
+            local hit="${DASH_ROWS[UI_CLICK_INDEX]:-}"
+            [[ "$hit" == I\|* ]] || continue
+            DASH_SEL="${hit#I|}"; UI_KEY=ENTER
+        fi
         case "$UI_KEY" in
-            UP|k|K)   dash_move "$DASH_SEL" -1 ;;
-            DOWN|j|J) dash_move "$DASH_SEL" 1 ;;
+            '?') _dash_guide; _dash_collect; last=$SECONDS ;;
+            m|M)
+                if settings_toggle_mouse >/dev/null 2>&1; then
+                    if cfg_bool MENU_MOUSE 0; then _dash_status "$T_OK" "Mouse on. Click a row or use the wheel. M turns it off."
+                    else _dash_status "$T_DIM" "Mouse off. Terminal selection restored."; fi
+                else _dash_status "$T_BAD" "Cannot save MENU_MOUSE. Check your config file."; fi ;;
+            UP|k|K)   DASH_STATUS=""; dash_move "$DASH_SEL" -1 ;;
+            DOWN|j|J) DASH_STATUS=""; dash_move "$DASH_SEL" 1 ;;
+            HOME|END|PAGE_UP|PAGE_DOWN) DASH_STATUS=""; ui_page DASH_SEL "${#DASH_ITEMS[@]}" ;;
             $'\f')    _dash_collect; last=$SECONDS; UI_NEED_CLEAR=1 ;;
             q|Q|ESC|EOF) break ;;
             ENTER|RIGHT|l)
