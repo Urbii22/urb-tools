@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # =============================================================================
-#  lib/engine.sh — URB Command Engine v0.1
+#  lib/engine.sh — URB Command Engine
 #
 #  Cada comando gestionado por el motor se describe en commands/<nombre>.spec
 #  (DATOS clave=valor: se leen línea a línea y se validan; nunca se ejecutan):

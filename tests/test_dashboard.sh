@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pruebas del dashboard 2.0 (centro de control): opciones, navegación, tamaños,
+# Pruebas del dashboard (centro de control): opciones, navegación, tamaños,
 # transiciones a GOD / RED / Zsh normal y vuelta, sesiones, señales, estado de
 # la terminal y START_MODE.
 # Todas las transiciones se prueban en una pseudo-terminal REAL (`script`) con

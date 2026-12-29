@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # =============================================================================
-#  modules/red.sh — URB Red v0.1: perfil para laboratorios de ciberseguridad
+#  modules/red.sh — URB Red: perfil para laboratorios de ciberseguridad
 #
 #  Piezas (separadas a propósito):
 #   - Perfil visual (shell): godmode/god.sh --profile red  → `urb red`

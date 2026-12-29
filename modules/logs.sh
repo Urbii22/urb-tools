@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # =============================================================================
-#  modules/logs.sh — LOGS: análisis de registros de seguridad (v1)
+#  modules/logs.sh — LOGS: análisis de registros de seguridad
 #  Fuentes: /var/log/auth.log, /var/log/syslog o journald (journalctl).
 #  Todas las líneas se normalizan a: FECHA HORA <tab> host <tab> programa <tab> mensaje
 #  CLI: urb logs [summary|auth|ssh|errors|search] [filtros]

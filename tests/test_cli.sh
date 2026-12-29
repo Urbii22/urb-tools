@@ -3,8 +3,8 @@
 
 test_version_and_help() {
     local urb="$URB_HOME/bin/urb"
-    assert_eq "$("$urb" version)" "URB-Tools 0.1.0"
-    assert_eq "$("$urb" --version)" "URB-Tools 0.1.0"
+    assert_eq "$("$urb" version)" "URB-Tools ${EXPECTED_VERSION}"
+    assert_eq "$("$urb" --version)" "URB-Tools ${EXPECTED_VERSION}"
     assert_contains "$("$urb" --no-color help)" "USAGE"
     assert_contains "$("$urb" --no-color help scan)" "urb scan"
     assert_contains "$("$urb" --no-color help logs)" "--since"
@@ -72,7 +72,7 @@ test_modules_run_standalone() {
 test_symlinked_launcher_resolves_home() {
     mkdir -p "$HOME/bin"
     ln -s "$URB_HOME/bin/urb" "$HOME/bin/urb"
-    assert_eq "$("$HOME/bin/urb" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$HOME/bin/urb" version)" "URB-Tools ${EXPECTED_VERSION}"
 }
 
 test_manual_atajos_opens_the_shortcuts_guide() {

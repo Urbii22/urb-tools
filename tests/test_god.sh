@@ -48,7 +48,7 @@ test_god_dependency_detection() {
     assert_eq "$?" 127
     assert_contains "$out" "sudo apt install tmux"
     # El resto de URB-Tools funciona aunque falten tmux/zsh
-    assert_eq "$(URB_GOD_TMUX=/nonexistent "$urb" version)" "URB-Tools 0.1.0"
+    assert_eq "$(URB_GOD_TMUX=/nonexistent "$urb" version)" "URB-Tools ${EXPECTED_VERSION}"
     if _have_god_deps; then
         out="$("$urb" --no-color god --check)"
         assert_eq "$?" 0 "$out"
@@ -208,7 +208,7 @@ _keys_exit_after_anim() { sleep 4; printf 'exit\r'; sleep 2.5; }
 
 test_god_existing_commands_unaffected() {
     local urb="$URB_HOME/bin/urb"
-    assert_eq "$("$urb" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$urb" version)" "URB-Tools ${EXPECTED_VERSION}"
     assert_status 0 "$urb" scan profiles
     assert_status 0 "$urb" network routes
     assert_status 0 "$urb" monitor --once

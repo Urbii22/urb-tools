@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # =============================================================================
-#  lib/diagnose.sh — Diagnóstico contextual de errores (v1: escaneos nmap)
+#  lib/diagnose.sh — Diagnóstico contextual de errores (escaneos nmap)
 #
 #  Solo analiza lo que YA existe: código de salida, registro y salida de la
 #  ejecución anterior. No lanza pings, consultas DNS ni reintentos.

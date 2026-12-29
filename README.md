@@ -17,18 +17,18 @@ de terminal: es una aplicación independiente que se abre con `urb`.
 
 ---
 
-## Características (v0.1.0 — Fase 1)
+## Características (base 1.0)
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
-| **Dashboard 2.0** (`urb`) | ✅ v2 | Centro de control: abre GOD, RED, BLUE y una Zsh normal sin salir del menú (y vuelves a él con `exit` o `Ctrl+B d`), las herramientas y SESSIONS/HELP. Datos reales (host, IP, VPN, CPU/RAM/disco), diseño adaptable con menú desplazable y `START_MODE` configurable. Ver [Dashboard](#dashboard). |
+| **Dashboard** (`urb`) | ✅ operativo | Centro de control: abre GOD, RED, BLUE y una Zsh normal sin salir del menú (y vuelves a él con `exit` o `Ctrl+B d`), las herramientas y SESSIONS/HELP. Datos reales (host, IP, VPN, CPU/RAM/disco), diseño adaptable con menú desplazable y `START_MODE` configurable. Ver [Dashboard](#dashboard). |
 | **RECON** (`urb scan`) | ✅ operativo | Nmap con perfiles configurables, puertos abiertos en vivo, progreso **real** de nmap (`--stats-every`), tabla de puertos/servicios/versiones y resultados en `.nmap`, `.xml` y `.gnmap`. Ctrl+C cancela limpio. |
 | **NETWORK** (`urb network`) | ✅ operativo | Resumen, interfaces (MAC/IPv4/IPv6), rutas, gateway, conexiones (`ss`), descubrimiento de hosts (`nmap -sn`, solo redes privadas salvo `--force`), ping y chequeo de conectividad. |
 | **MONITOR** (`urb monitor`) | ✅ operativo | Monitor a pantalla completa: CPU total y por núcleo, RAM, swap, discos y procesos (ordenar por CPU/MEM). `--once` para una instantánea. |
-| **LOGS** (`urb logs`) | ✅ v1 | Fallos de autenticación, eventos SSH, errores del sistema y búsqueda por fechas, usuario, IP o texto. Lee `auth.log`/`syslog` o journald. Resumen con top de IPs y usuarios. |
+| **LOGS** (`urb logs`) | ✅ operativo | Fallos de autenticación, eventos SSH, errores del sistema y búsqueda por fechas, usuario, IP o texto. Lee `auth.log`/`syslog` o journald. Resumen con top de IPs y usuarios. |
 | **CTF** (`urb ctf`) | ✅ operativo | Crea laboratorios `scans/ exploits/ evidence/ notes/ report.md`. Si ejecutas `urb scan` dentro de un laboratorio, los resultados van a su `scans/`. |
-| **URB Red** (`urb red`) | ✅ v0.1 | Perfil para laboratorios sobre God Mode: tema rojo; HUD y prompt con laboratorio, objetivo y VPN; objetivo persistente; `recon initial` con diagnóstico de errores; registro de hallazgos y notas. Ver [URB Red](#urb-red-urb-red--v01) y [Hallazgos](#hallazgos-y-notas-urb-red-findings--urb-red-notes). |
-| **God Mode** (`urb god`) | ✅ v1 | Zsh real dentro de un tmux aislado en la misma ventana, con HUD (CPU, RAM, IP, VPN, Git), prompt URB y animaciones de entrada y salida. Ver [God Mode](#god-mode-urb-god). |
+| **URB Red** (`urb red`) | ✅ operativo | Perfil para laboratorios sobre God Mode: tema rojo; HUD y prompt con laboratorio, objetivo y VPN; objetivo persistente; `recon initial` con diagnóstico de errores; registro de hallazgos y notas. Ver [URB Red](#urb-red-urb-red) y [Hallazgos](#hallazgos-y-notas-urb-red-findings--urb-red-notes). |
+| **God Mode** (`urb god`) | ✅ operativo | Zsh real dentro de un tmux aislado en la misma ventana, con HUD (CPU, RAM, IP, VPN, Git), prompt URB y animaciones de entrada y salida. Ver [God Mode](#god-mode-urb-god). |
 | **SETTINGS** (`urb config`) | ✅ operativo | Ver/editar configuración, activar/desactivar animaciones, motor de menús (propio o `fzf`), `urb doctor`. |
 
 Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`, `ip`, `ss`, `df`, `ps`, nmap o los logs reales.
@@ -275,7 +275,7 @@ Dentro funcionan los atajos estándar de tmux: `Ctrl+B c` abre una ventana nueva
 
 ---
 
-## URB Red (`urb red`) — v0.2
+## URB Red (`urb red`)
 
 El flujo de investigación conecta observaciones con hallazgos mediante
 `findings link F-001 --service 8080`, compara XML existentes con
@@ -588,11 +588,17 @@ bash tests/run.sh logs       # solo los ficheros que contienen "logs"
 shellcheck -x bin/urb lib/*.sh modules/*.sh godmode/*.sh godmode/hud/*.sh godmode/animations/*.sh install.sh uninstall.sh tests/*.sh
 ```
 
-## Hoja de ruta
+## Versiones y hoja de ruta
 
-- **Fase 2 — Reconocimiento y análisis:** enumeración por servicio (HTTP, SMB, FTP), más patrones de logs (fail2ban, servidores web) y exportar a CSV. (Ya hecho: inventario de servicios desde los XML de nmap, `scans diff` e informe Markdown con `urb red report`.)
-- **Fase 3 — Experiencia visual:** temas de color, informes HTML/PDF, más animaciones (desactivables), gráficas históricas de CPU/RAM y soporte de ratón.
-- **BLUE MODE:** ampliar el workspace SOC (v0.1: importación de CSV de Windows y logs de Linux, regla 4625, alertas y casos) con más reglas y fuentes.
+| Versión | Qué es |
+|---|---|
+| **1.0** | Todo lo que ya existía antes de la práctica del máster (tag `v1.0`) |
+| **1.X** | Cada entrega de la práctica sube un número: 1.1, 1.2… |
+| **2.0** | La práctica terminada, con el alcance de [docs/URB-TOOLS-2.0.md](docs/URB-TOOLS-2.0.md) |
+
+`urb version` muestra la versión y `urb about`, además, la revisión de Git. Lo previsto para la 2.0 y lo que se deja para la 2.1 está en ese documento.
+
+Ideas anteriores, sin versión asignada: más patrones de logs (fail2ban), exportar a CSV e informes HTML/PDF.
 
 ## Licencia
 

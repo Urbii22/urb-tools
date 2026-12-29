@@ -607,3 +607,17 @@ urb                                        # P → cpu → Enter; M → clic y r
 #   W → crear un workspace y abrirlo; comprobar su nombre en el HUD y el prompt
 urb ws last && urb ws reopen
 ```
+
+## 2026-12-29 · Versión 1.0 y esquema de versiones
+
+Decisión de Diego: todo lo que hay hasta hoy es la **1.0** (tag `v1.0`), base previa a la práctica del máster. Cada cambio posterior será **1.X** y la **2.0** llegará al completar `docs/URB-TOOLS-2.0.md`.
+
+- `URB_VERSION` pasa de `0.1.0` a `1.0`. Es el único sitio donde se cambia; los tests leen de ahí la versión esperada.
+- Fuera las versiones sueltas por módulo (Dashboard 2.0, RED v0.2, LOGS v1…) en README, manual y comentarios. Las entradas antiguas de este diario conservan las suyas, como historial.
+- No cambian los identificadores de formato de datos (`inventory-format-v2`, `URB personal files v1`, `version=1` de BLUE): marcan compatibilidad de ficheros, no la versión de la app.
+- La web muestra ya 232 tests.
+- Para cada 1.X: subir `URB_VERSION`, anotarlo aquí y crear el tag `v1.X`.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Versión 1.0 en `urb version`, `urb about`, ayuda y dashboard | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali: `urb version` → `URB-Tools 1.0` |

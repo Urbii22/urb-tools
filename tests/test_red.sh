@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pruebas de URB Red v0.1 (laboratorios, objetivo, recon initial, diagnóstico,
+# Pruebas de URB Red (laboratorios, objetivo, recon initial, diagnóstico,
 # Zsh del perfil y aislamiento de sesiones). Nmap se sustituye por un mock.
 
 _URB() { "$URB_HOME/bin/urb" --no-color "$@"; }

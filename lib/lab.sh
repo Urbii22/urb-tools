@@ -11,7 +11,7 @@
 #  manda sobre la selección global (active-lab).
 #  Escrituras atómicas: fichero temporal en el mismo directorio + mv.
 #
-#  Objetivos: v0.1 guarda un objetivo principal (target=). La API
+#  Objetivos: se guarda un objetivo principal (target=). La API
 #  (lab_target_get/lab_target_set) es el único punto de acceso, de modo que
 #  más adelante pueda añadirse una lista (p. ej. targets=) sin cambiar a los
 #  llamadores.

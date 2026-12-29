@@ -379,7 +379,7 @@ Si un nombre ya es un comando, alias, función o reservado de Zsh, RED lo
 conserva y avisa: utiliza la sintaxis completa indicada en el aviso. Fuera de
 RED no se instalan estos atajos. `urblab` sigue cambiando el directorio de la shell.
 
-### Flujo de investigación RED v0.2
+### Flujo de investigación RED
 
 `urb red findings link F-001 --service 8080` vincula el hallazgo con una
 observación del inventario. Si el puerto es ambiguo, especifica

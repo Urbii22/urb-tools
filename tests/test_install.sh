@@ -38,7 +38,7 @@ test_first_install() {
     assert_file "$(_APP)/.urb-install"
     assert_file "$HOME/.config/urb-tools/urb.conf"
     assert_contains "$out" "NOT in your PATH"
-    assert_eq "$("$(_LNK)" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$(_LNK)" version)" "URB-Tools ${EXPECTED_VERSION}"
     _assert_no_leftovers
     [[ ! -e "$HOME/.bashrc" && ! -e "$HOME/.zshrc" ]] || _fail "shell rc files were created/modified"
 }
@@ -53,7 +53,7 @@ test_reinstall_idempotent_keeps_config() {
     assert_contains "$out" "is in your PATH"
     assert_eq "$(cat "$HOME/.config/urb-tools/urb.conf")" "$before"
     assert_eq "$(readlink "$(_LNK)")" "$(_APP)/bin/urb"
-    assert_eq "$("$(_LNK)" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$(_LNK)" version)" "URB-Tools ${EXPECTED_VERSION}"
     _assert_no_leftovers
 }
 
@@ -70,7 +70,7 @@ test_update_existing_installation() {
     assert_contains "$(cat "$(_APP)/.urb-install")" "source=$HOME/src-v2"
     assert_contains "$(cat "$HOME/.config/urb-tools/urb.conf")" 'LOGS_LIMIT="42"'
     assert_dir "$HOME/urb-labs/keep-lab"
-    assert_eq "$("$(_LNK)" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$(_LNK)" version)" "URB-Tools ${EXPECTED_VERSION}"
     _assert_no_leftovers
 }
 
@@ -103,7 +103,7 @@ test_link_mode_and_switch_back() {
     # Instalación normal → modo --link: el enlace es de URB y se sustituye
     assert_status 0 bash "$URB_HOME/install.sh" --yes --no-deps --link
     assert_eq "$(readlink "$(_LNK)")" "$URB_HOME/bin/urb"
-    assert_eq "$("$(_LNK)" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$(_LNK)" version)" "URB-Tools ${EXPECTED_VERSION}"
     # Modo --link → instalación normal: el enlace al código fuente también es de URB
     assert_status 0 bash "$URB_HOME/install.sh" --yes --no-deps
     assert_eq "$(readlink "$(_LNK)")" "$(_APP)/bin/urb"
@@ -119,7 +119,7 @@ test_broken_new_version_does_not_touch_install() {
     assert_eq "$?" 1 "$out"
     assert_contains "$out" "Verification failed"
     assert_not_contains "$(cat "$(_APP)/config/default.conf")" "URB_TEST_BAD"
-    assert_eq "$("$(_LNK)" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$(_LNK)" version)" "URB-Tools ${EXPECTED_VERSION}"
     _assert_no_leftovers
 }
 
@@ -141,7 +141,7 @@ test_failed_update_rolls_back() {
     assert_not_contains "$(cat "$(_APP)/config/default.conf")" "URB_TEST_V2"
     assert_contains "$(cat "$(_APP)/.urb-install")" "source=$URB_HOME"
     assert_eq "$(readlink "$(_LNK)")" "$(_APP)/bin/urb"
-    assert_eq "$("$(_LNK)" version)" "URB-Tools 0.1.0"
+    assert_eq "$("$(_LNK)" version)" "URB-Tools ${EXPECTED_VERSION}"
     assert_eq "$(cat "$HOME/.config/urb-tools/urb.conf")" "$cfg_before"
     _assert_no_leftovers
 }

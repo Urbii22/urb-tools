@@ -11,7 +11,9 @@
 [[ -n "${_URB_UTILS_LOADED:-}" ]] && return 0
 _URB_UTILS_LOADED=1
 
-URB_VERSION="0.1.0"
+# Esquema: 1.0 = base previa a la práctica; cada entrega sube a 1.X; 2.0 al cerrar
+# docs/URB-TOOLS-2.0.md. Único sitio donde se cambia la versión.
+URB_VERSION="1.0"
 URB_NAME="URB-Tools"
 
 # --- Rutas del usuario (XDG). Nunca se tocan fuera de estas carpetas. ---------

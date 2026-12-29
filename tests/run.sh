@@ -12,6 +12,10 @@ URB_HOME="$(cd -P -- "${TESTS_DIR}/.." && pwd -P)"
 export URB_HOME TESTS_DIR
 FIXTURES="${TESTS_DIR}/fixtures"
 export FIXTURES
+# Versión esperada: sale de lib/utils.sh para no repetirla en cada prueba
+EXPECTED_VERSION="$(sed -n 's/^URB_VERSION="\(.*\)"$/\1/p' "${URB_HOME}/lib/utils.sh")"
+[[ -n "$EXPECTED_VERSION" ]] || { echo "URB_VERSION not found in lib/utils.sh" >&2; exit 1; }
+export EXPECTED_VERSION
 
 if [[ -t 1 ]]; then G=$'\e[32m' RD=$'\e[31m' Y=$'\e[33m' D=$'\e[90m' Z=$'\e[0m'; else G="" RD="" Y="" D="" Z=""; fi
 
