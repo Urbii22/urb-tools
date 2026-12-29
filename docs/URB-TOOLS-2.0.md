@@ -1,0 +1,839 @@
+# URB-Tools 2.0: requisitos y funcionalidades
+
+**Documento de trabajo compartido · 29/12/2026**  
+Reúne las decisiones del autor y las propuestas revisadas con Claude y ChatGPT. Describe el producto deseado. El apartado «Lo que ya existe» detalla la base declarada del proyecto. Las pantallas, cifras y órdenes nuevas son ejemplos de diseño hasta que se prueben en Kali.
+
+## Antes de trabajar en URB-Tools
+
+**URB-Tools 1.0 es la versión existente al inicio de la práctica del máster de Ciberseguridad de EVOLVE.** El autor ya había desarrollado los entornos GOD, RED y BLUE, el panel principal, las sesiones, los layouts y los comandos recogidos en «Lo que ya existe». La práctica consiste en evolucionar esa base hacia la 2.0. La memoria y la demostración deben distinguir qué se reutilizó, qué se modificó y qué se creó durante la práctica.
+
+Estas son pautas de trabajo del proyecto para el autor y cualquier asistente que intervenga. Los requisitos académicos y las autorizaciones pendientes se confirman con el profesor.
+
+### Al empezar cada sesión
+
+1. Lee este bloque, el alcance de la 2.0, las instrucciones del repositorio, el apartado de la herramienta y el último relevo en `docs/RELEVO.md`, si existe. Revisa la rama, los cambios locales y los commits recientes antes de editar. Respeta el trabajo de otros colaboradores.
+2. **Al iniciar la práctica**, identifica la revisión de Git que corresponde a la 1.0 y registra su hash en el relevo. Si existe una etiqueta de versión, comprueba a qué revisión apunta. Si la referencia es dudosa, déjala pendiente de confirmar. En sesiones posteriores conserva esa referencia aunque avance la rama principal.
+3. Acota la tarea en una frase y define cómo comprobarás el resultado. Comprueba qué resuelve ya la 1.0 antes de añadir código. Mantén las convenciones del proyecto y la compatibilidad con los comandos, configuraciones y datos existentes. Documenta cualquier incompatibilidad prevista y cómo migrar.
+
+### Cómo dejar un historial útil
+
+Trabaja en una rama por pieza y separa los cambios por propósito. Cada commit debe poder revisarse por sí mismo. Incluye las pruebas y la documentación directamente relacionadas. Evita mezclar una funcionalidad con cambios de formato o refactorizaciones ajenas.
+
+Respeta la convención del repositorio. Si aún no existe, usa `tipo(ámbito): resumen` en español, con tipos como `feat`, `fix`, `test`, `docs` o `refactor`. Explica en el cuerpo qué problema había, qué decisión tomaste y cómo la comprobaste. Indica los límites o las pruebas pendientes cuando los haya. Ajusta el detalle al tamaño del cambio.
+
+**Ejemplo de mensaje para una corrección hipotética**
+
+```text
+fix(blue): distinguir eventos sin revisar de tráfico legítimo
+
+VULCANO contaba como falsas alarmas las alertas sobre eventos
+sin clasificar. El cálculo ahora usa solo tráfico legítimo confirmado.
+
+Pruebas: caso mixto con las tres etiquetas y caso sin muestra legítima.
+Pendiente: comprobar la presentación del resultado en Kali.
+```
+
+### Antes de integrar o ceder el trabajo
+
+- Revisa el diff y los archivos preparados para el commit. Excluye secretos, datos personales, capturas sensibles y ficheros temporales.
+- Prueba el caso normal, un fallo relevante y el comportamiento previo que pueda verse afectado. Registra el comando, el entorno y el resultado real. Distingue entre código escrito, pruebas superadas y verificación en Kali.
+- Actualiza la ayuda, el manual y la web cuando cambie el uso visible. Para la memoria, relaciona cada aportación con la revisión de Git, la evidencia y la diferencia respecto a la 1.0. Identifica la asistencia de IA y la revisión realizada por el autor.
+- Completa la «Guía de relevo» del final. Si algo queda a medias, deja constancia del último estado comprobado y del siguiente paso. No presentes una propuesta ni una salida de ejemplo como funcionalidad entregada.
+
+## Qué queremos construir
+
+URB-Tools es una terminal de trabajo para quien quiere dedicar menos tiempo a recordar sintaxis, ordenar resultados y recuperar el contexto de una investigación. Parte de una base que ya tiene tres entornos, sesiones, dashboard y layouts. La 2.0 debe aprovechar esa base y conservar los comandos que ya usa la gente.
+
+La prueba del máster sirve para enseñar el producto. Su utilidad se mide el día después, cuando alguien abre la terminal con sus propios datos y resuelve una tarea sin preparar una simulación.
+
+| Si alguien llega con… | Debería poder… | Lo que se lleva |
+|---|---|---|
+| Una tarea que hizo hace semanas | Buscar cómo la hizo con MÍMIR o consultar el manual con ODÍN | La orden editable, la carpeta y el contexto |
+| Una auditoría autorizada a medias | Retomar en ARIADNA lo documentado, incluidos los pasos manuales | Un mapa con fuentes, anotaciones y asuntos pendientes |
+| Un PCAP y registros de un incidente | Ordenarlos en JANO, volver a la evidencia y contrastar una regla en VULCANO | Una cronología justificable y una regla evaluada |
+
+**Criterio de diseño.** Encapsular una tarea tiene sentido cuando ahorra trabajo y deja visible qué ha ocurrido. Cada función debe indicar qué datos utilizó, qué resultado obtuvo y qué quedó sin comprobar. El usuario elige entre nombre descriptivo, nombre mitológico y abreviatura. Las tres formas llaman a la misma función y comparten permisos, ayuda y pruebas.
+
+## Alcance de la 2.0
+
+- **Entra en la 2.0:** AQUILES, ARIADNA, JANO, VULCANO, ODÍN, MÍMIR, TÁRTARO (aislamiento compartido), el aspecto con la identidad de cada civilización, los ajustes de IA y el vínculo RED-BLUE.
+- **Todo lo demás va a la 2.1**, incluidos los extras de RED y cualquier idea nueva. Se apunta en su lista y no se programa.
+- **Se puede cambiar la 2.0 solo para** corregir un fallo, quitar algo o resolver algo que impida usarla de verdad.
+- **Agentes:** si una tarea pide algo fuera de este alcance, parad y preguntad.
+
+**Uso real primero.** Cada herramienta tiene que servir sola y con datos que no ha generado URB: un PCAP o unos logs que te dan, una máquina de HTB o TryHackMe, una auditoría con permiso. El ciclo AQUILES → JANO → VULCANO es la demostración, no el objetivo, y nada puede depender de él.
+
+**Datos de terceros:** solo con permiso y en un equipo autorizado para ello. Un caso o laboratorio marcado como `sensible` nunca sale a la nube, tampoco con ODÍN.
+
+**Nombres:** RED usa mitología griega, BLUE romana y GOD nórdica.
+
+**Regla común.** Las funciones de terminal, el manual, el historial y el análisis de datos deben seguir disponibles sin IA. Las capacidades que necesitan un modelo o un motor externo indican ese requisito antes de usarse. Si falta, URB muestra qué queda disponible. Ninguna integración obliga a contratar una API.
+
+**Cómo leer las prioridades.** Lo imprescindible define la entrega de cada herramienta. Lo deseable se incorpora si hay margen y supera las pruebas. Las decisiones pendientes no autorizan a un agente a ampliar el alcance. Las fechas son orientativas y el trabajo puede continuar después del máster.
+
+## Resumen
+
+| Entorno | Núcleo (2.0) | Extras (2.1) |
+|---|---|---|
+| RED | **AQUILES** (ejercicios activos de laboratorio), **ARIADNA** (lleva la campaña) | ARGOS, TEMIS, PANDORA, ODISEO |
+| BLUE | **JANO** (forense de red y logs), **VULCANO** (forja la regla) | COLISEO |
+| GOD | **ODÍN** (asistente: explica y cambia), **MÍMIR** (la memoria de tu terminal) | BIFROST |
+| Compartido | **TÁRTARO** (sesiones aisladas con Docker o microVM con Docker) | — |
+
+## Nombres y formas de llamarlas
+
+Cada herramienta tiene su nombre mitológico y se puede llamar de tres maneras. Todas abren lo mismo.
+
+| Herramienta | En pantalla | Por lo que hace | Por su nombre | Corto |
+|---|---|---|---|---|
+| AQUILES | AQUILES · Ataque | `urb red attack` | `urb aquiles` | `urb aqu` |
+| ARIADNA | ARIADNA · Campaña | `urb red campaign` | `urb ariadna` | `urb ari` |
+| JANO | JANO · Forense | `urb blue timeline` | `urb jano` | `urb jan` |
+| VULCANO | VULCANO · Reglas | `urb blue rules` | `urb vulcano` | `urb vul` |
+| ODÍN | ODÍN · Asistente | `urb god ask` | `urb odin` | `urb odi` |
+| MÍMIR | MÍMIR · Memoria | `urb god recall` | `urb mimir` | `urb mim` |
+
+- **Corto:** valen las tres primeras letras o más, mientras no haya duda. Si encajan varias, URB las enseña y no abre ninguna.
+- **Con entorno también:** `urb red aquiles` funciona igual que `urb aquiles`.
+- **Lo que ya existe manda:** un nombre nuevo nunca tapa un comando actual, como `mon` o `ws`.
+- **Sin tildes ni mayúsculas obligatorias:** `odín`, `ODIN` y `odin` son lo mismo.
+- **En pantalla, siempre el nombre y lo que hace.** Nunca el nombre solo.
+
+**Dentro de URB sobra el `urb`.** Se amplía lo que ya hace `godmode/zsh/.zshrc` con `findings`, `recon` o `events`:
+
+| Dónde estás | Qué puedes escribir sin `urb` |
+|---|---|
+| En cualquiera de los tres entornos | Los nombres y sus cortos: `aquiles`, `aqu`, `jano`, `odin`… |
+| Solo en su entorno | Las formas por lo que hacen: `attack` en RED, `timeline` en BLUE, `ask` en GOD |
+| Fuera de URB, en scripts y en tests | Nada: siempre `urb …` |
+
+- Los argumentos son los mismos: `ariadna F-003` equivale a `urb ariadna F-003`.
+- **Si el nombre ya existe en tu Kali,** no se pisa: URB avisa y queda la forma con `urb`, como ahora.
+- **`odin` se registra con `noglob`,** porque en zsh una pregunta acabada en `?` da error si no.
+
+Más reglas:
+
+- **Un solo archivo con todos los nombres.** De ahí salen la ayuda, el autocompletado con Tab, la paleta y el manual.
+- **Tests y scripts** usan siempre la forma por lo que hace.
+
+## Cómo encajan sin duplicar funciones
+
+| Herramienta | De qué se ocupa | Qué deja en manos de otra |
+|---|---|---|
+| ODÍN | Explicar el manual y los ajustes vigentes, resolver consultas y proponer cambios revisables | MÍMIR conserva el historial |
+| MÍMIR | Recuperar comandos, notas y tareas propias | ODÍN explica cómo utilizar una función |
+| ARIADNA | Mantener el mapa y la procedencia de la información de una auditoría | AQUILES conserva las sesiones del laboratorio |
+| AQUILES | Gestionar ejercicios activos en un laboratorio privado autorizado | JANO reconstruye la evidencia y VULCANO evalúa la detección |
+| JANO | Relacionar hechos, fuentes y tiempos | VULCANO mantiene las reglas y sus versiones |
+| VULCANO | Probar reglas y mostrar su rendimiento | JANO conserva el contexto de cada evento |
+| TÁRTARO | Aplicar el aislamiento elegido y controlar las entradas y salidas | Cada herramienta interpreta sus propios datos |
+
+### Qué significa permitir la comunicación
+
+1. **Independiente por defecto.** Un caso de BLUE puede empezar con archivos externos. No necesita un laboratorio de RED ni una conversación con ODÍN.
+2. **Vínculo explícito.** El usuario selecciona el origen, el destino, los datos y el permiso. Consultar una referencia, copiar una evidencia y modificar el original son permisos distintos. La herramienta propietaria valida los cambios.
+3. **Procedencia visible.** Una referencia incluye entorno, laboratorio o espacio de trabajo e identificador. Si dos proyectos tienen un `F-003`, URB pide elegir. Una coincidencia de nombre nunca concede acceso.
+4. **Revocación.** Desvincular corta consultas futuras y excluye el contexto anterior de nuevas consultas a ODÍN. URB identifica las copias ya exportadas. La revocación no las borra ni recupera información ya compartida.
+5. **Aislamiento.** Un vínculo no permite atravesar TÁRTARO. Solo pasan los archivos autorizados. El historial personal y las credenciales quedan fuera de los vínculos. La marca `sensible` acompaña a cada copia.
+
+**Ejemplo de uso.** Un analista abre un PCAP en BLUE, selecciona un evento en JANO y prueba una regla en VULCANO. Más tarde vincula una evidencia de RED en modo lectura. Al retirar ese permiso, BLUE conserva su PCAP y su regla. La referencia externa aparece como inaccesible y no se sustituye por otra de igual nombre.
+
+## Interfaz: todo en la terminal
+
+Nada de web. Cada herramienta tiene su TUI con el tema de su entorno, y además un modo texto para usarla en scripts.
+
+| Tipo de pantalla | Herramientas | Con qué |
+|---|---|---|
+| Menús, listas cortas y confirmaciones | AQUILES, ARIADNA, ODÍN, MÍMIR | El motor actual en Bash (`lib/ui.sh`) |
+| Miles de filas, filtros y paneles | JANO, VULCANO | Python 3 con `curses`, de la biblioteca estándar |
+
+Reglas comunes:
+- Mismos colores (`godmode/themes/*.theme`) y mismas teclas: `↑↓` mover, `Enter` abrir, `/` filtrar, `?` ayuda, `q` salir.
+- Que se use a partir de 80×24. Con menos ancho se ocultan paneles, no se rompe.
+- La terminal siempre queda restaurada al salir, también con Ctrl+C.
+- **Limpiar caracteres de control** de logs y PCAP antes de pintarlos: un atacante puede meter secuencias que alteren tu terminal.
+
+## Personalización visual
+
+**Regla:** el aspecto se puede cambiar casi entero. Las funciones son las que son: ningún ajuste visual cambia lo que hace una herramienta.
+
+| Qué | Opciones |
+|---|---|
+| Colores | Tema propio, uno común o uno distinto para RED, BLUE y GOD |
+| Bordes | Finos, dobles, redondeados, gruesos, ASCII o sin bordes |
+| Logo y cabecera | Tu propio arte ASCII, degradado, tamaño u oculto |
+| Prompt | Qué trozos salen, en qué orden y con qué separadores |
+| HUD | Qué datos muestra, en qué orden, arriba o abajo |
+| Paneles | Cuáles se ven, su posición y su tamaño |
+| Tablas | Columnas visibles, orden y ancho |
+| Símbolos | Marcador de selección, viñetas, barras y gráficos |
+| Densidad | Compacta, normal o amplia |
+| Animaciones | Cuáles, velocidad o ninguna |
+
+Todo en un solo fichero por tema, separado de los de URB para que una actualización no lo pise:
+
+```
+~/.config/urb-tools/themes/mio.theme
+
+base=red              # parte de un tema y cambia solo lo que quieras
+primary=203
+border=rounded        # thin | double | rounded | heavy | ascii | none
+density=compact
+marker=▸
+hud=lab,target,vpn,time
+prompt=env,lab,path,git
+```
+
+**Cómo se cambia:** `urb theme edit` abre un editor en la terminal con vista previa en directo; al salir, guarda o descarta. También se lo puedes pedir a ODÍN, o editar el fichero a mano, copiarlo y compartirlo.
+
+**Para que funcione en todas las herramientas:**
+- Ninguna pantalla lleva colores ni bordes fijos en el código: los pide al tema.
+- El motor en Bash y las pantallas en Python leen el mismo fichero.
+- Los estados (error, aviso, correcto) llevan símbolo además de color, para que se entiendan con cualquier tema.
+- Si un valor está mal o el tema no cabe en la ventana, se usa el de fábrica y se avisa.
+
+**En la 2.0:** colores, bordes, logo, símbolos y densidad, con vista previa. **En la 2.1:** HUD, prompt, paneles y columnas a medida.
+
+## Resaltado: distinguir comandos de texto
+
+Se basa en `zsh-syntax-highlighting`, que Kali suele traer. URB solo le pone los colores del tema, desde `godmode/zsh/.zshrc`. Si no está instalado, todo sigue igual, sin colores.
+
+**Al escribir**
+
+| Qué | Cómo se ve |
+|---|---|
+| Herramientas y comandos de URB | Color del entorno, en negrita |
+| Comandos normales (`nmap`, `ls`) | Color secundario |
+| Comando que no existe | Rojo, antes de pulsar Intro |
+| Opciones (`-sV`) | Atenuado |
+| Referencias (`F-003`, `S-002`, `C-001`) | Color propio, el mismo en todas las pantallas |
+| Texto entre comillas y la pregunta a ODÍN | Color de texto normal |
+
+**En lo que URB escribe** (ayuda, manual, avisos y respuestas de ODÍN): los comandos van siempre con el mismo estilo, en su propia línea y con `❯` delante, para reconocerlos y copiarlos.
+
+- El color nunca es la única pista: también hay negrita, `❯` o línea aparte.
+- La salida de otros programas no se toca.
+- Se cambia en el tema, como el resto del aspecto.
+
+## Identidad de cada civilización
+
+Cada entorno lleva detalles de la suya, solo en el marco: nunca en tablas, hallazgos ni registros.
+
+| Entorno | Adorno | Nombre en su alfabeto | Animación de entrada |
+|---|---|---|---|
+| RED, Grecia | Greca `╔╗╚╝╔╗╚╝` | `ΑΧΙΛΛΕΥΣ` | La greca avanza desde los lados, se cierra y aparece el logo |
+| BLUE, Roma | Columnas `╥╥╥╥` | `IANVS` | Suben las columnas, se apoya el frontón y sale el logo dentro |
+| GOD, nórdicos | Trenzado `╱╲╱╲` | `ᚢᚱᛒ` (URB en runas) | Las runas aparecen y se transforman en URB |
+
+- **Cabecera:** una sola línea de adorno. También un marcador de selección propio por entorno.
+- **Animación:** en `godmode/animations/fx.sh`. Menos de un segundo, se salta con cualquier tecla y mantiene las comprobaciones reales de debajo.
+- **Salida:** la misma al revés y más corta.
+- **Se puede apagar:** `ornament=greek | roman | norse | none` en el tema.
+- **Runas:** comprobar que se ven en QTerminal; si no, solo trenzado. Usar únicamente ᚢ, ᚱ y ᛒ, y evitar las que usan grupos extremistas, como ᛟ o ᛋ repetida.
+- **Datos siempre normales:** `S-004`, nunca `S-IV`.
+
+## Ajustes de IA: un proveedor por servicio
+
+En **Settings → IA** se elige quién responde en cada herramienta. Todas parten del mismo valor por defecto y solo cambias las que quieras.
+
+```
+┌ SETTINGS · IA ────────────────────────────────────────────────┐
+│ Por defecto      Local · Ollama · <modelo>          ● listo   │
+├───────────────────────────────────────────────────────────────┤
+│ ODÍN             (por defecto)                      ● listo   │
+│▸API de ODÍN      Sin configurar                     ○          │
+├───────────────────────────────────────────────────────────────┤
+│ Enter cambiar · p probar · r por defecto · q salir            │
+└───────────────────────────────────────────────────────────────┘
+```
+
+| Servicio | Para qué usa IA | Proveedores | Sin IA |
+|---|---|---|---|
+| ODÍN | Responder y proponer cambios | Local, Claude Code, Codex CLI, API | Buscador del manual |
+| ARIADNA | Nada: propone caminos con reglas | No usa | Funciona igual |
+| JANO y VULCANO | Nada: reglas fijas. Para una explicación, se pregunta a ODÍN por el caso | No usan | Funcionan igual |
+| AQUILES | Depende de la modalidad y del motor disponible | Pendiente de validación independiente | Consulta de sesiones, evidencias y comparativas existentes |
+
+**Separación de proveedores.** Los ajustes de ODÍN son para el asistente de URB. No se transfieren credenciales, conversaciones ni autorizaciones a ARTEX. La compatibilidad de cada integración externa se verifica por separado.
+
+- **Sin saltos ocultos:** si el proveedor local falla, URB avisa y ofrece alternativas. Nunca pasa solo de local a la nube.
+- **Siempre visible:** cada respuesta indica quién la ha dado: `manual`, `local`, `claude`, `codex` o `api`.
+- **Sin claves en `urb.conf`:** Claude y Codex usan la sesión de su propio CLI.
+- **Probar:** `p` lanza una pregunta corta y dice si responde y cuánto tarda.
+
+```
+AI_DEFAULT=""           # vacío: se pregunta la primera vez. codex | claude | api | local | none
+AI_LOCAL_URL="http://127.0.0.1:11434"
+AI_LOCAL_MODEL="<modelo>"
+AI_ODIN=""            # vacío: usa AI_DEFAULT
+```
+
+### La primera vez
+
+```
+$ odin
+  ODÍN puede responder con:
+   ▸ Codex CLI     instalado · sesión iniciada
+     Claude CLI    no instalado
+     Local         Ollama no encontrado
+     API           sin configurar
+     Sin IA        buscar en el manual
+```
+
+Se elige una vez y se cambia en ajustes. Sin nada instalado, `odin` ya funciona como buscador.
+
+### Con `codex` o `claude`
+
+- URB llama al programa oficial sin abrir su interfaz (`codex exec`, `claude -p`), recoge la respuesta y lo cierra. La siguiente pregunta reanuda el mismo hilo.
+- **Sin manos:** Codex en solo lectura y Claude sin herramientas, siempre desde una carpeta vacía. La respuesta llega con un formato fijo que URB comprueba. Hay que medir si `--output-schema` rompe la caché de Codex; si lo hace, el formato se pide en el texto.
+- **Modelo pequeño por defecto,** para gastar poco límite del plan.
+- **Cada usuario instala el programa y entra con su cuenta.** URB no pide, lee ni guarda credenciales, ni instala nada sin preguntar.
+- **Antes de distribuir una integración**, verificar compatibilidad y condiciones vigentes del proveedor. Los ejemplos de CLI se deben probar con las versiones instaladas.
+
+### Con una API en ODÍN
+
+El usuario elige proveedor y modelo, revisa el destino y autoriza el envío. La clave se obtiene de un gestor de secretos o del entorno y nunca aparece en temas, historial, registros ni ficheros compartidos. Indicar que puede haber coste por uso. Si falla la autenticación o se agota la cuota, explicar el fallo y conservar la búsqueda local en el manual.
+
+### Con un modelo local
+
+El modelo puede ejecutarse dentro de Kali o en el PC anfitrión con GPU. En el segundo caso, ODÍN indica que los datos cruzan el límite de la máquina virtual y comprueba que ese destino está autorizado para el caso.
+
+```
+KALI (virtual)                         PC ANFITRIÓN
+odin → URB busca y recorta datos  ──►  Ollama + GPU
+     ◄── respuesta, comprobada    ───
+```
+
+- **ODÍN no es un proceso residente.** Arranca al preguntar y termina al responder. Ni ODÍN ni el modelo se quedan ocupando memoria en Kali.
+- **URB recorta antes de preguntar:** solo las secciones del manual que encajan, el resumen del laboratorio y las últimas preguntas. Nunca un PCAP, un log completo ni todos los hallazgos.
+- **Una pregunta a la vez,** con tiempo máximo y `Ctrl+C` para cancelar.
+- **El modelo se descarga solo** tras unos minutos sin uso, para devolver la memoria de la gráfica. Los minutos se eligen en ajustes.
+- **Si el anfitrión no responde,** ODÍN funciona como buscador del manual y lo dice.
+- **Red:** Ollama no pide contraseña. Solo debe poder entrar la IP de Kali, por la red entre Kali y el anfitrión, y nunca las máquinas del laboratorio.
+- **Quien no tenga gráfica** puede usar un modelo muy pequeño dentro de Kali, `claude` o `codex`, o solo el buscador.
+
+## Lo que ya existe
+
+| Zona | Comandos | Para qué |
+|---|---|---|
+| RED | `lab`, `target`, `recon`, `scans`, `services` | Laboratorio, objetivo, escaneos e inventario de servicios |
+| RED | `findings`, `notes`, `report` | Hallazgos con evidencias, notas e informe |
+| BLUE | `ingest`, `events`, `detect`, `alerts`, `cases` | Importar logs, detectar fallos de acceso y gestionar casos |
+| GOD | `god`, `sessions`, `ws`, `layout`, `palette` | Terminal con HUD, sesiones, paneles, notas y tareas |
+| Base | `scan`, `network`, `monitor`, `logs`, `ctf`, `serve` | Nmap, red, recursos, logs, carpetas de laboratorio y servidor local |
+
+---
+
+# Núcleo
+
+## TÁRTARO · Aislamiento compartido · `urb tartaro`
+
+TÁRTARO abre una sesión desechable para probar un script, revisar archivos o trabajar con una copia de los datos de un caso. RED, BLUE y GOD pueden solicitarla. Cada herramienta conserva su función y TÁRTARO solo controla el entorno, los permisos y la salida de datos. Funciona sin IA.
+
+### Dos perfiles en la 2.0
+
+| Perfil | Cuándo usarlo | Qué aísla |
+|---|---|---|
+| Contenedor Docker | Pruebas de dependencias y scripts de confianza | Procesos, archivos y recursos. Comparte el kernel del sistema que ejecuta Docker. |
+| MicroVM con Docker dentro | Pruebas que requieren un kernel independiente | La microVM aporta su propio kernel y ejecuta su propio motor Docker. Al cerrar se descartan el disco de trabajo y los contenedores de la sesión. |
+
+**Antes de abrir.** URB muestra el perfil solicitado, los archivos de entrada, la red y los límites de CPU, RAM, disco y tiempo. Comprueba los requisitos de ese perfil. El motor de microVM queda por elegir. Si usa KVM y Kali ya está virtualizada, hay que comprobar que el hipervisor permite virtualización anidada y que KVM está disponible en Kali. Instalar Docker por sí solo no habilita las microVM.
+
+**Si falta aislamiento.** Si no puede aplicar el perfil o sus límites, TÁRTARO explica qué falta y cancela el inicio. Nunca sustituye una microVM por un contenedor ni ejecuta la tarea directamente en Kali. El resto de URB sigue disponible.
+
+### Qué puede entrar y salir
+
+- **Entrada.** Solo copias de los archivos seleccionados, en modo de solo lectura. Sin acceso al directorio personal, las credenciales, las bases de datos de URB ni el socket Docker del anfitrión.
+- **Ejecución.** Usuario sin privilegios, sin red por defecto y con escritura limitada al espacio temporal. Una red privada de laboratorio requiere autorización expresa y debe quedar sin salida al exterior.
+- **Intercambio.** Al terminar, el usuario revisa los resultados y elige qué exporta y a qué caso. El módulo receptor valida los archivos antes de importarlos. Los datos sensibles conservan su marca y nunca se envían a la nube.
+- **Cierre.** Al salir, cancelar o agotar el tiempo, se detiene la sesión y se elimina su espacio temporal. Si la limpieza falla, URB lo avisa y señala los recursos pendientes. El registro conserva el identificador, el perfil, las horas, el estado y las exportaciones autorizadas, sin guardar el contenido de los archivos.
+
+### Cómo comprobar que funciona
+
+1. Abrir una sesión sin red con una copia de un registro de ejemplo. Comprobar que no puede modificar el original ni leer un archivo de prueba ajeno a la sesión.
+2. Generar dos informes, exportar uno a BLUE y cerrar. Verificar que solo se conserva el autorizado y que otra sesión empieza vacía.
+3. Solicitar una microVM sin virtualización disponible. Verificar que aparece el motivo y que la tarea no se ejecuta en otro perfil.
+4. Interrumpir una prueba y comprobar que URB libera los recursos o informa de cualquier resto pendiente.
+
+Referencias técnicas para la implementación: [aislamiento de Docker](https://docs.docker.com/engine/security/), [red desconectada](https://docs.docker.com/engine/network/drivers/none/) y [Firecracker como ejemplo de microVM con KVM](https://github.com/firecracker-microvm/firecracker).
+
+## RED
+
+### AQUILES · `urb red aquiles`
+**Intención del autor.** AQUILES es la parte activa de RED. El usuario quiere practicar en un laboratorio privado, comparar experiencias con distintas estrategias y modelos, y decidir cuándo quiere ayuda. Un importador de resultados por sí solo no cumpliría ese objetivo.
+
+**Decisión de producto.** Se prefiere reutilizar ARTEX como motor externo antes que construir otro desde cero. URB aporta una experiencia coherente con la terminal, límites visibles, control de la sesión y trazabilidad. ARTEX es el candidato preferido, pendiente de verificar. No se presupone que haga falta mantener un fork ni que Docker sea un requisito suyo.
+
+#### Dos modalidades deseadas
+
+| Modalidad | Qué espera el usuario | Cómo conserva el control |
+|---|---|---|
+| Autónoma | Delegar un ejercicio de laboratorio previamente delimitado y comparar el resultado con otras sesiones | Conoce el alcance y las condiciones de parada, autoriza la sesión, ve su estado y puede detenerla |
+| Guiada | Trabajar por su cuenta y pedir ayuda a ODÍN solo cuando se atasque | Elige cuándo consultar y qué contexto compartir. La ayuda explica lo registrado, identifica incertidumbres y remite al manual |
+
+**Diferencia esencial.** En el modo guiado el usuario empieza solo. No hay sugerencias automáticas al abrir la sesión ni cambios de modo silenciosos. La consulta termina al responder y el usuario retoma la práctica. En el autónomo, cualquier cambio de alcance exige parar y volver a revisar la autorización.
+
+**Límites de la 2.0.** Solo laboratorios privados, aislados y expresamente autorizados. Se excluyen webs externas, terceros, producción y denegación de servicio. Una auditoría autorizada que permita documentar evidencias en ARIADNA no habilita AQUILES. Si no puede verificarse el aislamiento, la sesión activa queda bloqueada.
+
+**Pendiente de validar.** Qué modalidades admite el motor, qué exige cada una y qué confirmaciones deben mantenerse. Hasta resolverlo se conserva la confirmación individual y el modo autónomo figura como objetivo pendiente. Si falta el motor, se indica el motivo y siguen disponibles las sesiones anteriores. No se presenta la consulta del historial como una ejecución completada.
+
+#### Qué debe poder revisar el usuario al terminar
+
+
+- **Sesiones y cobertura:** cada sesión queda registrada con sus acciones, su hora y su técnica MITRE. Después se cruza con lo que detecta VULCANO, y se pueden comparar dos sesiones.
+
+  | | Sesión 1 | Sesión 2 |
+  |---|---|---|
+  | Acciones registradas | 24 | 24 |
+  | Dejaron rastro en tráfico o logs | 21 | 23 |
+  | Detectadas | 16 (67 %) | 22 (92 %) |
+  | Falsos positivos con tráfico normal | 1 | 2 |
+
+  Los falsos positivos van siempre al lado: ajustar una regla al ataque que repites sube la cobertura, pero no demuestra que la regla sea buena. Cifras de ejemplo.
+- **Graba el tráfico:** al empezar una sesión arranca la captura y al acabar la para. Solo el tráfico con el objetivo, con tope de tamaño, y por la interfaz que lleva hasta él. Usa `dumpcap` sin ser root; si no hay permiso, lo dice y sigue sin PCAP.
+- **Qué deja cada sesión:** una carpeta con `sesion.jsonl` (hora UTC, objetivo, técnica MITRE y resultado de cada acción), el PCAP y los logs del servidor si se pueden recoger.
+- **Sesión normal:** el mismo registro navegando sin atacar. Sirve para medir los falsos positivos de VULCANO.
+- **Comparación justa.** Identificar el escenario, los datos de referencia y el estado de la captura. Distinguir actividad registrada, observable y detectada. Si falta una fuente, indicar «sin datos» en las métricas afectadas. Una sesión interrumpida debe conservar ese estado.
+- **Parada.** Límite de tiempo visible y parada manual disponible durante toda la sesión. Si se pierde el aislamiento, se detiene la sesión y se registra el motivo.
+
+### ARIADNA · `urb red ariadna`
+Es el mapa de la auditoría. Permite retomar el trabajo y distinguir observaciones, anotaciones y asuntos pendientes incluso sin AQUILES. Las funciones de laboratorio solo aparecen cuando están disponibles y autorizadas.
+
+```
+ARIADNA · dvwa · sesión 2                    3 caminos abiertos
+
+ ● escaneo web          /login, /upload, /admin
+ │
+ ├─● /login             ✔ entra como admin         F-001
+ │  └─◌ /admin          SIN PROBAR, ahora tienes acceso
+ │
+ ├─○ /upload            ✗ bloqueado sin sesión
+ │  └─◌ repetir         SIN PROBAR como admin
+ │
+ └─◌ puerto 3306        SIN PROBAR
+
+ Enter atacar · r repetir · x descartar · n añadir paso · j ver con JANO
+```
+
+| Marca | Qué es | `Enter` |
+|---|---|---|
+| `●` | Funcionó | Ver la prueba |
+| `○` | No funcionó | Ver qué pasó |
+| `◌` | Camino abierto | Lanzar AQUILES desde ahí, con su confirmación |
+
+- **El mapa se construye solo** a medida que se descubre. Cada herramienta añade su capa:
+
+  | Qué haces | Qué aparece en el mapa | Estado hoy |
+  |---|---|---|
+  | `recon` (nmap) | Equipo → puertos → servicio y versión | URB ya guarda esos datos |
+  | `recon web` | Bajo cada puerto web: tecnología, páginas, formularios y nombres del sitio | Nuevo y mínimo; AQUILES también lo necesita |
+  | AQUILES | Accesos conseguidos, usuarios y hallazgos | Con AQUILES |
+  | `n` | Lo que descubras a mano | Con ARIADNA |
+
+  ```
+  después de nmap              después de recon web
+
+  ● 192.168.56.20              ● 192.168.56.20
+  ├─◌ 22  ssh                  ├─◌ 22  ssh
+  ├─◌ 80  http                 ├─● 80  http · Apache · PHP
+  └─◌ 3306 mysql               │  ├─◌ /login   formulario   nuevo
+                               │  └─◌ /upload  formulario   nuevo
+                               └─◌ 3306 mysql
+  ```
+
+  - Cada nodo dice de dónde sale: `S-002`, web, AQUILES o a mano.
+  - **Sin duplicados:** si vuelves a escanear, el nodo se actualiza. Si un puerto ya no aparece, se atenúa, no se borra.
+  - Lo recién descubierto se marca como `nuevo` hasta que lo miras. Con ARIADNA abierta en un panel, se refresca al terminar cada escaneo.
+  - Las ramas con muchos elementos se pliegan: `/  42 páginas ▸`.
+  - `recon web` solo mira el objetivo del laboratorio activo, con tope de páginas y de velocidad. Buscar subdominios y páginas ocultas queda para ARGOS, en la 2.1.
+- **Caminos abiertos:** salen de cruzar lo que encontró `recon` con lo que ya se ha atacado. Sin IA.
+- **Reabrir caminos:** al conseguir algo, como una sesión de administrador, vuelve a proponer lo que falló sin ella. Con unas pocas reglas fijas y siempre diciendo por qué lo propone.
+- **Orden:** primero lo que se acaba de abrir. No calcula probabilidades de éxito.
+- **Descartar:** `x` quita un camino y guarda el motivo.
+- **Pasos a mano:** lo que hagas fuera de AQUILES se añade con `n`. No se adivina ni se lee tu historial.
+- **De qué paso sale cada uno:** AQUILES apunta desde dónde se lanzó cada acción. Si no se sabe, va por orden de hora y sin rama.
+- **Buscar uno:** `ariadna F-003` va directa al paso que dio ese hallazgo.
+- **Con JANO:** `j` marca qué pasos dejaron rastro y cuáles detectó VULCANO. Es un extra, no la pantalla principal.
+- **Al terminar,** el mismo mapa es la reconstrucción del ataque: se exporta en Markdown y `urb red report` puede incluirlo.
+- **Imprescindible:** el mapa con nmap, la capa web, los caminos abiertos y el alcance. **Deseable:** reabrir caminos.
+- **En el mundo real:** sirve para cualquier objetivo con permiso. Al crearlo se apunta el alcance: IP y dominios permitidos, quién autoriza y hasta cuándo. Lo que se descubra fuera del alcance sale en gris y no se puede tocar desde aquí.
+- **`Enter` según el sitio:** en un laboratorio lanza AQUILES. En una auditoría abre el camino para que lo trabajes tú a mano y apuntes el resultado.
+- **Límite:** un paso por confirmación y nunca encadena ataques por su cuenta.
+
+**Además, en `urb red report`:** antes de sacar el informe avisa de los hallazgos sin ninguna evidencia adjunta. Sin IA ni herramienta propia.
+
+## BLUE
+
+### JANO · `urb blue jano`
+**Forense de red y de logs.** Te dan un PCAP y unos registros, sin saber qué pasó, y los convierte en una línea temporal de hechos que se entienden. La unidad es la acción, nunca el paquete.
+
+```
+JANO · C-004 · PC-07          412.000 paquetes + 8.300 líneas → 23 hechos
+ ▁▁▂▁▁▃▁▃▁▃▁▃▁▇▁   09:10 ─────────────────────────────── 11:50
+
+ 09:13:20    maria inicia sesión en PC-07                       LOG
+ 09:14:02  ! PC-07 pregunta por actualiza-app.xyz, primera vez  DNS
+ 09:14:03  ! PC-07 conecta con 45.x.x.x:443, en tu lista        PCAP
+ 09:15:03  ! PC-07 repite esa conexión cada 60 s, 145 veces     PCAP
+             ↳ podría ser: un programa que llama a su servidor
+▸11:42:10  ! PC-07 envía 380 MB a 45.x.x.x                      PCAP
+             ↳ podría ser: salida de datos            3 indicios
+             ↳ o también: copia de seguridad o subida a la nube
+
+ Cubre: PCAP 09:10–11:50 · logs de PC-07 · sin logs del cortafuegos
+
+ Enter ver paquetes · w abrir en Wireshark · a aceptar · x descartar
+ m marcar · e evidencia · v crear regla · / filtrar · t mostrar todo
+```
+
+**Afirma los hechos y sugiere lo que significan**
+
+| | Hecho | Sugerencia |
+|---|---|---|
+| Ejemplo | «PC-07 envía 380 MB a 45.x.x.x» | «Podría ser una salida de datos» |
+| De dónde sale | De los paquetes o las líneas | De combinar varios hechos con reglas fijas |
+| Cómo se escribe | Tal cual, con hora y prueba | Siempre `podría ser`, con sus indicios y al menos otra explicación normal |
+| En el informe | Sale | Solo si la aceptas, y como hipótesis |
+
+- `Enter` sobre una sugerencia enseña **por qué**: «la IP está en tu lista · antes hubo 145 conexiones iguales · 40 veces más datos de lo habitual en ese equipo».
+- Se cuentan indicios, no porcentajes: un `87 %` parecería una medida que no existe.
+- `a` la acepta y `x` la descarta con su motivo. Las dos cosas quedan en el historial del caso.
+
+| Sugerencia | Indicios que combina |
+|---|---|
+| Un programa que llama a su servidor | Conexiones a intervalos regulares, destino nuevo, dominio nuevo o en tu lista |
+| Salida de datos | Envío muy por encima de lo normal, a un destino externo nuevo o en tu lista |
+| Acceso con contraseña adivinada | Muchos fallos y después un acceso correcto desde el mismo sitio |
+| Movimiento entre equipos | Un equipo entra en otros con los que antes no hablaba |
+| Reconocimiento | Escaneo de puertos o búsqueda masiva de páginas |
+
+**De paquetes a hechos, en tres pasos**
+
+```
+8 paquetes (SYN, SYN-ACK, ACK, datos, FIN…)
+        ↓ tshark los agrupa
+1 conexión: PC-07 → 45.x.x.x:443, de 09:15:03 a 09:15:04
+        ↓ JANO la junta con las parecidas y con los logs
+1 hecho: «PC-07 repite esa conexión cada 60 s, 145 veces»
+```
+
+| Hecho | De qué sale |
+|---|---|
+| Equipo o destino que aparece por primera vez | Primer paquete de una IP en la captura |
+| Inicio y fin de conexión | Conexiones agrupadas por origen, destino y puerto |
+| Consulta de un dominio | DNS, y el nombre que se ve al abrir una conexión cifrada |
+| Destino en tu lista | IP o dominio que coincide con un archivo tuyo |
+| Conexión periódica | Mismo destino a intervalos casi iguales |
+| Envío de datos grande | Tamaño muy por encima del resto de ese equipo |
+| Escaneo de puertos | Un origen, muchos puertos en poco tiempo |
+| Búsqueda masiva de páginas | Muchas peticiones web, casi todas con error |
+| Inicio de sesión, correcto o fallido | Logs de Windows y Linux |
+| Acceso tras varios fallos | Los fallos y el acceso, del mismo origen |
+
+**Casi todo va cifrado en la vida real.** Por eso los hechos principales salen de con quién se habla, cuándo, cuánto y cada cuánto, no del contenido.
+
+**Tu lista de IP y dominios:** un archivo de texto o CSV, `urb blue iocs add lista.csv`. El hecho dice de qué lista sale y de qué fecha es. No se consulta ningún servicio de internet.
+
+**Reglas**
+- **Cada hecho es una frase** con hora, quién, qué y a quién. Las escribe el código con plantillas, sin IA.
+- **Distingue lo visto de lo deducido:** «entra en /login» si lo dice el log; «parece que entra» si solo se deduce de la respuesta.
+- **Lo llamativo (`!`) siempre dice por qué.** Una IP se marca por lo que hace o por estar en tu lista, nunca porque sí.
+- **El ruido se esconde, no se borra:** confirmaciones, reenvíos y conexiones repetidas. Con `t` se ven.
+- **Lo que no sabe explicar lo dice:** `214 paquetes sin clasificar`. Nunca los descarta en silencio.
+- **Todo vuelve al original:** `Enter` abre los paquetes o líneas de los que sale el hecho.
+- **Une las fuentes:** la misma petición en el PCAP y en el log web es un solo hecho. Compara IP, método, ruta y hora con 2 segundos de margen.
+- **Corrige los relojes:** si el servidor va adelantado o atrasado, propone el ajuste comparando lo que está en ambas fuentes. Se confirma, y la hora original no se toca.
+
+**El motor es un script, no un modelo.**
+
+```
+tshark        lee el PCAP y entiende los protocolos
+agrupar()     paquetes → conexiones y peticiones, línea a línea
+una función   por cada tipo de hecho: mira, decide y devuelve hora, frase,
+por hecho     motivo y paquetes de los que sale
+```
+
+- **Por qué no un modelo:** miles de paquetes no le caben, puede inventarse un hecho o saltarse uno, y no da siempre lo mismo. Una evidencia tiene que poder repetirse.
+- **Añadir un hecho** es añadir una función y su test, sin tocar el resto.
+- **Los límites** (cuántos puertos son un escaneo, cuántos intentos son muchos) van en un archivo, no escondidos en el código.
+- **La IA, solo después y si quieres:** `odin explícame C-001` recibe los hechos ya hechos, nunca los paquetes.
+- **Acceso conseguido:** se compara código, tamaño y a dónde redirige la respuesta. Solo con el código falla, porque hay webs que responden 302 tanto si aciertas como si no.
+
+**Como herramienta forense**
+- **El original no se toca:** BLUE ya copia el archivo, guarda su SHA-256 y lo deja en solo lectura.
+- **Se puede repetir:** mismo archivo y misma versión de JANO, mismos hechos. La versión queda anotada.
+- **Horas:** se guarda la original y la UTC. Si se corrige un reloj, queda registrado.
+- **Que no salga no significa que no pasara.** Siempre se ve qué cubren los datos y qué huecos hay.
+- **Complementa a Wireshark:** dice en qué momentos mirar, y `w` lo abre en ese punto.
+- **No es** forense de disco ni de memoria. Para eso están Autopsy y Volatility.
+
+**Qué haces tú**
+- `m` marca los hechos importantes. Lo marcado es la **historia del caso** y se exporta en Markdown.
+- `v` crea una regla de VULCANO a partir del hecho elegido.
+- `e` guarda el hecho y sus paquetes o líneas originales como evidencia del caso.
+
+**Cambios necesarios en BLUE**
+- Hoy solo importa logs de acceso de Windows y Linux. Se añaden dos fuentes: `web` (registro de Apache o Nginx) y `pcap`.
+- Campos nuevos en los eventos: IP y puerto de destino, método, ruta, código, tamaño, hora de fin y número de paquete.
+- Las dos cosas exigen migrar la base: copia previa, número de versión y test con un workspace antiguo.
+
+**Seguridad y recursos**
+- `tshark` sin root, sin resolver nombres (`-n`) y con tiempo máximo. Es opcional: sin él, JANO funciona solo con logs.
+- Los PCAP se leen poco a poco. A partir de un tamaño avisa y ofrece quedarse con un tramo o una IP.
+- El contenido de los formularios no se guarda en la base, porque lleva contraseñas. Se consulta en el PCAP al abrir el detalle.
+
+**Límites:** con tráfico cifrado se ve con quién se habla, no qué. «Primera vez» y «lo habitual» se refieren solo a lo que hay en la captura.
+
+**Imprescindible:** fuente `pcap`, unión con los logs de Windows y Linux, los hechos de conexión, dominio, escaneo, envío grande, conexión periódica y tu lista, la TUI y las sugerencias. **Deseable:** fuente `web` y ajuste de relojes.
+
+**Cómo se prueba:** un PCAP pequeño en `tests/fixtures/` con su lista de hechos esperada; si un cambio altera la lista, el test falla. Además, **al menos dos PCAP públicos de incidentes reales, hechos por otros y con solución publicada**, para comprobar que no solo entiende capturas propias. Y uno de tráfico normal, para contar cuánto marca sin motivo.
+
+En la 2.1: vista de conexiones (quién habla con quién y cuánto), consultar IP en servicios de internet y BLUE en directo.
+
+### VULCANO · `urb blue vulcano`
+La fragua de reglas. Coges algo que has visto en JANO, haces una regla y la pruebas contra casos malos y contra tráfico normal antes de fiarte de ella.
+
+```
+VULCANO · web-404-masivos                                 borrador
+
+ Busca     tipo = web   y   código = 404
+ Agrupa    por IP
+ Salta     ≥ 20 veces en 60 s            ◄ ► cambiar
+
+ PRUEBAS                               ¿QUÉ PASA CON OTRO NÚMERO?
+ malo    C-1  ✔ salta a los 4 s          ≥ 5    2/2 malos     3 falsas
+ malo    C-4  ✔ salta a los 6 s        ▸ ≥ 20   2/2 malos     1 falsa
+ normal  C-1  ✔ no salta                 ≥ 50   2/2 malos     0 falsas
+ normal  C-7  ✗ salta 1 vez              ≥ 200  1/2 malos     0 falsas
+
+ p probar · Enter ver qué la hizo saltar · g guardar · s Sigma · q salir
+```
+
+**Cómo se trabaja**
+1. **Nace de JANO:** `v` trae los campos ya rellenos. También se puede empezar de cero.
+2. **Se prueba sin guardar nada.** Hoy `detect run` crea alertas al ejecutarse; las pruebas no pueden ensuciar el caso.
+3. **Se ajusta viendo el efecto:** al cambiar el número, se recalculan los aciertos y las falsas alarmas.
+4. **Se activa:** entonces sí crea alertas `A-NNN`, que se enlazan a un caso como hasta ahora.
+5. **Se lleva fuera:** `s` la exporta en **Sigma**, el formato estándar, para convertirla al SIEM que uses. Una regla que solo vive en URB sirve de poco.
+
+**Qué cuenta como falso positivo.** JANO distingue hechos del incidente, actividad legítima confirmada y datos sin clasificar. VULCANO cuenta como falsas alarmas las alertas sobre actividad legítima confirmada. Lo que nadie ha revisado sigue sin clasificar. Una sesión de AQUILES aporta referencias temporales, no etiquetas para todo el tráfico. Sin muestra legítima, se muestra «no evaluado». Para comparar dos reglas se usa la misma muestra etiquetada.
+
+**Reglas**
+- Un archivo TOML por regla, con nombre, versión y técnica MITRE. Nada de código dentro.
+- **Dos tipos en la 2.0:** *una vez basta* (algo que nunca debería verse) y *muchas veces en poco tiempo*.
+- La regla actual de Windows pasa a este formato y debe dar las mismas alertas que ahora, con el mismo test.
+- Las de fábrica van en el repo; las tuyas, en `~/.config/urb-tools/rules/`.
+- Si cambias una regla, sube de versión. Las alertas antiguas conservan la suya.
+- **Estado visible:** `borrador`, `probada` o `activa`. Solo es `probada` si ha pasado al menos por un caso malo y por tráfico normal.
+
+**Cambios necesarios en BLUE:** las alertas guardan solo una IP. Tienen que guardar también qué regla y versión la creó y por qué campo se agrupó.
+
+**Honestidad con los números:** enseña `2 de 2`, no `100 %`. Con tan pocas pruebas, un porcentaje engaña. Y que funcione con tus datos no garantiza que funcione en otra red.
+
+**Imprescindible:** el formato y el motor, probar sin guardar, la TUI con aciertos y falsas alarmas, y exportar a Sigma. **Deseable:** la tabla de otros números.
+
+**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
+
+En la 2.1: reglas de secuencia (varios fallos y después un acceso correcto).
+
+## GOD
+
+### ODÍN · `odin <pregunta>`
+Antes ATLAS. El asistente que conoce URB entero: le dices qué quieres hacer y te dice qué herramienta usar y con qué comando. Es de GOD, pero se puede llamar desde GOD, RED y BLUE.
+
+```
+$ odin quiero ver qué ha cambiado desde el último escaneo
+
+  Compara dos escaneos del laboratorio:
+    1. urb red scans                    ver los IDs
+    2. urb red scans diff S-001 S-003   ver las diferencias
+
+  [Enter] dejar el comando escrito   [q] salir
+```
+
+- **Parte de:** `docs/COMMANDS.md`, `docs/EXAMPLES.md` y la ayuda de cada comando.
+- **Cómo responde:** URB busca las secciones del manual que encajan, el modelo elige y explica, y el código comprueba que el comando existe.
+- **Opciones de consulta, sin cambio automático de proveedor:**
+  1. Buscador en el manual, siempre disponible y sin IA.
+  2. `codex` o `claude`, si ya los tienes instalados y con tu sesión iniciada. No hace falta gráfica ni configurar red.
+  3. Modelo local con Ollama, para quien tenga gráfica o no quiera que salga nada de su equipo.
+  4. API opcional configurada por el usuario.
+- **Entiende referencias:** puedes nombrar un ID desde cualquier entorno. Solo se consulta si el vínculo y los permisos lo permiten.
+
+  | ID | Qué es | Ejemplo |
+  |---|---|---|
+  | `F-003` | Hallazgo de RED | `odin qué evidencias respaldan F-003` |
+  | `S-002` | Escaneo de RED | `odin resume los datos registrados en S-002` |
+  | `E-120`, `A-004`, `C-001` | Evento, alerta o caso de BLUE | `odin resume C-001` |
+  | Mezcla | RED y BLUE | `odin qué eventos de C-001 corresponden a F-003` |
+
+  URB detecta el ID, ejecuta su propio comando `show` y pasa al modelo solo ese texto. La respuesta dice de qué ID sale cada dato.
+- **Vínculo necesario:** los IDs son locales a cada laboratorio o workspace, así que un workspace de BLUE debe guardar a qué laboratorio de RED corresponde. Sin vínculo, ODÍN pregunta en vez de adivinar.
+- **Memoria:** una conversación por laboratorio o caso, sin que el usuario haga nada. Sin ninguno activo, una por sesión de URB.
+
+  ```
+  odin <pregunta>
+     │
+     ├─ ¿la resuelve el manual o un comando de URB? ── sí ─► responde sin IA
+     │
+     ├─ ¿hay hilo válido de este laboratorio? ─ sí ─► lo reanuda
+     │                                          no ─► recupera solo el contexto autorizado
+     │
+     └─ añade el estado (solo si ha cambiado) + la pregunta ─► responde ─► URB lo guarda
+  ```
+
+  **Reglas**
+  1. **Un hilo por laboratorio,** nunca uno por pregunta: `codex exec resume <id>` o `claude -p --resume <id>`. Sin `--ephemeral`.
+  2. **El hilo deja de valer** si se cambia de motor o de modelo, ya no existe, supera 15 preguntas o lleva más de una hora parado.
+  3. **Solo se añade al final.** Tocar lo ya enviado hace perder la caché.
+  4. **El estado sale siempre de URB,** no de lo hablado. Va entero al abrir el hilo y después solo si ha cambiado, avisando de que sustituye al anterior.
+  5. **URB guarda su copia** de la charla y de los últimos IDs nombrados. Al reabrir o cambiar de motor, se revisan de nuevo los permisos antes de recuperar hasta seis preguntas. No se reutiliza un hilo con datos cuyo acceso se haya revocado.
+  6. **Pasar de local a la nube** vuelve a pedir permiso, porque también viaja la charla.
+
+  **Dónde se guarda:** un archivo por laboratorio en `~/.local/share/urb-tools/odin/`, solo legible por tu usuario. Nunca en la carpeta del laboratorio, para que no se cuele al compartirla. Codex y Claude guardan además su propio hilo en su carpeta.
+
+  **Cómo se mide:** `cached_input_tokens`, tiempo de respuesta y tokens por pregunta. Los límites de 6, 15 y una hora se ajustan con eso.
+
+  | Orden | Qué hace | ¿Usa IA? |
+  |---|---|---|
+  | `odin` | Abre la conversación, con lo anterior a la vista | No |
+  | `odin <pregunta>` | Pregunta y sigue el hilo | Si hace falta |
+  | `odin nuevo` | Empieza de cero | No |
+  | `odin sigue` | En qué estabas y tu siguiente paso | No |
+  | `odin olvida` | Borra la conversación, también el hilo de Codex o Claude. Si no puede, dice qué archivo queda | No |
+
+  Siempre se ve qué está siguiendo: `↳ juice-shop · F-003 · 3 preguntas`. Resumir hilos largos con IA queda para la 2.1.
+
+- **También cambia cosas:** le pides el cambio con tus palabras, te enseña el antes y el después, y lo aplica si aceptas.
+
+  ```
+  $ odin pon los bordes redondeados y un rojo más oscuro en RED
+
+    border    thin → rounded
+    primary   196  → 160          [vista previa]
+
+    [Enter] aplicar   [e] ajustar   [q] descartar
+  ```
+
+  | Nivel | Qué | Cómo |
+  |---|---|---|
+  | Leer | Manual, hallazgos, escaneos, eventos, casos | Directo |
+  | Aspecto y ajustes | Tema, bordes, HUD, prompt, `urb.conf` | Vista previa y confirmación |
+  | Tus datos | Notas, estado de un hallazgo, enlazar alertas a un caso | Enseña el cambio exacto y confirmas |
+  | Solo escrito | Escaneos, ataques, borrar, cualquier cosa con `sudo` | Deja el comando preparado; lo lanzas tú |
+
+- **Cómo lo hace:** el modelo no escribe comandos libres. Elige una acción de una lista cerrada, el código comprueba los valores y URB la aplica.
+- **Deshacer:** `odin deshaz` revierte el último cambio. Cada cambio queda anotado con fecha.
+- **Límite:** no toca el código de URB, archivos ajenos a URB ni los límites de seguridad de RED. Un cambio por confirmación, sin cadenas automáticas.
+- **Con MÍMIR:** para «¿cómo hice esto la otra vez?», ODÍN lo busca en MÍMIR.
+- **Privacidad.** El usuario ve el destino y los fragmentos antes de permitir un envío. La autorización se limita al caso, proveedor y datos elegidos, y se puede retirar. Para casos sensibles se bloquean los proveedores externos, incluidos los CLI y las API en la nube. Si el destino local no está autorizado, solo se consulta el manual.
+
+- **Contenido hostil:** los logs y las respuestas de un objetivo pueden llevar órdenes para la IA. Se pasan como datos, nunca como instrucciones, y ningún texto leído de ahí puede iniciar un cambio.
+- **No decide si algo está demostrado:** explica y relaciona. Eso lo valoras tú con la evidencia.
+- **Prueba:** 20 preguntas reales con su comando correcto, para comparar motores y saber cuántas acierta cada uno.
+
+### MÍMIR · `urb god mimir`
+La memoria de tu terminal. Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba con esto?» y «¿dónde apunté aquello?». Es de uso general, no solo de ciberseguridad. A ODÍN le preguntas lo que no sabes; a MÍMIR, lo que ya hiciste.
+
+```
+$ mimir ffmpeg
+
+  comando   ffmpeg -i clase.mkv -vn audio.mp3    ~/master    hace 3 semanas  ✔
+  comando   ffmpeg -i clase.mkv audio.mp3        ~/master    hace 3 semanas  ✗
+  nota      «con -vn quita el vídeo»                         12/12
+  tarea     convertir las sesiones a audio       hecha       10/12
+
+  Enter dejar escrito · i ir a la carpeta · f favorito · x borrar · q salir
+```
+
+- **Qué recuerda:** los comandos lanzados dentro de URB, con carpeta, fecha, duración y si funcionaron; y las notas y tareas de GOD. No guarda la salida de los comandos.
+- **Frente a Ctrl+R:** además del texto, enseña cuál funcionó, dónde se lanzó y lo que apuntaste.
+- **Orden:** primero favoritos y lo que funcionó; después, lo más reciente. Lo repetido sale una vez, con su número de usos.
+- **`Enter` deja el comando escrito,** nunca lo lanza.
+- **También busca en RED y BLUE:** una IP o un dominio encuentra hallazgos y casos. Es un añadido, no su función principal. Una IP se busca exacta. Lo marcado como `sensible` solo sale estando dentro de su caso.
+- **Secretos:** no apunta lo que empieza por un espacio ni lo que parece llevar una clave, un token o una contraseña. El filtro puede fallar, así que `x` borra una entrada y `mimir pausa` deja de apuntar.
+- **Cómo funciona:** apunta desde la zsh de URB al terminar cada comando, en una base SQLite de tu usuario y solo legible por él. No toca tu historial normal. Sin IA, sin proceso residente y sin salir del equipo.
+- **No puede frenar la terminal:** si la base falla o tarda, se salta el apunte.
+- **Imprescindible:** apuntar y buscar comandos, notas y tareas, y la pantalla con `Enter` e `i`. **Deseable:** buscar en RED y BLUE.
+
+### Comprobaciones: `urb doctor lab`
+Sin herramienta propia. Dice si está todo listo antes de empezar: objetivo, permiso de captura, `tshark`, disco y motor de ODÍN. Cada fallo trae el comando que lo arregla. AQUILES lo mira solo antes de cada sesión.
+
+---
+
+# Extras de RED (2.1)
+
+### ARGOS · `urb red argos`
+Reconocimiento guiado: qué comprobar en cada servicio y en qué orden. Alimentaría a AQUILES con mejores propuestas.
+
+### TEMIS · `urb red temis F-NNN`
+Comprueba si tus pruebas demuestran lo que afirmas en un hallazgo. La IA separa las afirmaciones y busca su prueba; el código verifica que esa línea existe en el archivo.
+- **Ejemplo:** dices «afecta a todos los usuarios», pero solo hay prueba con admin.
+- **IA:** la misma conexión que ODÍN, sin memoria: cada revisión empieza de cero.
+- **Límite:** solo evidencias de texto, no capturas.
+
+### PANDORA · `urb red pandora`
+Levanta laboratorios vulnerables en Docker, siempre en red aislada, y los borra al terminar.
+
+### ODISEO · `urb red odiseo`
+Ya dentro de una máquina del laboratorio, ordena y explica permisos y configuraciones débiles. No explota nada. linPEAS ya enumera muy bien; lo propio sería interpretar su salida.
+
+### Posible adaptación de ARTEX · sin versión asignada
+
+Evaluar ARTEX como motor externo forma parte de la decisión sobre AQUILES 2.0. Mantener una versión propia es otra decisión y queda fuera de esta entrega. Antes de asumir ese trabajo hay que verificar la licencia aplicable, la compatibilidad, las condiciones de distribución y el coste de mantenimiento.
+
+# Lista para la 2.1
+
+Además de los extras de RED:
+
+- **BIFROST (GOD):** RED y BLUE en la misma pantalla y sincronizados: te mueves por un paso del ataque y ves qué dejó en la defensa. Para demostraciones y equipos que ensayan juntos.
+- **Vigilancia:** avisos si cae la VPN, el objetivo o la captura, también al móvil con ntfy, Telegram o Discord.
+- **MÍMIR:** consultar una IP o un hash en servicios de internet, siempre pidiendo permiso.
+- **AQUILES Replay:** repasar una sesión paso a paso sin volver a ejecutar nada.
+- **JANO:** vista de conexiones.
+- **VULCANO:** reglas de secuencia.
+- **ODÍN:** resumir hilos largos para no perder lo antiguo.
+- **Saltar entre comandos:** ir con un atajo de un comando al anterior en el historial de tmux, sin buscar entre la salida.
+- **BLUE en directo:** recibir eventos según ocurren. Hace falta para medir el tiempo de detección.
+- **COLISEO (BLUE):** duelo contra AQUILES y banco de pruebas de URB.
+  - **Duelo:** AQUILES lanza un ataque del laboratorio sin decir cuál, tú lo reconstruyes con JANO y VULCANO y el código compara tu cronología con su registro.
+  - **Banco de pruebas:** cada duelo se guarda con su PCAP, sus logs y la solución. Al cambiar JANO o VULCANO, se repiten todos sin laboratorio y se ve si algo ha dejado de detectarse.
+  - Sin IA, el ataque se sortea. Con IA, añade historia, pistas falsas y ayuda de ODÍN. La IA nunca ataca ni puntúa.
+  - Necesita que AQUILES tenga unas ocho o diez acciones distintas.
+
+
+---
+
+# Guía de relevo entre el autor, Claude y ChatGPT
+
+**La referencia es este documento.** Las conversaciones aportan contexto. Una sugerencia adquiere carácter de requisito cuando el autor la acepta y se actualiza el apartado correspondiente. Si dos textos discrepan, registrar la duda y seguir con las tareas independientes.
+
+## Decisiones que siguen abiertas
+
+| Cuestión | Qué permitiría cerrarla |
+|---|---|
+| Alcance académico | Confirmación del profesor sobre la base existente y la parte de laboratorio. Separar lo previo de lo nuevo en la memoria. |
+| AQUILES y ARTEX | Registrar compatibilidad real, condiciones de uso y límites de las dos modalidades. Identificar qué se ha probado y qué sigue siendo una intención. |
+| TÁRTARO | Verificar en la Kali de destino qué perfiles están disponibles y que el aislamiento no se degrada al fallar. |
+| ODÍN | Probar el manual sin IA y cada proveedor por separado. Documentar fallos, costes y permisos de datos. |
+
+## Criterios para dar por terminada una entrega
+
+- **Autonomía.** Demostrar una tarea útil por entorno sin pasar por COLISEO ni necesitar los otros dos. Verificar que la ausencia de ARTEX no bloquea el resto.
+- **Integración.** Mostrar un vínculo permitido, uno rechazado y uno revocado. Comprobar que la fuente original permanece intacta.
+- **Transparencia.** Distinguir datos reales, ejemplos y resultados incompletos. Ningún fallo de captura equivale a «cero incidentes».
+- **Entrega.** Probar cada cambio en Kali y actualizar ayuda, manual y web con lo que funciona. Antes de abrir trabajo de la 2.1, revisar errores pendientes y repetir las pruebas.
+
+## Qué dejar al terminar cada sesión
+
+Una rama por pieza. Antes de integrar, anotar en `docs/RELEVO.md` el módulo y la rama, el cambio realizado, las pruebas ejecutadas con su resultado, lo que falta por verificar y la siguiente decisión. Indicar si se ha cambiado un formato compartido. Quien retome el trabajo debe poder continuar sin reconstruir el chat.
+
+**Plantilla breve para el relevo**
+
+| Campo | Qué anotar |
+|---|---|
+| Estado | Propuesto, en curso, implementado o verificado en Kali |
+| Cambio | Módulo, rama, revisión y archivos afectados |
+| Comprobación | Prueba reproducible, entorno y resultado observado |
+| Pendiente | Fallo, incertidumbre o decisión reservada al autor |
+| Siguiente paso | Una tarea concreta dentro del alcance acordado |
