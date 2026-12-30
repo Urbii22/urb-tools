@@ -621,3 +621,33 @@ Decisión de Diego: todo lo que hay hasta hoy es la **1.0** (tag `v1.0`), base p
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|
 | Versión 1.0 en `urb version`, `urb about`, ayuda y dashboard | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali: `urb version` → `URB-Tools 1.0` |
+
+## 2026-12-30 · MÍMIR y nombres de herramienta (rama `feat/mimir`)
+
+Primera pieza de la 2.0. No sube `URB_VERSION`: la 1.1 se cierra cuando esté probada en Kali.
+
+- **Nombres:** `commands/tools.names` es la única lista. De ahí salen el lanzador, `urb help`, la paleta, el autocompletado y los alias de la Zsh de URB. Un comando existente siempre gana. Las demás herramientas se añadirán cuando funcionen.
+- **Apunte sin procesos:** la Zsh de URB hace una sola escritura por comando en un fichero y `mimir` lo pasa a SQLite al abrirse. Medido en WSL: 0,8 ms por comando. Se descartó lanzar Python tras cada comando por el coste.
+- **Claves:** el filtro actúa antes de escribir en disco. Prefiere no apuntar un comando inocente a guardar una contraseña.
+- **Decisiones de diseño:** textos en español como en la especificación, sin importar el historial anterior, 20.000 comandos como tope y fuera de `urb backup`.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Nombres, cortos y alias (`urb mimir`, `urb mim`, `urb god recall`) | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Apunte de comandos, pausa y filtro de claves | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL (pty) · ⏳ Kali |
+| Búsqueda en comandos, notas y tareas | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Pantalla (`Enter`, `i`, `f`, `x`, `/`) a 80×24 | ✅ | ✅ WSL tmux | ⏳ Kali | ✅ WSL tmux · ⏳ QTerminal |
+
+Resultado (WSL): 248/248 tests, 16 de ellos nuevos · `shellcheck -S warning` sin avisos · instalación en un HOME temporal y uso dentro de un `urb god` real.
+
+**Pendiente de probar en Kali:**
+
+```bash
+cd ~/urb-tools && git fetch && git switch feat/mimir && ./install.sh
+urb god
+ls /tmp                  # dentro de GOD: algo que funciona
+ls /no-existe            # algo que falla
+ echo privado            # con un espacio delante: no debe salir
+mimir                    # Enter deja escrito; i va a la carpeta; f; x; q
+mimir estado
+```
