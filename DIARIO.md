@@ -720,18 +720,26 @@ Resultado (WSL): 262 tests, 2 de ellos nuevos · `shellcheck -S warning` sin avi
 - **Medido en WSL:** una captura inventada de 359 MB (44.471 registros) se importa en 16 s y los hechos se calculan en 3 s. La captura de tráfico normal, también inventada, no marca nada.
 - **Fallos encontrados al probar:** 99 s de cálculo con esa captura, un nombre de servidor con «|» que rompía JANO y una línea web que bloqueaba la importación. Los tres corregidos y con prueba.
 - **Fuera por ahora:** la tecla `v` (crear regla), porque VULCANO no existe todavía, y `odin explícame`, que necesita IA.
-- **Límite:** todas las capturas probadas son inventadas. Faltan las dos públicas de incidentes reales que pide la especificación.
+- **Capturas reales:** dos ejercicios de malware-traffic-analysis.net con solución publicada, analizados antes de leerla. No se guardan en el repositorio.
+
+| Captura | Qué dice la solución | Qué saca JANO |
+|---|---|---|
+| [2024-09-04](https://malware-traffic-analysis.net/2024/09/04/index.html), Koi Stealer | DESKTOP-RNVO9AT llama a 79.124.78.197 desde las 17:35 | Lo mismo: cada 78 s, 44 veces, con 4 indicios. 5 hechos de 5.091 paquetes |
+| [2026-02-28](https://malware-traffic-analysis.net/2026/02/28/index.html), NetSupport RAT | DESKTOP-TEYQ2NR llama a 45.131.214.85:443 desde las 19:55 | Lo mismo: cada 60 s, 264 veces, con 3 indicios. 6 hechos de 15.512 paquetes |
+
+- **Lo que corrigieron:** la llamada de NetSupport salía sin sugerencia y una de Microsoft sí la llevaba, un suceso se contaba dos veces, el controlador de dominio salía con un nombre técnico de DNS, los restos de conexiones cerradas parecían intentos nuevos y las visitas normales de Windows llenaban la pantalla. La captura inventada `balizas` reproduce los cinco casos.
+- **Límite:** los límites se ajustaron mirando estas dos capturas, así que no miden el acierto en otras. La telemetría de Microsoft sigue saliendo como periódica, sin sugerencia. JANO no saca el usuario de Windows ni la MAC, que las soluciones sí dan. En la primera captura, la web que la solución considera probablemente relacionada queda dentro de «navega por 29 sitios».
 
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|
 | Migración de BLUE al formato 2 | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali, con un workspace de la 1.0 |
-| Hechos de logs, web y capturas | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Hechos de logs, web y capturas | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux y 2 capturas reales · ⏳ Kali |
 | Listas propias (`urb blue iocs`) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
 | Unión de fuentes y relojes | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
 | Pantalla, historia y evidencias | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
 | Abrir en Wireshark | ✅ | ✅ WSL, con un Wireshark simulado | ⏳ Kali | ⏳ Kali |
 
-Resultado (WSL, con tshark 4.6.4): 284 tests, 22 de ellos nuevos · `shellcheck -S warning` sin avisos.
+Resultado (WSL, con tshark 4.6.4): 285 tests, 23 de ellos nuevos · `shellcheck -S warning` sin avisos.
 
 ### Guía de revisión en Kali
 
