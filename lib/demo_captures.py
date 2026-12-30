@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Capturas inventadas para probar JANO, escritas byte a byte.
+"""Capturas inventadas para la demo y las pruebas de JANO, escritas byte a byte.
 
-  python3 capturas.py incidente|normal|escaneo|web|balizas <salida.pcap>
-  python3 capturas.py registro <salida.log> <segundos que atrasa o adelanta>
+  python3 demo_captures.py incidente|normal|escaneo|web|balizas <salida.pcap>
+  python3 demo_captures.py registro <salida.log> <segundos que atrasa o adelanta>
 
 Los equipos, dominios y direcciones son de documentación (RFC 5737 y 2606) o de
 red privada. La misma orden da siempre el mismo fichero.

@@ -113,9 +113,9 @@ assert read_list(b"a.example;1.2.3.4;nota\n")[0] == {"a.example": ("domain", "1.
 P
 }
 
-# --- Capturas: las escribe tests/fixtures/capturas.py y las lee el tshark real ---------
+# --- Capturas: las escribe lib/demo_captures.py y las lee el tshark real ---------
 _tshark() { command -v tshark >/dev/null || { echo '    (sin tshark: prueba omitida)' >&2; return 1; }; }
-_captura() { python3 -B "$FIXTURES/capturas.py" "$1" "$HOME/$1.pcap" && _URB blue ingest pcap "$HOME/$1.pcap" "${@:2}"; }
+_captura() { python3 -B "$URB_HOME/lib/demo_captures.py" "$1" "$HOME/$1.pcap" && _URB blue ingest pcap "$HOME/$1.pcap" "${@:2}"; }
 # Hechos visibles: hora, llamada de atención y frase, sin números ni cabeceras
 _hechos() { _jano --texto "$@" | sed -nE 's/^[ *]([0-9:]{8}) (.) H-[0-9]+  (.*)$/\1 \2 \3/p; s/^ +↳ (podría ser: .*)$/  \1/p'; }
 
@@ -221,7 +221,7 @@ test_jano_capture_range_large_and_repeat() {
 
 test_jano_capture_errors() {
     local bin="$HOME/bin" out conf="$XDG_CONFIG_HOME/urb-tools/jano.conf"; mkdir -p "$bin" "${conf%/*}"
-    _jws; python3 -B "$FIXTURES/capturas.py" web "$HOME/web.pcap"
+    _jws; python3 -B "$URB_HOME/lib/demo_captures.py" web "$HOME/web.pcap"
     assert_contains "$(URB_TSHARK=/nonexistent _URB blue ingest pcap "$HOME/web.pcap" 2>&1)" 'hace falta tshark'
     # Sin tshark, los registros siguen funcionando
     _ssh "$HOME/auth.log" 0 Accepted ana 10.0.0.5
@@ -245,7 +245,7 @@ test_jano_capture_errors() {
 
 test_jano_web_log() {
     _jws
-    local out i; python3 -B "$FIXTURES/capturas.py" registro "$HOME/access.log" 0
+    local out i; python3 -B "$URB_HOME/lib/demo_captures.py" registro "$HOME/access.log" 0
     printf 'basura\n203.0.113.7 - - [99/Nov/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 1\n' >>"$HOME/access.log"
     printf '%s\n' 'web.example:443 2001:db8::7 - eva [12/Nov/2026:12:00:00 +0100] "GET /a?clave=oculto HTTP/2.0" 200 5' \
         '203.0.113.7 - - [12/Nov/2026:11:00:00 +0000] "\x16\x03\x01" 400 226 "-" "-"' >>"$HOME/access.log"
@@ -266,7 +266,7 @@ test_jano_web_log() {
 test_jano_clock_and_joined_sources() {
     _tshark || return 0
     _jws; local out
-    python3 -B "$FIXTURES/capturas.py" registro "$HOME/access.log" -125
+    python3 -B "$URB_HOME/lib/demo_captures.py" registro "$HOME/access.log" -125
     _captura web >/dev/null; _URB blue ingest web "$HOME/access.log" >/dev/null
     out="$(_jano --texto)"
     assert_contains "$out" 'el reloj de SRC-002 parece ir 125 s atrasado: así coinciden'
@@ -449,7 +449,7 @@ test_jano_hostile_names_and_volume() {
 import sys, time, types
 root, home = sys.argv[1:]
 sys.path[:0] = [root + "/lib", root + "/tests/fixtures"]
-import capturas
+import demo_captures as capturas
 c = capturas.Capture()
 for n in range(12):
     c.tcp(n, "10.0.0.5", f"198.51.100.{n + 1}", 8000 + n, [(">", capturas.hello(f"a|b|{n}\x1b]0;x\x07\u202egpj.example")), ("<", b"x" * 50)])
