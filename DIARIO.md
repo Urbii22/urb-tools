@@ -794,3 +794,89 @@ urb blue status && ls ~/urb-blue/*/*.bak # mismos datos y la copia al lado
 ```
 
 Qué mirar en QTerminal: que no se corte nada a 80×24, que `q` y `Ctrl+C` devuelvan la terminal intacta y que `Enter` en ODÍN y MÍMIR escriba sin lanzar.
+
+## 2026-12-30 · Web preparada para la 2.0 (rama `feat/web-2.0`, encima de `feat/jano`)
+
+La web conserva su diseño y añade las herramientas de la 2.0. **No está publicada:** Pages despliega lo que llegue a `main` en `site/`, así que se integra después de `feat/jano` y de la revisión en Kali.
+
+- **Creado:** `herramientas.html`, `assets/og.png` (imagen al compartir el enlace) y los adornos de cada entorno: trenzado y runas en GOD, greca en RED y columnas en BLUE. Son dibujos de la web; la aplicación todavía no los tiene.
+- **Modificado:** menú y pie de todas las páginas, terminal animada de la portada, tres flujos nuevos, «Tus datos» en Seguridad, `python3` y `tshark` en Instalar y los módulos de la 1.0 que faltaban (paleta, workspaces, notas y tareas, temas, copias y actualización).
+- **Estado visible:** ODÍN, MÍMIR, ARIADNA y JANO salen como «Disponible». AQUILES, VULCANO y TÁRTARO, como «En desarrollo», sin comandos ni demo. Al terminar una pieza hay que buscar `stt-dev` en `site/`, cambiar la etiqueta y añadir su ejemplo.
+- **Ejemplos:** en `herramientas.html` son salidas reales de WSL con datos inventados, ajustadas al ancho. La frase de PC-07 sale de la prueba de JANO con la captura `incidente`. En la portada, la escena de RED es ilustrativa.
+
+| Feature | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Página de herramientas, flujos, seguridad y resto de textos | ✅ | ✅ Chrome headless a 1280 px; herramientas y flujos, también a 390 px | ⏳ al integrar en `main` |
+| Terminal de la portada con las cuatro herramientas | ✅ | ✅ Chrome headless, tres escenas a 1280 y 390 px | ⏳ |
+| Enlaces, anclas y cierre de etiquetas | ✅ | ✅ 7 páginas, sin fallos | ⏳ |
+| Imagen al compartir | ✅ | ⏳ solo se puede ver con la web publicada | ⏳ |
+
+Resultado (WSL): 285 tests en verde. En esta pasada no había `tshark`, así que las pruebas de JANO con capturas se saltaron; el código de la aplicación no cambia en esta rama.
+
+**Repaso del mismo día:**
+
+- Herramientas dice «Cuatro herramientas listas. Tres en camino.» y ya no repite los nombres en una tabla final.
+- La portada cuenta para qué sirven las herramientas nuevas, en vez de «escrita en Bash».
+- Flujos usa cinco pestañas. Los enlaces directos, como `flujos.html#incidente`, abren la suya.
+- En móvil los ejemplos tienen su propia versión estrecha. En Herramientas es la misma salida con otros cortes de línea y algún texto resumido; en la portada, las líneas están abreviadas.
+- Comprobado en Chrome headless a 1280 y 390 px: ninguna línea cortada en las tres escenas, ningún ejemplo con desplazamiento lateral y el cambio de pestaña funciona.
+- Pendiente de mirar en QTerminal: `○` (no funcionó) y `◌` (sin probar) de ARIADNA casi no se distinguen en la web.
+
+**Para verla en local**, desde la raíz del repositorio y en `http://127.0.0.1:8090`:
+
+```bash
+python3 -m http.server 8090 --bind 127.0.0.1 --directory site
+```
+
+## 2026-12-30 · Propuesta de rediseño de la web (rama `feat/web-rediseno`, encima de `feat/web-2.0`)
+
+Segunda versión de la web, para elegir entre las dos. Vive en `web-rediseno/`, aparte de `site/`, así que Pages no la publica aunque llegue a `main`.
+
+- **Idea:** los dioses y héroes que dan nombre a las herramientas aparecen como grabados antiguos en mapa de bits, en negro sobre el color de cada entorno.
+- **Creado:** cuatro páginas (`index`, `manual`, `seguridad` e `instalar`) que reúnen el contenido de las siete actuales, un buscador de muestra de ODÍN con 22 comandos, el hilo de ARIADNA que se dibuja al bajar y un filtro de comandos en el manual.
+- **Imágenes:** ocho obras de dominio público o CC0, con autor y enlace en el pie. No son capturas de la aplicación.
+- **Ejemplos:** salidas reales con datos inventados, ajustadas al ancho. El registro en bruto de JANO es ilustrativo.
+
+| Feature | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Cuatro páginas, enlaces y anclas | ✅ | ✅ Chrome headless a 320, 390, 768, 1280 y 1440 px, sin desbordes | No: es una propuesta |
+| Buscador de ODÍN, pestañas y filtro | ✅ | ✅ Chrome headless, sin errores de JavaScript | No |
+| Botones de copiar | ✅ | ⏳ probar con un clic | No |
+
+Si se elige, sustituye a `site/`: faltan la imagen al compartir y redirecciones desde las páginas antiguas (`herramientas`, `flujos`, `comandos`…).
+
+**Para verla en local**, en `http://127.0.0.1:8091`:
+
+```bash
+python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
+```
+
+**Elegida por el autor el mismo día.** El rediseño pasa de `web-rediseno/` a `site/` y sustituye a la web anterior. Para verla en local, usar ahora `--directory site`.
+
+- `entornos`, `herramientas`, `flujos` y `modulos` redirigen a las páginas nuevas y conservan el destino (`flujos.html#incidente` abre esa tarea). Comprobado en Chrome headless.
+- Imagen para compartir nueva, `site/img/og.png`. Falta verla en un enlace real.
+
+**Publicada el mismo día** en https://urbii22.github.io/urb-tools/ (`main`, `b9ad94c`), por decisión del autor solo con `site/` y el README.
+
+- `main` no tiene ODÍN, MÍMIR, ARIADNA ni JANO, así que allí la web los marca como «Próximamente» y la muestra de ODÍN usa 18 comandos que sí existen en la 1.0.
+- **Esta rama conserva la versión completa, con «Disponible».** Al integrarla en `main`, `site/` y el README quedan correctos sin tocar nada.
+- README: imagen y enlaces a la web, BLUE y los módulos que faltaban en la tabla, y la sección de BLUE fuera de «Instalación», donde partía las instrucciones.
+- Comprobado: los 22 archivos publicados son idénticos a los de `main`. Tests de `main` en WSL: 232 en verde; ShellCheck, 0 avisos.
+- Pendiente: probar los botones de copiar con un clic y ver la imagen al compartir el enlace.
+
+## 2026-12-30 · Web: demo real y más protagonismo para la 1.0
+
+Rama `feat/web-portada`, publicada en `main` (`78db2f5`). Responde a una revisión externa: la portada daba más peso a lo pendiente que a lo que ya funciona.
+
+| Pieza | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Demo de Panel, GOD, RED y BLUE (`site/demo.js`, `site/demo/`) | ✅ | ✅ Chrome a 320, 390, 1280 y 1920 px; teclado, sin animaciones y sin JavaScript | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 213 enlaces, sin errores | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+| Página «Lo que viene» (`site/viene.html`): la portada baja de 16,6 a 7,4 pantallas a 1440 px | ✅ | ✅ 320, 390 y 1440 px; los enlaces antiguos a cada herramienta llevan a ella | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+
+Las grabaciones son sesiones reales de la 1.0 en WSL, con usuario, equipo, red y accesos inventados. Falta repetirlas en Kali.
+
+Fallos de la 1.0 vistos al grabar, sin corregir:
+
+- `urb monitor`: a 80 columnas la fila de RAM se sale del recuadro y pisa la siguiente. `modules/monitor.sh` no recorta esa línea.
+- `urb scan`: con menos de 64 columnas, la línea de progreso ocupa dos filas y se repite en cada fotograma.

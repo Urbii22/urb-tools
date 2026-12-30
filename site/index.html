@@ -3,247 +3,229 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>URB-Tools — Inicio</title>
-<meta name="description" content="Suite modular de ciberseguridad para Kali Linux escrita en Bash: dashboard TUI, entornos GOD, RED y BLUE, reconocimiento con nmap, logs, laboratorios CTF y análisis SOC offline.">
-<meta name="theme-color" content="#05070a">
+<title>URB-Tools · Dioses en tu terminal</title>
+<meta name="claude:search" content="Suite de ciberseguridad para Kali Linux. Encuentra un comando, retoma una auditoría o reconstruye un incidente desde la terminal. Web de URB-Tools.">
+<meta name="description" content="Suite de ciberseguridad para Kali Linux. Encuentra un comando, retoma una auditoría o reconstruye un incidente desde la terminal.">
+<link rel="canonical" href="https://urbii22.github.io/urb-tools/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="URB-Tools — Inicio">
-<meta property="og:description" content="Suite modular de ciberseguridad para Kali Linux escrita en Bash: dashboard TUI, entornos GOD, RED y BLUE, reconocimiento con nmap, logs, laboratorios CTF y análisis SOC offline.">
-<meta name="twitter:card" content="summary">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="assets/urb.css">
-<script src="assets/site.js" defer></script>
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="URB-Tools · Dioses en tu terminal">
+<meta property="og:description" content="Suite de ciberseguridad para Kali Linux. Encuentra un comando, retoma una auditoría o reconstruye un incidente desde la terminal.">
+<meta property="og:url" content="https://urbii22.github.io/urb-tools/">
+<meta property="og:image" content="https://urbii22.github.io/urb-tools/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dioses en tu terminal: Odín, el laberinto de Creta y Jano">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="urb.css">
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<div class="urb" style="width: 100%; min-height: 100vh;">
+<header class="bar"><a class="mark" href="index.html">URB-Tools</a><a href="index.html" aria-current="page">Herramientas</a><a href="manual.html">Manual</a><a href="seguridad.html">Seguridad</a><a class="btn" href="instalar.html">Instalar</a></header>
+<main id="contenido">
+<section class="hero">
+  <h1>Dioses en tu terminal</h1>
+  <div class="say"><p>URB-Tools es una suite de ciberseguridad para Kali Linux. ODÍN encuentra el comando, ARIADNA guarda el mapa de tu auditoría y JANO reconstruye un incidente.</p><a class="btn" href="instalar.html">Instalar URB-Tools</a></div>
+  <div class="trio">
+    <a class="god" href="#god"><img src="img/odin.png" width="1260" height="1818" alt="Odín con sombrero de ala, barba larga y lanza" class="hi" fetchpriority="high"><div class="t"><b>GOD</b><span>Tu Zsh de siempre, con memoria</span></div></a>
+    <a class="red" href="#red"><img src="img/ariadna.png" width="1560" height="987" alt="Ariadna y Teseo ante el laberinto de Creta" class="cen"><div class="t"><b>RED</b><span>Laboratorios y auditorías</span></div></a>
+    <a class="blue" href="#blue"><img src="img/jano.png" width="1260" height="1266" alt="Moneda romana con las dos caras de Jano" class="coin"><div class="t"><b>BLUE</b><span>Investigación de incidentes</span></div></a>
+  </div>
+</section>
 
-  <header class="nav">
-    <nav class="wrap navbar" aria-label="Principal">
-      <a href="index.html" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #e6edf3;">
-        <span class="mono" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: #00e5ff; color: #021014; font-weight: 700; font-size: 15px;">U</span>
-        <span class="disp" style="font-weight: 700; font-size: 19px; letter-spacing: -0.01em;">URB-Tools</span>
-      </a>
-      <div class="navlinks" style="display: flex; align-items: center; gap: 28px;">
-        <a class="navlink on" href="index.html" aria-current="page">Inicio</a>
-        <a class="navlink" href="entornos.html">Entornos</a>
-        <a class="navlink" href="modulos.html">Módulos</a>
-        <a class="navlink" href="flujos.html">Flujos</a>
-        <a class="navlink" href="seguridad.html">Seguridad</a>
-      </div>
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <a class="btn btn-ghost btn-sm" href="https://github.com/Urbii22/urb-tools" target="_blank" rel="noopener" aria-label="URB-Tools en GitHub">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-          GitHub
-        </a>
-        <a class="btn btn-pri btn-sm navcta" href="instalar.html">Instalar</a>
-      </div>
-    </nav>
-  </header>
-  <main id="contenido">
-
-  <!-- HERO -->
-  <section class="hero gridbg">
-    <canvas id="netbg" class="netbg" aria-hidden="true"></canvas>
-    <div class="scanline" aria-hidden="true"></div>
-    <div class="wrap" style="position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 30px; padding-top: 96px; padding-bottom: 120px;">
-      <span class="badge hin"><span class="dot"></span>Open source · MIT · Para Kali Linux</span>
-      <pre class="logo" aria-label="URB" data-text="██╗   ██╗██████╗ ██████╗
-██║   ██║██╔══██╗██╔══██╗
-██║   ██║██████╔╝██████╔╝
-██║   ██║██╔══██╗██╔══██╗
-╚██████╔╝██║  ██║██████╔╝
- ╚═════╝ ╚═╝  ╚═╝╚═════╝ ">██╗   ██╗██████╗ ██████╗
-██║   ██║██╔══██╗██╔══██╗
-██║   ██║██████╔╝██████╔╝
-██║   ██║██╔══██╗██╔══██╗
-╚██████╔╝██║  ██║██████╔╝
- ╚═════╝ ╚═╝  ╚═╝╚═════╝ </pre>
-      <h1 class="h1 hin d1" style="max-width: 1000px;">Tu terminal, convertida en <span class="grad">centro de operaciones.</span></h1>
-      <p class="lead hin d2" style="max-width: 720px;">Reconocimiento, red, monitorización, logs, laboratorios CTF y análisis SOC en una sola suite escrita en Bash. Tres entornos —GOD, RED y BLUE— sobre tu Zsh real, con datos reales y sin tocar tus dotfiles.</p>
-      <div class="hin d3" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px;">
-        <a class="btn btn-pri" href="instalar.html">
-          Empezar ahora
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a class="btn btn-ghost" href="entornos.html">Descubrir los entornos</a>
-      </div>
-      <div class="cmdpill hin d3">
-        <span class="pr">$</span><span>git clone …/urb-tools &amp;&amp; ./install.sh</span>
-        <button type="button" class="copy" data-copy="install" aria-label="Copiar comandos de instalación">Copiar</button>
-      </div>
-
-      <div class="tstage" style="width: 100%; max-width: 1040px; margin-top: 36px;">
-        <div id="term" class="term tilt t-red" role="img" aria-label="Demostración animada de URB-Tools en la terminal">
-          <div class="tbar">
-            <span class="tdot" style="background: #ff5f57;"></span>
-            <span class="tdot" style="background: #febc2e;"></span>
-            <span class="tdot" style="background: #28c840;"></span>
-            <span class="ttitle" id="ttitle">URB RED — htb-lame</span>
-            <span class="mono" style="font-size: 11px; color: #6f7d8a; width: 52px; text-align: right;" id="tcount">2 / 3</span>
-          </div>
-          <div class="tbody" id="tbody" style="text-align: left;"></div>
-          <div class="hud" id="thud"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- MARQUEE -->
-  <div class="marq" aria-hidden="true">
-    <div class="mtrack">
-      <span class="mitem"><span>$</span> urb scan 10.10.10.5 --profile quick</span>
-      <span class="mitem"><span>$</span> urb red recon full versions scripts</span>
-      <span class="mitem"><span>$</span> urb network discover 192.168.56.0/24</span>
-      <span class="mitem"><span>$</span> urb logs auth --since today</span>
-      <span class="mitem"><span>$</span> urb blue detect run --threshold 5</span>
-      <span class="mitem"><span>$</span> urb red findings status F-001 confirmed</span>
-      <span class="mitem"><span>$</span> urb layout 4</span>
-      <span class="mitem"><span>$</span> urb monitor --once</span>
-      <span class="mitem"><span>$</span> urb scan 10.10.10.5 --profile quick</span>
-      <span class="mitem"><span>$</span> urb red recon full versions scripts</span>
-      <span class="mitem"><span>$</span> urb network discover 192.168.56.0/24</span>
-      <span class="mitem"><span>$</span> urb logs auth --since today</span>
-      <span class="mitem"><span>$</span> urb blue detect run --threshold 5</span>
-      <span class="mitem"><span>$</span> urb red findings status F-001 confirmed</span>
-      <span class="mitem"><span>$</span> urb layout 4</span>
-      <span class="mitem"><span>$</span> urb monitor --once</span>
+<section class="god" id="god">
+  <div class="mode">
+    <h2>GOD</h2>
+    <div class="txt" data-r>
+      <p class="lead">Tu Zsh, dentro de un espacio de trabajo que sobrevive al cierre de la ventana.</p>
+      <ul class="facts"><li>Alias, historial y autocompletado siguen siendo los tuyos. Carga tu <code>.zshrc</code> sin modificarlo.</li><li>Usa su propio tmux y nunca tu <code>~/.tmux.conf</code>.</li><li>Una barra con CPU, RAM, IP, VPN, rama de Git y hora, cada 2 segundos.</li></ul>
+      <p><code>urb god</code> lo abre. <kbd>Ctrl+B</kbd> <kbd>d</kbd> te saca y tus programas siguen en marcha.</p>
     </div>
   </div>
-
-  <!-- STATS -->
-  <section class="wrap" style="padding-top: 90px;">
-    <div class="rv" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
-      <div class="stat"><div class="statn grad">285</div><div class="statl">tests en verde con un runner en Bash puro</div></div>
-      <div class="stat"><div class="statn" style="color: #00ff87;">0</div><div class="statl">avisos de ShellCheck</div></div>
-      <div class="stat"><div class="statn" style="color: #ffc400;">0</div><div class="statl">líneas tocadas en tu .zshrc, .bashrc o ~/.tmux.conf</div></div>
-      <div class="stat"><div class="statn" style="color: #ff6b6b;">100 %</div><div class="statl">datos reales: /proc, ip, ss, nmap y tus logs</div></div>
-    </div>
-  </section>
-
-  <!-- EXPLORE -->
-  <section class="sec">
-    <div class="wrap" style="display: flex; flex-direction: column; gap: 56px;">
-      <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
-        <p class="eyebrow">Explora</p>
-        <h2 class="h2">Una suite completa.<br>Cuatro formas de verla.</h2>
-        <p class="sub">Elige por dónde empezar: los entornos en los que trabajas, las herramientas que usas, los flujos de principio a fin o cómo está construida por dentro.</p>
+  <div class="tool" id="odin">
+    <div class="in">
+      <h2 class="name">ODÍN</h2>
+      <p class="lead" data-r>Di qué quieres hacer y te da el comando.</p>
+      <div class="ask" data-ui data-r style="--i:1">
+        <label for="odin-q">¿Qué quieres hacer?</label>
+        <input id="odin-q" type="text" value="comparar dos escaneos" autocomplete="off" spellcheck="false">
+        <div class="try"><button type="button">qué pruebas tiene F-003</button><button type="button">qué me falta por probar</button><button type="button">quién ha entrado por ssh</button></div>
+        <output id="odin-a" for="odin-q" aria-live="polite"><code>urb red scans diff S-001 S-003</code><p>Compara dos escaneos guardados, sin volver a escanear.</p></output>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 18px;">
+      <p class="quiet">Esta muestra busca en 22 comandos. En tu terminal, ODÍN busca en todo el manual.</p>
+      <p><span class="state">Disponible</span></p>
+      <p class="calls">Se abre con <code>urb odin</code>, <code>urb god ask</code> o <code>urb odi</code>.</p>
+      <ul class="facts"><li>Deja el comando escrito para que lo revises. Nunca lo lanza.</li><li>Entiende identificadores: <code>F-003</code>, <code>S-002</code> o <code>C-001</code>.</li><li>Funciona sin IA y sin red. Puede fallar si usas palabras que no están en el manual.</li></ul>
+    </div>
+    <div class="pic" data-w><img src="img/odin.png" width="1260" height="1818" alt="Retrato de Odín, el caminante" style="object-position:50% 20%"></div>
+  </div>
+  <div class="tool" id="mimir">
+    <div class="pic" data-w><img src="img/mimir.png" width="1080" height="1326" alt="Odín bebe del pozo de Mímir" ></div>
+    <div class="in">
+      <h2 class="name">MÍMIR</h2>
+      <p class="lead" data-r>¿Cómo era aquel comando? Él se acuerda.</p>
+      <p data-r style="--i:1">Busca en lo que lanzaste dentro de URB, en tus notas y en tus tareas. Te enseña qué funcionó, cuándo y en qué carpeta.</p>
+      <pre class="term" data-ui tabindex="0" aria-label="Ejemplo de MÍMIR"><b>$</b> mimir --texto ffmpeg
+M-1  <span class="y">ok</span>   hace 3 semanas  ~/master
+     ffmpeg -i clase.mkv -vn audio.mp3
+M-2  mal  hace 3 semanas  ~/master
+     <i>ffmpeg -i clase.mkv audio.mp3</i></pre>
+      <p><span class="state">Disponible</span></p>
+      <p class="calls">Se abre con <code>urb mimir</code>, <code>urb god recall</code> o <code>urb mim</code>.</p>
+      <ul class="facts"><li><kbd>Enter</kbd> deja el comando escrito e <kbd>i</kbd> te lleva a su carpeta.</li><li>No apunta lo que empieza por un espacio ni lo que parece llevar una clave. Ese filtro puede fallar.</li><li>Con <kbd>x</kbd> borras una entrada y con <code>mimir pausa</code> deja de apuntar.</li></ul>
+    </div>
+  </div>
+</section>
 
-        <a class="teaser rv" href="entornos.html" style="--c: #ffc400; --cg: rgba(255,196,0,.2);">
-          <span class="tnum">01 · ENTORNOS</span>
-          <h3>GOD, RED y BLUE</h3>
-          <p>Tu Zsh real dentro de un tmux aislado, con tema, HUD y prompt propios para cada forma de trabajar.</p>
-          <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 8px; margin: 6px 0;">
-            <div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #ffc400;">GOD</span>diego@kali ~/proyectos <span style="color: #ffc400;">❯</span></div>
-            <div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #ff4545;">RED</span>htb-lame ▸ 10.10.10.3 <span style="color: #ff4545;">❯</span></div>
-            <div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #3b93ff;">BLUE</span>ws incident-rdp <span style="color: #3b93ff;">❯</span><span class="caret" style="background: #3b93ff;"></span></div>
-          </div>
-          <span class="tgo">Ver los entornos <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
+<section class="red" id="red">
+  <div class="mode">
+    <h2>RED</h2>
+    <div class="txt" data-r>
+      <p class="lead">Laboratorios con memoria, para HTB, THM, VulnHub o los tuyos.</p>
+      <ul class="facts"><li>Se abre con <code>urb red</code>. El objetivo se queda guardado y los comandos cortos lo usan solos.</li><li>Cada escaneo tiene su número, y puedes comparar dos.</li><li>Hallazgos, notas, evidencias e informes en Markdown.</li><li>Si nmap falla, te dice qué sabe y qué solo sospecha.</li></ul>
+    </div>
+  </div>
+  <div class="wide" id="ariadna">
+    <div style="padding:0 var(--m)"><h2 class="name">ARIADNA</h2></div>
+    <div class="tool">
+      <div class="pic" data-w><img src="img/ariadna.png" width="1560" height="987" alt="Ariadna y Teseo ante el laberinto de Creta" style="object-position:25% 100%"></div>
+      <div class="in">
+        <p class="lead" data-r>El mapa de tu auditoría: qué has visto, qué has probado y qué queda.</p>
+        <pre class="term" data-ui tabindex="0" aria-label="Ejemplo de ARIADNA"><b>$</b> ariadna --texto
+ARIADNA · demo · 2 caminos abiertos
 
-        <a class="teaser rv" href="modulos.html" style="--c: #00ff87; --cg: rgba(0,255,135,.16);">
-          <span class="tnum">02 · MÓDULOS</span>
-          <h3>Todo a una tecla</h3>
-          <p>RECON, NETWORK, MONITOR, LOGS, CTF, sesiones y layouts desde el dashboard o como comandos sueltos.</p>
-          <div aria-hidden="true" style="position: relative; height: 70px; margin: 6px 0;">
-            <div class="eq" style="inset: 0;">
-              <span style="animation-duration: 1.3s;"></span>
-              <span style="animation-duration: .9s; animation-delay: -.4s;"></span>
-              <span style="animation-duration: 1.7s; animation-delay: -.2s;"></span>
-              <span style="animation-duration: 1.1s; animation-delay: -.8s;"></span>
-              <span style="animation-duration: 1.5s; animation-delay: -.5s;"></span>
-              <span style="animation-duration: .8s; animation-delay: -.1s;"></span>
-              <span style="animation-duration: 1.9s; animation-delay: -.9s;"></span>
-              <span style="animation-duration: 1.2s; animation-delay: -.3s;"></span>
-              <span style="animation-duration: 1.4s; animation-delay: -.6s;"></span>
-              <span style="animation-duration: 1s; animation-delay: -.2s;"></span>
-            </div>
-          </div>
-          <span class="tgo">Ver los módulos <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
+● 127.0.0.1  <i>[S-001]</i>
+└─ ● 8080/tcp http  <i>[S-001 W-001]</i>
+   ├─ <span class="y">◌ /  formulario</span>  <i>[W-001]</i>
+   ├─ <span class="y">◌ /upload.html  formulario</span>  <i>[W-001]</i>
+   ├─ ● /admin/  <i>[W-001]</i>
+   └─ ○ P-001 probar formulario  <i>[a mano]</i>
 
-        <a class="teaser rv" href="flujos.html" style="--c: #ff4545; --cg: rgba(255,69,69,.18);">
-          <span class="tnum">03 · FLUJOS</span>
-          <h3>Del objetivo al informe</h3>
-          <p>Cómo se trabaja un laboratorio en RED y una investigación en BLUE, paso a paso y con comandos reales.</p>
-          <div aria-hidden="true" style="position: relative; height: 70px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between;">
-            <div class="rail" style="left: 14px; right: 14px; top: 34px;"></div>
-            <span class="snum" style="width: 30px; height: 30px; border-radius: 9px; font-size: 11px;">1</span>
-            <span class="snum" style="width: 30px; height: 30px; border-radius: 9px; font-size: 11px;">2</span>
-            <span class="snum" style="width: 30px; height: 30px; border-radius: 9px; font-size: 11px;">3</span>
-            <span class="snum" style="width: 30px; height: 30px; border-radius: 9px; font-size: 11px;">4</span>
-            <span class="snum" style="width: 30px; height: 30px; border-radius: 9px; font-size: 11px;">5</span>
-          </div>
-          <span class="tgo">Ver los flujos <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
-
-        <a class="teaser rv" href="seguridad.html" style="--c: #00e5ff; --cg: rgba(0,229,255,.18);">
-          <span class="tnum">04 · SEGURIDAD</span>
-          <h3>Hecha con criterio</h3>
-          <p>Sin eval, entradas validadas, sudo solo cuando toca, datos que nunca se ejecutan e instalación con rollback.</p>
-          <div aria-hidden="true" style="position: relative; height: 70px; margin: 6px 0; display: flex; align-items: center;">
-            <svg width="70" height="70" viewBox="0 0 70 70" aria-hidden="true">
-              <circle class="pulse" cx="35" cy="35" r="18" fill="none" stroke="#00e5ff" stroke-width="1.5"></circle>
-              <path d="M35 14 20 20v12c0 10 6.6 16.6 15 18 8.4-1.4 15-8 15-18V20z" fill="rgba(0,229,255,.12)" stroke="#00e5ff" stroke-width="2" stroke-linejoin="round"></path>
-              <path d="m28 34 5 5 9-9" fill="none" stroke="#00ff87" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </div>
-          <span class="tgo">Ver cómo está hecha <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
+<i>● funcionó o visto   ○ no funcionó</i>
+<span class="y">◌ sin probar</span></pre>
+        <p><span class="state">Disponible</span></p>
+        <p class="calls">Se abre con <code>urb ariadna</code>, <code>urb red campaign</code> o <code>urb ari</code>.</p>
+        <ul class="facts"><li>Reúne los puertos de nmap, las páginas web, los hallazgos y lo que apuntas a mano. Cada línea dice de dónde sale.</li><li>Guarda el alcance: qué está permitido, quién lo autoriza y hasta cuándo.</li><li>No ataca nada. El alcance limita el mapa y <code>recon web</code>; <code>urb red recon</code> solo avisa y <code>urb scan</code> no lo mira.</li></ul>
       </div>
     </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="sec" style="padding-top: 0;">
-    <div class="wrap">
-      <div class="ibox grow">
-        <div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-between;">
-          <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 18px;">
-            <p class="eyebrow" style="color: #00ff87;">Listo en minutos</p>
-            <h2 class="h2">Abre una terminal.<br>Escribe <span class="mono" style="color: #00e5ff;">urb</span>.</h2>
-            <p class="sub">Tres comandos para instalarla. El instalador te dice qué falta y no instala nada sin preguntarte.</p>
-          </div>
-          <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
-            <div class="iterm">
-              <div><span class="p">$</span> git clone https://github.com/Urbii22/urb-tools.git</div>
-              <div><span class="p">$</span> cd urb-tools &amp;&amp; ./install.sh</div>
-              <div><span class="p">$</span> urb</div>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
-              <button type="button" class="btn btn-pri" data-copy="install">Copiar comandos</button>
-              <a class="btn btn-ghost" href="instalar.html">Guía de instalación</a>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="pad" style="padding-top:clamp(3rem,6vw,6rem)">
+      <h2>Sigue el hilo donde lo dejaste</h2>
+      <ol class="thread">
+        <svg class="h" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 40H80V12H150V68H200V40H280V12H350V68H400V40H480V12H550V68H600V40H680V12H750V68H800V40H880V12H950V68H1000"/></svg>
+        <svg class="v" viewBox="0 0 30 1000" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M15 0V80H4V150H26V200H15V280H4V350H26V400H15V480H4V550H26V600H15V680H4V750H26V800H15V880H4V950H26V1000"/></svg>
+        <li data-r><h3>Mira las webs</h3><code>recon web</code><p>Lee las páginas enlazadas del objetivo, con tope de páginas y de velocidad.</p></li>
+        <li data-r style="--i:1"><h3>Abre el mapa</h3><code>ariadna</code><p>Equipos, puertos, páginas y hallazgos en un árbol.</p></li>
+        <li data-r style="--i:2"><h3>Mira qué falta</h3><code>ariadna caminos</code><p>Los caminos sin probar, con lo último primero.</p></li>
+        <li data-r style="--i:3"><h3>Apunta el resultado</h3><code>ariadna resultado 22 falla "pide clave"</code><p>También cuenta lo que no funcionó.</p></li>
+        <li data-r style="--i:4"><h3>Entrega</h3><code>report generate --map</code><p>El informe, con el mapa dentro y un aviso si a un hallazgo le falta evidencia.</p></li>
+      </ol>
     </div>
-  </section>
-
-  </main>
-
-  <footer class="foot">
-    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <span class="mono" style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: #00e5ff; color: #021014; font-weight: 700; font-size: 14px;">U</span>
-        <span style="font-size: 14px; color: #a2afbc;">URB-Tools · Licencia MIT · Creado por <a href="https://diegourbaneja.dev" target="_blank" rel="noopener">Diego Urbaneja</a></span>
-      </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 22px;">
-        <a class="flink" href="entornos.html">Entornos</a>
-        <a class="flink" href="modulos.html">Módulos</a>
-        <a class="flink" href="flujos.html">Flujos</a>
-        <a class="flink" href="seguridad.html">Seguridad</a>
-        <a class="flink" href="instalar.html">Instalar</a>
-        <a class="flink" href="https://github.com/Urbii22/urb-tools" target="_blank" rel="noopener">GitHub</a>
-      </div>
+  </div>
+  <div class="tool" id="aquiles">
+    <div class="in">
+      <h2 class="name">AQUILES</h2>
+      <p class="lead" data-r>Servirá para practicar ataques en un laboratorio privado y autorizado.</p>
+      <p>Guardará cada acción para comparar sesiones. Si no puede comprobar que el laboratorio está aislado, no empezará.</p>
+      <p><span class="state dev"><span>En desarrollo</span></span></p>
+      <p class="quiet">Falta elegir y validar el motor que ejecuta los ejercicios.</p>
     </div>
-    <p class="wrap" style="margin: 28px auto 0; font-size: 13px; color: #97a4b2;">Úsala solo contra sistemas propios o con autorización explícita por escrito.</p>
-  </footer>
-</div>
+    <div class="pic" style="display:grid;place-items:center;padding:clamp(1.5rem,4vw,4rem)"><img src="img/aquiles.png" width="1560" height="1560" alt="El escudo de Aquiles, con sus escenas en círculo" class="spin" style="height:auto;object-fit:contain"></div>
+  </div>
+</section>
+
+<section class="blue" id="blue">
+  <div class="mode">
+    <h2>BLUE</h2>
+    <div class="txt" data-r>
+      <p class="lead">Investiga un incidente sin sacar los datos de tu equipo.</p>
+      <ul class="facts"><li>Importa eventos de Windows en CSV, <code>auth.log</code>, registros web y capturas de red.</li><li>Cada fuente guarda su SHA-256: importarla dos veces no duplica nada.</li><li>Detecta fuerza bruta, y ordena alertas y casos con su historial.</li></ul>
+      <p><code>urb blue</code> lo abre. Usa Python 3 y SQLite, sin servicios externos.</p>
+    </div>
+  </div>
+  <div class="wide" id="jano" style="padding:0 var(--m) clamp(4rem,8vw,8rem)">
+    <div class="janus"><h2 class="name">JANO</h2><div>
+      <p class="lead" data-r>Mira a los dos lados: el registro en bruto y lo que cuenta.</p>
+      <p data-r style="--i:1">Le das registros y capturas, y te devuelve una línea temporal de hechos que se entienden, como «PC-07 conecta con actualiza-app.example:443 cada 60 s, 41 veces».</p>
+    </div></div>
+    <div class="faces">
+      <div data-r><h3>Lo que le das</h3><pre class="term" data-ui tabindex="0" aria-label="Registro de accesos en bruto"><i>10:00:00</i> srv sshd: Failed password
+  for root from 203.0.113.9
+<i>10:00:02</i> srv sshd: Failed password
+  for root from 203.0.113.9
+<i>10:00:05</i> srv sshd: Failed password
+  for root from 203.0.113.9
+<i>… 9 fallos más …</i>
+<i>10:00:30</i> srv sshd: Accepted password
+  for root from 203.0.113.9</pre></div>
+      <figure data-r style="--i:1"><img src="img/jano.png" width="1260" height="1266" alt="Moneda romana con las dos caras de Jano" ></figure>
+      <div data-r style="--i:2"><h3>Lo que te cuenta</h3><pre class="term" data-ui tabindex="0" aria-label="Hechos que saca JANO"><b>10:00:00 !</b> 12 accesos fallidos a srv
+  desde 203.0.113.9 (root)
+<b>10:00:30 !</b> root inicia sesión en srv
+  tras 12 fallos
+  <span class="y">↳ podría ser: acceso con
+    contraseña adivinada (3 indicios)</span>
+  <i>↳ o también: la persona se equivocó
+    varias veces, o un programa tenía
+    guardada una contraseña antigua</i></pre></div>
+    </div>
+    <div class="trioc" style="margin-top:3rem">
+      <div><h3>Lo llamativo dice por qué</h3><p>Lleva <code>!</code> y su motivo. Las sugerencias son hipótesis: cuentan indicios y dan otra explicación normal.</p></div>
+      <div><h3>Siempre hay vuelta atrás</h3><p>De cada hecho vuelves a la línea o al paquete original, también en Wireshark, y puedes guardarlo como prueba.</p></div>
+      <div><h3>También dice lo que no ve</h3><p>Que algo no salga no significa que no pasara. Con tráfico cifrado ve con quién se habla, no qué se dice. Las capturas necesitan <code>tshark</code>.</p></div>
+    </div>
+    <p style="margin-top:2.5rem"><span class="state">Disponible</span></p>
+    <p class="calls" style="margin-top:1rem">Se abre con <code>urb jano</code>, <code>urb blue timeline</code> o <code>urb jan</code>.</p>
+  </div>
+  <div class="tool" id="vulcano">
+    <div class="pic" data-w><img src="img/vulcano.png" width="1560" height="1293" alt="Apolo visita a Vulcano en su fragua" ></div>
+    <div class="in">
+      <h2 class="name">VULCANO</h2>
+      <p class="lead" data-r>Forjará una regla a partir de lo que viste en JANO.</p>
+      <p>La probarás contra casos malos y tráfico normal antes de activarla, y podrás exportarla en formato Sigma.</p>
+      <p><span class="state dev"><span>En desarrollo</span></span></p>
+      <p class="quiet">Hoy BLUE ya detecta fuerza bruta en Windows con <code>urb blue detect run</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="black wide" id="tartaro">
+  <div class="pic" data-w style="background:#fff"><img src="img/tartaro.png" width="2100" height="1320" alt="Cerbero, el perro de tres cabezas que guarda el inframundo" style="width:100%;max-height:88vh;object-fit:cover;object-position:50% 60%"></div>
+  <div class="pad" style="padding-top:clamp(2.5rem,5vw,5rem)">
+    <h2 class="name">TÁRTARO</h2>
+    <div class="split" style="margin-top:2.5rem">
+      <div><p class="lead" data-r>Lo que entre aquí no podrá salir.</p><p><span class="state dev"><span>En desarrollo</span></span></p></div>
+      <div class="in" style="padding:0"><p>Será una sesión desechable para probar un script o revisar un archivo desde GOD, RED o BLUE. Tendrá copias de solo lectura, sin red por defecto y sin acceso a tu carpeta personal. Si no puede aplicar el aislamiento que pides, no arrancará.</p><p>Habrá dos perfiles: contenedor Docker y microVM. El motor de la microVM está por elegir.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad">
+  <h2>Un nombre, tres formas de llamarlo</h2>
+  <div class="trioc" style="margin-top:2.5rem">
+    <div data-r><h3>Por su nombre</h3><p><code>urb jano</code></p></div>
+    <div data-r style="--i:1"><h3>Por lo que hace</h3><p><code>urb blue timeline</code></p></div>
+    <div data-r style="--i:2"><h3>En corto</h3><p><code>urb jan</code></p></div>
+  </div>
+  <p style="margin-top:2rem">Todas abren lo mismo. Dentro de URB sobra el prefijo, y si ya tienes un comando con ese nombre, URB no lo pisa. Los ejemplos usan datos inventados y están ajustados al ancho.</p>
+</section>
+<section class="cmdline"><h2>Tres comandos y a trabajar</h2>
+<pre id="cmd">$ git clone https://github.com/Urbii22/urb-tools.git
+$ cd urb-tools &amp;&amp; ./install.sh
+$ urb</pre><button class="btn" type="button" data-copy="cmd">Copiar comandos</button></section>
+</main>
+<footer class="foot">
+  <div class="in">
+    <div><h2>Código abierto, licencia MIT</h2><p style="margin-top:1.2rem">Úsala solo contra sistemas propios o con autorización explícita por escrito.</p></div>
+    <nav aria-label="Pie"><a href="index.html#god">GOD: ODÍN y MÍMIR</a><a href="manual.html">Manual</a><a href="index.html#red">RED: ARIADNA y AQUILES</a><a href="seguridad.html">Seguridad y datos</a><a href="index.html#blue">BLUE: JANO y VULCANO</a><a href="instalar.html">Instalar</a><a href="index.html#tartaro">TÁRTARO</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a></nav>
+  </div>
+  <p class="cred">Imágenes de dominio público, pasadas a mapa de bits: <a href="https://commons.wikimedia.org/wiki/File:Georg_von_Rosen_-_Oden_som_vandringsman,_1886_(Odin,_the_Wanderer).jpg">Odín, el caminante</a>, Georg von Rosen, 1886 · <a href="https://commons.wikimedia.org/wiki/File:Odin_am_Brunnen_der_Weisheit.jpg">Odín en el pozo de la sabiduría</a>, Robert Engels · <a href="https://commons.wikimedia.org/w/index.php?curid=150000978">Teseo y Ariadna ante el laberinto</a>, Rijksmuseum · <a href="https://commons.wikimedia.org/wiki/File:Schild_van_Achilles,_RP-P-OB-42.824.jpg">Escudo de Aquiles</a>, Rijksmuseum · <a href="https://www.rawpixel.com/image/8958284/didrachm-coin-depicting-the-god-janus-ancient-roman">Didracma con Jano</a>, Art Institute of Chicago · <a href="https://commons.wikimedia.org/w/index.php?curid=150828778">Apolo en la fragua de Vulcano</a>, Rijksmuseum · <a href="https://commons.wikimedia.org/wiki/File:Inferno_Canto_6_-_Cerberus_(148618330)_(cropped).jpg">Cerbero</a>, Gustave Doré · <a href="https://commons.wikimedia.org/wiki/File:Fenrir_and_Odin_by_Fr%C3%B8lich.jpg">Fenrir y Odín</a>, Lorenz Frølich.</p>
+  <p class="huge" aria-hidden="true">URB-Tools</p>
+</footer>
+<script src="urb.js"></script>
 </body>
 </html>
