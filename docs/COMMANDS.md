@@ -177,6 +177,23 @@ Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿d
 
 **Dónde está.** En `~/.local/share/urb-tools/mimir/`, solo legible por tu usuario. Se conservan los 20.000 comandos más recientes y todos los favoritos. `urb backup` no incluye esta base, porque puede contener datos delicados.
 
+## JANO — la línea temporal de un caso
+
+Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cada hecho es una frase con su hora, el motivo si llama la atención (`!`) y los registros de los que sale. Lo escribe el código con reglas fijas: los mismos datos dan siempre los mismos hechos. No usa IA ni la red y necesita `python3`.
+
+**Formas de llamarlo.** `urb jano`, `urb blue timeline` y `urb jan` abren lo mismo. Dentro de URB basta con `jano` o `jan`, y en BLUE también `timeline`. Usa el workspace activo de BLUE.
+
+| Orden | Qué hace |
+|---|---|
+| `urb jano --texto` | La línea temporal de un caso en texto. `--todo` incluye el ruido y `--filtro` busca palabras |
+| `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros originales sale |
+
+**Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
+
+**Qué cubre.** Al final se ve el tramo de cada fuente, los huecos y lo que no se ha podido leer, situar en el tiempo o clasificar. Que algo no salga no significa que no pasara.
+
+**Límites.** Cuántos fallos son muchos o cuánto dura una ventana está en `config/jano.conf`. Se cambia copiando la clave a `~/.config/urb-tools/jano.conf`. Los hechos se recalculan solos y conservan su número.
+
 ## URB BLUE — análisis SOC offline
 
 `urb blue` abre el perfil BLUE con su propio socket tmux; `urb blue --help`

@@ -39,6 +39,8 @@ blue_main() {
             [[ "$opt" == --session ]] && opt=--status
             URB_COLOR="${color_mode:-${URB_COLOR:-auto}}" exec bash "$URB_HOME/godmode/god.sh" --profile blue "$opt" "$@" ;;
         *)
+            # urb blue timeline | jano | jan → la herramienta
+            if declare -F names_resolve >/dev/null && names_resolve "$1" blue; then shift; "${NAME_ID}_main" "$@"; return $?; fi
             local py root
             py="$(svc_python)" || { msg_err 'python3 is required for URB BLUE'; return 127; }
             root="$(cfg BLUE_DIR '~/urb-blue')"

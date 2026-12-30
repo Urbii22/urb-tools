@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""JANO: la línea temporal de un caso. Datos, órdenes y salida de texto.
+
+Los hechos se calculan a partir de los eventos ya importados en BLUE. En la base
+quedan con su ID, junto a lo que decide la persona. El original no se toca.
+"""
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+import blue_cli
+from blue_store import clean, open_database, parse_id, parse_timezone, visible
+from jano_facts import ENGINE, Context, build, count
+
+LIMITS = Path(__file__).resolve().parent.parent / "config" / "jano.conf"
+USER_LIMITS = Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser() / "urb-tools" / "jano.conf"
+SHOWN = "noise=0"
+
+
+# --- Límites ---------------------------------------------------------------------
+def read_limits():
+    limits = {}
+    for path in (LIMITS, USER_LIMITS):
+        if path is USER_LIMITS and not path.is_file():
+            continue
+        for number, line in enumerate(path.read_text("utf-8").splitlines(), 1):
+            match = re.fullmatch(r'\s*([A-Z_]+)\s*=\s*"?([^"#]*?)"?\s*(?:#.*)?', line)
+            if not match:
+                if line.strip() and not line.lstrip().startswith("#"):
+                    raise ValueError(f"{path}:{number}: se espera CLAVE=\"valor\"")
+                continue
+            if path is USER_LIMITS and match[1] not in limits:
+                raise ValueError(f"{path}:{number}: no existe el límite {match[1]}")
+            limits[match[1]] = match[2].strip()
+    for key, value in limits.items():
+        try:
+            if key == "INTERNAS":
+                Context({"INTERNAS": value})
+            elif key.startswith("PUERTOS_") or key == "PERIODICA_IGNORA":
+                [int(p) for p in value.split()]
+            elif not float(value) >= 0:
+                raise ValueError
+        except ValueError:
+            raise ValueError(f"límite no válido en jano.conf: {key}={clean(value)}") from None
+    return limits
+
+
+# --- Eventos ----------------------------------------------------------------------
+class Event:
+    __slots__ = ("id", "t", "end", "label", "host", "type", "user", "ip", "result", "proto", "port", "dst", "dport",
+                 "name", "method", "path", "status", "out", "back", "packets", "detail", "source")
+
+    def __init__(self, row):
+        offset = row["clock_offset"]
+        self.t = epoch(row["timestamp_utc"], offset)
+        self.end = epoch(row["end_utc"], offset) or self.t
+        self.id, self.type, self.source = row["id"], row["event_type"], row["source_id"]
+        kind = row["kind"]
+        self.label = "WEB" if kind == "web" else "LOG" if kind != "pcap" else "DNS" if self.type == "dns" else "PCAP"
+        self.host = clean(row["host"]) or f"equipo de {visible('SRC', self.source)}"
+        self.user, self.ip, self.result, self.proto = clean(row["username"]), row["ip"], row["result"], row["proto"]
+        self.port, self.dst, self.dport, self.name = row["src_port"], row["dst_ip"], row["dst_port"], row["name"]
+        self.method, self.path, self.status = row["method"], row["path"], row["status"]
+        self.out, self.back, self.packets = row["bytes_out"] or 0, row["bytes_in"] or 0, row["packets"] or 0
+        self.detail = row["detail"]
+
+
+def epoch(stamp, offset=0.0):
+    return dt.datetime.fromisoformat(stamp).timestamp() + offset if stamp else None
+
+
+def iso(seconds):
+    return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat(timespec="microseconds")
+
+
+# --- Hechos en la base ----------------------------------------------------------------
+def signature(db, limits):
+    parts = [ENGINE, json.dumps(limits, sort_keys=True)]
+    for query in ("SELECT id,records,clock_offset,host FROM sources ORDER BY id", "SELECT id,entries FROM ioc_lists ORDER BY id",
+                  "SELECT ip,name FROM host_names ORDER BY ip"):
+        parts.append(repr([tuple(row) for row in db.execute(query)]))
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def sync(db):
+    """Recalcula los hechos solo si ha cambiado algo de lo que dependen."""
+    limits = read_limits()
+    mark = signature(db, limits)
+    stored = db.execute("SELECT value FROM jano_state WHERE key='signature'").fetchone()
+    if stored and stored[0] == mark:
+        return False
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        mark = signature(db, limits)
+        events = [Event(r) for r in db.execute(
+            "SELECT e.*,s.kind,s.clock_offset FROM events e JOIN sources s ON s.id=e.source_id ORDER BY e.id")]
+        names = dict(tuple(r) for r in db.execute("SELECT ip,name FROM host_names"))
+        facts = build(events, Context(limits, names))
+        # Lo que ya no sale se borra, salvo que la persona lo haya usado
+        db.execute("UPDATE facts SET stale=1")
+        for fact in facts:
+            values = (ENGINE, fact.kind, iso(fact.start), iso(fact.end), fact.who, clean(fact.text), json.dumps(fact.why, ensure_ascii=False),
+                      fact.labels, int(fact.noise and not fact.why), fact.suggestion, json.dumps(fact.clues, ensure_ascii=False), fact.other)
+            row = db.execute("SELECT id FROM facts WHERE key=?", (fact.key,)).fetchone()
+            if row:
+                ident = row[0]
+                db.execute("UPDATE facts SET engine=?,kind=?,start_utc=?,end_utc=?,who=?,text=?,why=?,labels=?,noise=?,"
+                           "suggestion=?,clues=?,other=?,stale=0 WHERE id=?", (*values, ident))
+                db.execute("DELETE FROM fact_events WHERE fact_id=?", (ident,))
+            else:
+                ident = db.execute("INSERT INTO facts(engine,kind,start_utc,end_utc,who,text,why,labels,noise,suggestion,clues,other,key) "
+                                   "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (*values, fact.key)).lastrowid
+            db.executemany("INSERT OR IGNORE INTO fact_events VALUES(?,?)", ((ident, e.id) for e in fact.events))
+        db.execute("DELETE FROM facts WHERE stale=1 AND decision='' AND id NOT IN (SELECT fact_id FROM case_facts)")
+        db.execute("INSERT OR REPLACE INTO jano_state VALUES('signature',?)", (mark,))
+        db.commit()
+        return True
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def listed(db, everything=False, words="", case=None):
+    """Filas de la línea temporal, filtradas por texto o por historia del caso."""
+    query = "SELECT f.*, (SELECT count(*) FROM case_facts c WHERE c.fact_id=f.id AND (? IS NULL OR c.case_id=?)) AS marked FROM facts f"
+    rows = db.execute(query + ("" if everything else f" WHERE {SHOWN} OR decision<>'' OR marked>0") + " ORDER BY start_utc,id", (case, case)).fetchall()
+    terms = fold(words).split()
+    return [r for r in rows if all(t in fold(f"{r['text']} {r['labels']} {r['suggestion']} {visible('H', r['id'])}") for t in terms)]
+
+
+def fold(text):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", text.casefold()) if unicodedata.category(c) != "Mn")
+
+
+# --- Qué cubren los datos ------------------------------------------------------------
+def coverage(db, zone):
+    """Una línea por fuente: tramo, cantidad, y lo que no se ha podido leer o situar."""
+    lines, gap = [], float(read_limits()["HUECO_SEGUNDOS"])
+    for source in db.execute("SELECT * FROM sources ORDER BY id"):
+        times = [epoch(r[0], source["clock_offset"]) for r in db.execute(
+            "SELECT timestamp_utc FROM events WHERE source_id=? AND timestamp_utc IS NOT NULL ORDER BY timestamp_utc", (source["id"],))]
+        lost = db.execute("SELECT count(*) FROM events WHERE source_id=? AND timestamp_utc IS NULL", (source["id"],)).fetchone()[0]
+        extra = json.loads(source["coverage"] or "{}")
+        if extra.get("first"):
+            times = sorted(times + [extra["first"] + source["clock_offset"], extra["last"] + source["clock_offset"]])
+        text = f"{visible('SRC', source['id'])} {source['filename']} ({source['kind']})"
+        text += f" {moment(times[0], zone)} – {moment(times[-1], zone)}" if times else " sin horas"
+        text += " · " + (count(extra["packets"], "paquete", "paquetes") if "packets" in extra else count(source["records"], "línea", "líneas"))
+        if source["scope"]:
+            text += f" · solo {source['scope']}"
+        plain = db.execute("SELECT count(*) FROM events WHERE source_id=? AND result='' AND event_type NOT IN ('conn','dns','http','web')",
+                           (source["id"],)).fetchone()[0]
+        for number, what in ((source["rejected"], "sin leer"), (lost, "sin hora fiable: no salen en la línea temporal"),
+                             (plain, "sin clasificar")):
+            if number:
+                text += f" · {count(number, 'línea', 'líneas')} {what}"
+        if extra.get("other"):
+            kinds = ", ".join(f"{name} {n}" for name, n in sorted(extra["other"].items(), key=lambda x: (-x[1], x[0]))[:4])
+            text += f" · {count(sum(extra['other'].values()), 'paquete', 'paquetes')} sin clasificar ({kinds})"
+        if source["clock_offset"]:
+            text += f" · reloj corregido {source['clock_offset']:+g} s"
+        lines.append(text)
+        holes = [(a, b) for a, b in zip(times, times[1:]) if b - a > gap]
+        if holes:
+            lines.append(f"  {count(len(holes), 'hueco', 'huecos')} sin nada, el mayor {moment(max(holes, key=lambda h: h[1] - h[0])[0], zone)} – "
+                         f"{moment(max(holes, key=lambda h: h[1] - h[0])[1], zone)}")
+    return lines
+
+
+def moment(seconds, zone, date=True):
+    return dt.datetime.fromtimestamp(seconds, zone).strftime("%d/%m %H:%M:%S" if date else "%H:%M:%S")
+
+
+def zone_name(zone):
+    return "UTC" if zone == dt.timezone.utc else dt.datetime.now(zone).strftime("UTC%z")
+
+
+# --- Órdenes ---------------------------------------------------------------------------
+def show_list(db, args, zone):
+    case = pick_case(db, args.case, required=False)
+    rows, total = listed(db, args.all, args.filter, case), db.execute("SELECT count(*) FROM facts").fetchone()[0]
+    records = db.execute("SELECT count(*) FROM events").fetchone()[0]
+    print(f"JANO · {visible('C', case) + ' · ' if case else ''}{count(records, 'registro', 'registros')} → {count(len(rows), 'hecho', 'hechos')}"
+          + (f" ({total - len(rows)} más con --todo)" if total > len(rows) and not args.filter else "") + f" · horas en {zone_name(zone)}")
+    if not records:
+        print("\nTodavía no hay nada que mirar. Importa algo con: urb blue ingest linux|windows <fichero>")
+        return
+    day = ""
+    print()
+    for row in rows:
+        start = epoch(row["start_utc"])
+        today = dt.datetime.fromtimestamp(start, zone).strftime("%d/%m/%Y")
+        if today != day:
+            print(f"── {today}")
+            day = today
+        flag = "!" if row["why"] != "[]" else " "
+        print(f"{'*' if row['marked'] else ' '}{moment(start, zone, False)} {flag} {visible('H', row['id'])}  {row['text']}  [{row['labels']}]"
+              + ("  (ya no sale con los datos actuales)" if row["stale"] else ""))
+        if row["suggestion"] and row["decision"] != "discarded":
+            clues = len(json.loads(row["clues"]))
+            state = "aceptada como hipótesis" if row["decision"] == "accepted" else count(clues, "indicio", "indicios")
+            print(f"               ↳ podría ser: {row['suggestion']} ({state})")
+            print(f"               ↳ o también: {row['other']}")
+    print("\nCubre:")
+    for line in coverage(db, zone):
+        print("  " + line)
+    print("Que algo no salga no significa que no pasara.")
+
+
+def detail(db, row, zone):
+    """Todo sobre un hecho: por qué llama la atención y de dónde sale."""
+    start, end = epoch(row["start_utc"]), epoch(row["end_utc"])
+    lines = [f"{visible('H', row['id'])}  {row['text']}",
+             f"Cuándo:   {moment(start, zone)}" + (f" – {moment(end, zone)}" if end - start >= 1 else "") + f" ({zone_name(zone)})"]
+    why = json.loads(row["why"])
+    if why:
+        lines.append("Llama la atención porque:")
+        lines += ["  · " + reason for reason in why]
+    if row["suggestion"]:
+        lines += [f"Podría ser: {row['suggestion']}"] + ["  · " + clue for clue in json.loads(row["clues"])] + [f"O también:  {row['other']}"]
+        if row["decision"]:
+            lines.append(("Aceptada como hipótesis" if row["decision"] == "accepted" else "Descartada")
+                         + (f": {row['reason']}" if row["reason"] else ""))
+    cases = [visible("C", r[0]) for r in db.execute("SELECT case_id FROM case_facts WHERE fact_id=? ORDER BY case_id", (row["id"],))]
+    if cases:
+        lines.append("Marcado en: " + ", ".join(cases))
+    if row["stale"]:
+        lines.append("Ya no sale con los datos o los límites actuales. Se conserva porque lo habías usado.")
+    total = db.execute("SELECT count(*) FROM fact_events WHERE fact_id=?", (row["id"],)).fetchone()[0]
+    lines.append(f"Sale de {count(total, 'registro', 'registros')} (JANO {row['engine']}):")
+    for event in db.execute("SELECT e.*,s.kind,s.filename FROM fact_events f JOIN events e ON e.id=f.event_id JOIN sources s ON s.id=e.source_id "
+                            "WHERE f.fact_id=? ORDER BY e.timestamp_utc,e.id LIMIT 20", (row["id"],)):
+        lines.append("  " + event_line(event))
+    if total > 20:
+        lines.append(f"  … y {total - 20} más")
+    return lines
+
+
+def event_line(event):
+    where = f"{event['filename']}:{event['record']}"
+    return f"{visible('E', event['id'])}  {event['timestamp_original']}  {clean(event['message'])[:160] or event['event_type']}  ({where})"
+
+
+def fact(db, value):
+    row = db.execute("SELECT f.*,(SELECT count(*) FROM case_facts c WHERE c.fact_id=f.id) AS marked FROM facts f WHERE id=?",
+                     (parse_id(value or "", "H"),)).fetchone()
+    if row is None:
+        raise ValueError(f"no existe el hecho {clean(value)}")
+    return row
+
+
+def pick_case(db, value=None, required=True):
+    """El caso pedido o, si no se dice, el abierto más reciente."""
+    if value:
+        return blue_cli.ref(db, "cases", value, "C")
+    row = db.execute("SELECT id FROM cases WHERE status<>'closed' ORDER BY id DESC LIMIT 1").fetchone()
+    if row is None and required:
+        raise ValueError('no hay ningún caso abierto. Crea uno con: urb blue cases new "título"')
+    return row[0] if row else None
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        print(f"JANO: no entiendo la orden ({clean(message)}). Míralo en: urb jano --help", file=sys.stderr)
+        sys.exit(2)
+
+
+def do_show(db, path, args, zone):
+    print("\n".join(detail(db, fact(db, args.words[0]), zone)))
+
+
+# orden → (función, cuántas palabras lleva como mínimo y como máximo)
+COMMANDS = {}
+
+
+def main():
+    parser = Parser(prog="urb jano", allow_abbrev=False, add_help=False)
+    parser.add_argument("words", nargs="*")
+    parser.add_argument("--texto", "--text", "-t", action="store_true", dest="text")
+    parser.add_argument("--todo", "--all", action="store_true", dest="all")
+    parser.add_argument("--filtro", "--filter", default="", dest="filter")
+    parser.add_argument("--caso", "--case", default="", dest="case")
+    parser.add_argument("--tz", default="UTC")
+    parser.add_argument("--output", default="")
+    args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    os.umask(0o077)
+    zone = parse_timezone(args.tz) or dt.timezone.utc
+    action = None
+    if args.words:
+        first = args.words[0]
+        if re.fullmatch(r"[Hh]-\d+", first):
+            action, least, most = do_show, 1, 1
+        elif re.fullmatch(r"[Cc]-\d+", first) and not args.case and len(args.words) == 1:
+            args.case = first
+        elif fold(first) in COMMANDS:
+            action, least, most = COMMANDS[fold(first)]
+            args.words.pop(0)
+        else:
+            parser.error(first)
+        if action and not least <= len(args.words) <= most:
+            parser.error("faltan o sobran datos en " + first)
+    path = blue_cli.active()
+    db = open_database(path / "blue.sqlite3")
+    db.row_factory = sqlite3.Row
+    try:
+        sync(db)
+        if action:
+            action(db, path, args, zone)
+        else:
+            show_list(db, args, zone)
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BrokenPipeError:
+        os._exit(0)
+    except (ValueError, OSError, sqlite3.Error, UnicodeError) as error:
+        print(f"JANO: {clean(error)}", file=sys.stderr)
+        sys.exit(1)
