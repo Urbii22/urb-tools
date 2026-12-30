@@ -180,6 +180,7 @@ fi
 typeset -ga _urb_tool_ids _urb_tool_commands _urb_same
 _urb_tool_ids=() _urb_tool_commands=()
 if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
+    [[ -r "${URB_GOD_DIR:-}/zsh/mimir.zsh" ]] && source "$URB_GOD_DIR/zsh/mimir.zsh"
     _urb_register_tool() {
         local name="$1" id="$2" quiet="${3:-}"
         if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
