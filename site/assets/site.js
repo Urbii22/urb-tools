@@ -162,10 +162,12 @@
           { k: 'cmd', t: 'urb doctor' },
           { k: 'out', t: '  ✔ bash   ✔ tmux   ✔ zsh   ✔ nmap   ✔ fzf   ✔ figlet', c: 'ok', d: 160 },
           { k: 'out', t: '  Todo listo. Ningún dotfile modificado.', c: 'dim', d: 420 },
-          { k: 'cmd', t: 'urb network' },
-          { k: 'out', t: '  IFACE   eth0   192.168.56.101/24', d: 90 },
-          { k: 'out', t: '  GW      192.168.56.1', d: 90 },
-          { k: 'out', t: '  VPN     ● ACTIVE  tun0  10.10.14.7', c: 'ok', d: 420 },
+          { k: 'cmd', t: 'odin --texto -n 1 qué pruebas tiene F-003' },
+          { k: 'out', t: '  urb red findings show F-003', c: 'ok', d: 160 },
+          { k: 'out', t: '      Hallazgo de RED F-003: todo lo registrado (referencia)', c: 'dim', d: 420 },
+          { k: 'cmd', t: 'mimir --texto ffmpeg' },
+          { k: 'out', t: '  M-1  comando  ok   hace 3 semanas  ~/master  ffmpeg -i clase.mkv -vn audio.mp3', d: 90 },
+          { k: 'out', t: '  M-2  comando  mal  hace 3 semanas  ~/master  ffmpeg -i clase.mkv audio.mp3', c: 'dim', d: 420 },
           { k: 'cmd', t: 'urb sessions' },
           { k: 'out', t: '  PROFILE  SESSION          STATE', c: 'head', d: 90 },
           { k: 'out', t: '  GOD      god-4121-08812   attached', d: 90 },
@@ -175,34 +177,35 @@
       { key: 'red', tag: 'RED', ctx: 'htb-lame ▸ 10.10.10.3', title: 'URB RED — htb-lame',
         hud: [['LAB', 'htb-lame'], ['TGT', '10.10.10.3'], ['VPN', 'tun0 10.10.14.7'], ['CPU', '21%'], ['RAM', '3.4G']],
         entries: [
-          { k: 'cmd', t: 'lab new htb-lame --target 10.10.10.3' },
-          { k: 'out', t: '  ✔ Laboratorio htb-lame creado y seleccionado', c: 'ok', d: 380 },
           { k: 'cmd', t: 'recon initial' },
           { k: 'out', t: '  lab htb-lame (directorio actual) · objetivo 10.10.10.3', c: 'dim', d: 160 },
           { k: 'prog', t: '  nmap -sV -T4 --open', d: 1950 },
-          { k: 'out', t: '  PORT      STATE  SERVICE      VERSION', c: 'head', d: 120 },
-          { k: 'out', t: '  21/tcp    open   ftp          vsftpd 2.3.4', d: 110 },
-          { k: 'out', t: '  22/tcp    open   ssh          OpenSSH 4.7p1 Debian 8ubuntu1', d: 110 },
-          { k: 'out', t: '  139/tcp   open   netbios-ssn  Samba smbd 3.X - 4.X', d: 110 },
-          { k: 'out', t: '  445/tcp   open   netbios-ssn  Samba smbd 3.0.20-Debian', d: 160 },
           { k: 'out', t: '  ✔ S-001 complete · resultados en scans/', c: 'ok', d: 400 },
-          { k: 'cmd', t: 'findings add "FTP anonymous" --status suspected' },
-          { k: 'out', t: '  ✔ F-001 · FTP anonymous · suspected', c: 'ok', d: 100 }
+          { k: 'cmd', t: 'ariadna resultado 21 falla "sin archivos útiles"' },
+          { k: 'cmd', t: 'ariadna --texto' },
+          { k: 'out', t: '  ARIADNA · htb-lame · 3 caminos abiertos', c: 'head', d: 160 },
+          { k: 'out', t: '  ● 10.10.10.3  [S-001 · nuevo]', d: 110 },
+          { k: 'out', t: '  ├─ ○ 21/tcp ftp  sin archivos útiles  [S-001]', c: 'dim', d: 110 },
+          { k: 'out', t: '  ├─ ◌ 22/tcp ssh  OpenSSH 4.7p1 Debian 8ubuntu1  [S-001 · nuevo]', d: 110 },
+          { k: 'out', t: '  ├─ ◌ 139/tcp netbios-ssn  Samba smbd 3.X - 4.X  [S-001 · nuevo]', d: 110 },
+          { k: 'out', t: '  └─ ◌ 445/tcp netbios-ssn  Samba smbd 3.0.20-Debian  [S-001 · nuevo]', d: 160 },
+          { k: 'out', t: '  ● funcionó o visto   ○ no funcionó   ◌ sin probar', c: 'dim', d: 100 }
         ] },
-      { key: 'blue', tag: 'BLUE', ctx: 'ws incident-rdp', title: 'URB BLUE — incident-rdp',
-        hud: [['WS', 'incident-rdp'], ['DB', 'SQLite'], ['MODE', 'offline'], ['CPU', '9%'], ['RAM', '2.9G']],
+      { key: 'blue', tag: 'BLUE', ctx: 'ws incidente', title: 'URB BLUE — incidente',
+        hud: [['WS', 'incidente'], ['DB', 'SQLite'], ['MODE', 'offline'], ['CPU', '9%'], ['RAM', '2.9G']],
         entries: [
-          { k: 'cmd', t: 'ingest windows ./export/security.csv --tz +01:00' },
-          { k: 'out', t: '  ✔ Fuente importada · sha256 9f2c…e41a · copia de solo lectura', c: 'ok', d: 420 },
-          { k: 'cmd', t: 'detect run --threshold 5 --window 600' },
-          { k: 'out', t: '  ID     RULE   COUNT  SOURCE IP       WINDOW', c: 'head', d: 120 },
-          { k: 'out', t: '  A-001  4625   27     203.0.113.50    10:02:11 → 10:09:48', c: 'warn', d: 420 },
-          { k: 'cmd', t: 'alerts status A-001 investigating' },
-          { k: 'out', t: '  ✔ A-001 → investigating', c: 'ok', d: 380 },
-          { k: 'cmd', t: 'cases new "Fuerza bruta RDP desde 203.0.113.50"' },
-          { k: 'out', t: '  ✔ C-001 creado', c: 'ok', d: 320 },
-          { k: 'cmd', t: 'cases link C-001 --alert A-001' },
-          { k: 'out', t: '  ✔ C-001 ← A-001 · historial actualizado', c: 'ok', d: 100 }
+          { k: 'cmd', t: 'ingest linux ./auth.log' },
+          { k: 'out', t: '  Source SRC-001: imported; accepted=13, rejected=0', c: 'ok', d: 420 },
+          { k: 'cmd', t: 'cases new "Acceso a srv"' },
+          { k: 'out', t: '  Created C-001', c: 'ok', d: 320 },
+          { k: 'cmd', t: 'jano --texto' },
+          { k: 'out', t: '  JANO · C-001 · 13 registros → 2 hechos · horas en UTC', c: 'head', d: 160 },
+          { k: 'out', t: '  10:00:00 ! H-001  12 accesos fallidos a srv desde 203.0.113.9 (root)  [LOG]', d: 160 },
+          { k: 'out', t: '  10:00:30 ! H-002  root inicia sesión en srv desde 203.0.113.9 tras 12 fallos  [LOG]', d: 220 },
+          { k: 'out', t: '      ↳ podría ser: acceso con contraseña adivinada (3 indicios)', c: 'warn', d: 160 },
+          { k: 'out', t: '      ↳ o también: la persona se equivocó varias veces…', c: 'dim', d: 520 },
+          { k: 'cmd', t: 'jano marca H-002' },
+          { k: 'out', t: '  H-002 marcado en C-001', c: 'ok', d: 100 }
         ] }
     ];
 
@@ -304,6 +307,13 @@
       appendEntry(SCRIPTS[si], SCRIPTS[si].entries[0], false);
       timer = setTimeout(tick, 900);
     }
+  }
+
+  /* ---------- Menú en móvil: deja a la vista la página actual ---------- */
+  var onLink = document.querySelector('.navlink.on');
+  if (onLink) {
+    var links = onLink.parentNode;
+    links.scrollLeft = onLink.offsetLeft - links.offsetLeft - (links.clientWidth - onLink.offsetWidth) / 2;
   }
 
   /* ---------- Pestañas de entornos ---------- */

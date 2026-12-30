@@ -9,7 +9,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="URB-Tools — Inicio">
 <meta property="og:description" content="Suite modular de ciberseguridad para Kali Linux escrita en Bash: dashboard TUI, entornos GOD, RED y BLUE, reconocimiento con nmap, logs, laboratorios CTF y análisis SOC offline.">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://urbii22.github.io/urb-tools/">
+<meta property="og:image" content="https://urbii22.github.io/urb-tools/assets/og.png">
+<meta property="og:image:alt" content="URB-Tools: tu terminal, convertida en centro de operaciones">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +33,7 @@
       <div class="navlinks" style="display: flex; align-items: center; gap: 28px;">
         <a class="navlink on" href="index.html" aria-current="page">Inicio</a>
         <a class="navlink" href="entornos.html">Entornos</a>
+        <a class="navlink" href="herramientas.html">Herramientas</a>
         <a class="navlink" href="modulos.html">Módulos</a>
         <a class="navlink" href="flujos.html">Flujos</a>
         <a class="navlink" href="seguridad.html">Seguridad</a>
@@ -97,20 +101,20 @@
     <div class="mtrack">
       <span class="mitem"><span>$</span> urb scan 10.10.10.5 --profile quick</span>
       <span class="mitem"><span>$</span> urb red recon full versions scripts</span>
-      <span class="mitem"><span>$</span> urb network discover 192.168.56.0/24</span>
-      <span class="mitem"><span>$</span> urb logs auth --since today</span>
+      <span class="mitem"><span>$</span> urb odin comparar dos escaneos</span>
+      <span class="mitem"><span>$</span> urb blue ingest pcap captura.pcap</span>
       <span class="mitem"><span>$</span> urb blue detect run --threshold 5</span>
       <span class="mitem"><span>$</span> urb red findings status F-001 confirmed</span>
-      <span class="mitem"><span>$</span> urb layout 4</span>
-      <span class="mitem"><span>$</span> urb monitor --once</span>
+      <span class="mitem"><span>$</span> urb ariadna caminos</span>
+      <span class="mitem"><span>$</span> urb mimir ffmpeg</span>
       <span class="mitem"><span>$</span> urb scan 10.10.10.5 --profile quick</span>
       <span class="mitem"><span>$</span> urb red recon full versions scripts</span>
-      <span class="mitem"><span>$</span> urb network discover 192.168.56.0/24</span>
-      <span class="mitem"><span>$</span> urb logs auth --since today</span>
+      <span class="mitem"><span>$</span> urb odin comparar dos escaneos</span>
+      <span class="mitem"><span>$</span> urb blue ingest pcap captura.pcap</span>
       <span class="mitem"><span>$</span> urb blue detect run --threshold 5</span>
       <span class="mitem"><span>$</span> urb red findings status F-001 confirmed</span>
-      <span class="mitem"><span>$</span> urb layout 4</span>
-      <span class="mitem"><span>$</span> urb monitor --once</span>
+      <span class="mitem"><span>$</span> urb ariadna caminos</span>
+      <span class="mitem"><span>$</span> urb mimir ffmpeg</span>
     </div>
   </div>
 
@@ -129,25 +133,35 @@
     <div class="wrap" style="display: flex; flex-direction: column; gap: 56px;">
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow">Explora</p>
-        <h2 class="h2">Una suite completa.<br>Cuatro formas de verla.</h2>
-        <p class="sub">Elige por dónde empezar: los entornos en los que trabajas, las herramientas que usas, los flujos de principio a fin o cómo está construida por dentro.</p>
+        <h2 class="h2">Una suite completa.<br>Cinco formas de verla.</h2>
+        <p class="sub">Elige por dónde empezar: los entornos en los que trabajas, las herramientas, los módulos, los flujos de principio a fin o cómo está construida por dentro.</p>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 18px;">
 
-        <a class="teaser rv" href="entornos.html" style="--c: #ffc400; --cg: rgba(255,196,0,.2);">
+        <a class="teaser wide rv" href="entornos.html" style="--c: #ffc400; --cg: rgba(255,196,0,.2);">
           <span class="tnum">01 · ENTORNOS</span>
           <h3>GOD, RED y BLUE</h3>
           <p>Tu Zsh real dentro de un tmux aislado, con tema, HUD y prompt propios para cada forma de trabajar.</p>
-          <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 8px; margin: 6px 0;">
-            <div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #ffc400;">GOD</span>diego@kali ~/proyectos <span style="color: #ffc400;">❯</span></div>
-            <div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #ff4545;">RED</span>htb-lame ▸ 10.10.10.3 <span style="color: #ff4545;">❯</span></div>
-            <div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #3b93ff;">BLUE</span>ws incident-rdp <span style="color: #3b93ff;">❯</span><span class="caret" style="background: #3b93ff;"></span></div>
+          <div class="envs" aria-hidden="true">
+            <div><span class="orn orn-god"></span><div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #ffc400;">GOD</span>diego@kali ~/proyectos <span style="color: #ffc400;">❯</span></div></div>
+            <div><span class="orn orn-red"></span><div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #ff4545;">RED</span>htb-lame ▸ 10.10.10.3 <span style="color: #ff4545;">❯</span></div></div>
+            <div><span class="orn orn-blue"></span><div class="mono" style="font-size: 13px; color: #c5d0da;"><span class="ptag" style="background: #3b93ff;">BLUE</span>ws incident-rdp <span style="color: #3b93ff;">❯</span><span class="caret" style="background: #3b93ff;"></span></div></div>
           </div>
           <span class="tgo">Ver los entornos <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
 
+        <a class="teaser rv" href="herramientas.html" style="--c: #3b93ff; --cg: rgba(59,147,255,.2);">
+          <span class="tnum">02 · HERRAMIENTAS</span>
+          <h3>Recuerda, retoma, reconstruye</h3>
+          <p>ODÍN encuentra el comando, MÍMIR lo que ya lanzaste, ARIADNA dónde dejaste la auditoría y JANO qué pasó en un incidente.</p>
+          <div class="mono" aria-hidden="true" style="font-size: 12.5px; line-height: 1.9; color: #c5d0da; margin: 6px 0; min-height: 70px; white-space: pre; overflow: hidden;">10:00:00 <span style="color: #ffc400;">!</span> 12 accesos fallidos a srv
+10:00:30 <span style="color: #ffc400;">!</span> root inicia sesión tras 12 fallos
+<span style="color: #8d99a6;">  ↳ podría ser: contraseña adivinada</span></div>
+          <span class="tgo">Ver las herramientas <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+
         <a class="teaser rv" href="modulos.html" style="--c: #00ff87; --cg: rgba(0,255,135,.16);">
-          <span class="tnum">02 · MÓDULOS</span>
+          <span class="tnum">03 · MÓDULOS</span>
           <h3>Todo a una tecla</h3>
           <p>RECON, NETWORK, MONITOR, LOGS, CTF, sesiones y layouts desde el dashboard o como comandos sueltos.</p>
           <div aria-hidden="true" style="position: relative; height: 70px; margin: 6px 0;">
@@ -168,7 +182,7 @@
         </a>
 
         <a class="teaser rv" href="flujos.html" style="--c: #ff4545; --cg: rgba(255,69,69,.18);">
-          <span class="tnum">03 · FLUJOS</span>
+          <span class="tnum">04 · FLUJOS</span>
           <h3>Del objetivo al informe</h3>
           <p>Cómo se trabaja un laboratorio en RED y una investigación en BLUE, paso a paso y con comandos reales.</p>
           <div aria-hidden="true" style="position: relative; height: 70px; margin: 6px 0; display: flex; align-items: center; justify-content: space-between;">
@@ -183,7 +197,7 @@
         </a>
 
         <a class="teaser rv" href="seguridad.html" style="--c: #00e5ff; --cg: rgba(0,229,255,.18);">
-          <span class="tnum">04 · SEGURIDAD</span>
+          <span class="tnum">05 · SEGURIDAD</span>
           <h3>Hecha con criterio</h3>
           <p>Sin eval, entradas validadas, sudo solo cuando toca, datos que nunca se ejecutan e instalación con rollback.</p>
           <div aria-hidden="true" style="position: relative; height: 70px; margin: 6px 0; display: flex; align-items: center;">
@@ -235,6 +249,7 @@
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 22px;">
         <a class="flink" href="entornos.html">Entornos</a>
+        <a class="flink" href="herramientas.html">Herramientas</a>
         <a class="flink" href="modulos.html">Módulos</a>
         <a class="flink" href="flujos.html">Flujos</a>
         <a class="flink" href="seguridad.html">Seguridad</a>
