@@ -502,6 +502,10 @@ En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta 
 
 `odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. Sin IA y sin red. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
 
+### ARIADNA: el mapa de la auditoría (`urb ariadna`)
+
+Un árbol con los equipos y puertos de nmap, las páginas de `urb red recon web`, los hallazgos y los pasos que apuntas a mano. Enseña qué funcionó, qué no y qué queda por probar, dentro del alcance autorizado. No ataca nada. [Manual de ARIADNA](docs/COMMANDS.md#ariadna--el-mapa-de-la-auditoría).
+
 ### MÍMIR: la memoria de tu terminal (`urb mimir`)
 
 `mimir ffmpeg` busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. Enseña cuál funcionó, cuándo y en qué carpeta. `Enter` lo deja escrito sin lanzarlo e `i` te lleva a la carpeta. Todo se queda en tu equipo y `mimir pausa` deja de apuntar. [Manual de MÍMIR](docs/COMMANDS.md#mímir--la-memoria-de-tu-terminal).
