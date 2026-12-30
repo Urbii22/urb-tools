@@ -103,7 +103,8 @@ red_scans() {
 }
 
 red_report() {
-    local action="${1:-}" py
+    local action="${1:-}" py f
+    local -a bare=()
     (( $# > 0 )) && shift
     case "$action" in -h|--help|help) red_help report; return ;; esac
     _red_require_lab || return 1
@@ -115,6 +116,11 @@ red_report() {
     py="$(svc_python)" || { msg_err "python3 is required for reports"; return 127; }
     scn_sync "$LAB_ROOT" || { msg_err "$SCN_ERR"; return 1; }
     _svc_ensure || return $?
+    # Un hallazgo sin pruebas se avisa antes de sacar el informe (no lo impide)
+    while IFS= read -r f; do
+        fnd_read "$f" && (( ${#F_EVIDENCE[@]} == 0 )) && bare+=("$F_ID")
+    done < <(fnd_files "$LAB_ROOT")
+    (( ${#bare[@]} )) && msg_warn "Findings without evidence: ${bare[*]}  (urb red findings evidence <ID> <file>)" >&2
     "$py" -B "$URB_HOME/lib/investigation.py" "$action" "$LAB_ROOT" "$@"
 }
 
