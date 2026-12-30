@@ -651,3 +651,26 @@ ls /no-existe            # algo que falla
 mimir                    # Enter deja escrito; i va a la carpeta; f; x; q
 mimir estado
 ```
+
+## 2026-12-30 · ODÍN sin IA (rama `feat/odin`, encima de `feat/mimir`)
+
+Buscador del manual: se pregunta con palabras propias y devuelve comandos de URB. Es la parte de ODÍN que debe funcionar siempre. **No incluye** proveedores de IA, conversación ni cambios de ajustes.
+
+- Los comandos salen de `docs/COMMANDS.md`, `docs/EXAMPLES.md` y `docs/ATAJOS.md`, agrupados por orden. `commands/odin.words` tiene las palabras equivalentes.
+- **Acierto medido:** con las 24 preguntas de `tests/fixtures/odin_preguntas.txt`, 22 a la primera y 24 entre las tres primeras. Se ajustó con ellas. Con 12 preguntas nuevas, sin ajustar después: 9 a la primera y 10 entre las tres primeras. Fallan «completar una tarea» y «dónde guardo una vulnerabilidad».
+- El manual mejora de paso: tabla de acciones en `urb logs` y comentarios en el ejemplo de BLUE.
+- MÍMIR y ODÍN comparten la entrega a la Zsh (`_urb_pick`, `tool_deliver`).
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `odin <pregunta>`, IDs y enlace con MÍMIR | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+
+Resultado (WSL): 252 tests, 4 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+**Pendiente de probar en Kali**, dentro de `urb god`:
+
+```bash
+odin comparar dos escaneos        # Enter deja el comando escrito
+odin crear un laboratorio nuevo   # se corta en el hueco del nombre
+odin                              # pregunta tras pregunta
+```
