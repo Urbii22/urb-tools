@@ -485,3 +485,294 @@ def resolve(ref, nodes, campaign):
     if hits:
         raise Problem("Hay varios: " + ", ".join(clean(n.id, 80) for n in hits[:6]) + ". Escribe uno entero.")
     raise Problem(f"No encuentro «{clean(ref, 60)}» en el mapa. Mira los nombres con: urb ariadna --texto")
+
+
+# --- Salidas --------------------------------------------------------------------------
+def summary(campaign, nodes):
+    count = len(paths(nodes))
+    text = "1 camino abierto" if count == 1 else f"{count} caminos abiertos"
+    discarded = sum(1 for n in nodes.values() if n.discard)
+    return text + (f", {discarded} descartado{'s' if discarded > 1 else ''}" if discarded else "")
+
+
+def notice(campaign):
+    if not campaign.data["scope"]:
+        return "Alcance sin apuntar: solo cuenta el objetivo del laboratorio."
+    if expired(campaign.scope):
+        return f"El permiso terminó el {campaign.scope['until']}. Revisa el alcance antes de seguir."
+    return ""
+
+
+def describe(node):
+    """Lo que acompaña al nombre: el motivo manda sobre los datos."""
+    if node.discard:
+        return "descartado: " + node.discard
+    return ", ".join(filter(None, (node.why, node.note)))
+
+
+def tags(node):
+    return [t for t, on in (("fuera de alcance", node.out), ("nuevo", node.new)) if on]
+
+
+def tree(roots, ascii_only=False, everything=False, toggled=(), fold=True):
+    """Filas del mapa: (nodo, ramas, plegados)."""
+    tee, bar, end = ("|- ", "|  ", "`- ") if ascii_only else ("├─ ", "│  ", "└─ ")
+    rows = []
+
+    def walk(items, prefix, top):
+        items = [n for n in items if everything or not n.discard]
+        for i, node in enumerate(items):
+            last = i == len(items) - 1
+            children = [c for c in node.children if everything or not c.discard]
+            closed = fold and bool(children) and (len(children) > FOLD) != (node.id in toggled)
+            rows.append((node, "" if top else prefix + (end if last else tee), len(children) if closed else 0))
+            if not closed:
+                walk(node.children, "" if top else prefix + ("   " if last else bar), False)
+
+    walk(roots, "", True)
+    return rows
+
+
+GLYPHS = {"ok": "●", "no": "○", "open": "◌"}
+ASCII = {"ok": "*", "no": "x", "open": "o"}
+
+
+def color(node):
+    if node.discard or node.gone or node.out:
+        return "dim"
+    return node.state
+
+
+def cmd_rows(args):
+    campaign, nodes, roots = build(args.lab)
+    glyphs = ASCII if args.ascii else GLYPHS
+    rows = [(n, "", 0) for n in paths(nodes)] if args.paths else tree(roots, args.ascii, args.all, set(args.toggle))
+    print(summary(campaign, nodes))
+    print(notice(campaign))
+    for node, prefix, folded in rows:
+        label = node.label
+        if args.paths and node.kind == "page":
+            label = nodes[node.parent].label.split("/")[0] + label
+        if folded:
+            kinds = {c.kind for c in node.children}
+            label += f"  {folded} {'páginas' if kinds == {'page'} else 'elementos'} {'>' if args.ascii else '▸'}"
+        print("\x1f".join((node.id, node.kind, color(node), prefix, glyphs[node.state], label,
+                           describe(node), " ".join([node.origin] + tags(node)), str(folded))))
+
+
+def cmd_text(args):
+    campaign, nodes, roots = build(args.lab)
+    glyphs = ASCII if args.ascii else GLYPHS
+    print(f"ARIADNA · {clean(metadata(args.lab).get('name', args.lab.name), 60)} · {summary(campaign, nodes)}")
+    if notice(campaign):
+        print(notice(campaign))
+    print()
+    if args.paths:
+        for node in paths(nodes):
+            where = node.id if node.kind in ("port", "page") else f"{node.id} {node.label}" if node.kind == "step" else node.label
+            print(f"{glyphs['open']} {where}" + (f"  {describe(node)}" if describe(node) else ""))
+        if not paths(nodes):
+            print("No queda ningún camino abierto.")
+        return
+    rows = tree(roots, args.ascii, args.all, fold=False)
+    for node, prefix, _ in rows:
+        label = f"{node.id} {node.label}" if node.kind == "step" else node.label
+        extra = "  ".join(filter(None, (describe(node), f"[{' · '.join([node.origin] + tags(node))}]")))
+        print(f"{prefix}{glyphs[node.state]} {label}  {extra}")
+    if not rows:
+        print("El mapa está vacío. Empieza con: urb red recon initial")
+    else:
+        print(f"\n{glyphs['ok']} funcionó o visto   {glyphs['no']} no funcionó   {glyphs['open']} sin probar")
+
+
+def cmd_show(args):
+    campaign, nodes, _ = build(args.lab)
+    node = resolve(args.id, nodes, campaign)
+    print(clean(node.id if node.kind != "step" else f"{node.id} {node.label}", 400))
+    state = "descartado: " + node.discard if node.discard else "visto" if node.state == "ok" and not node.log \
+        and node.kind != "finding" else WORDS[node.state]
+    print(f"\nEstado:  {state}")
+    print(f"Origen:  {node.origin}")
+    for title, value in (("Datos", node.note), ("Aviso", node.why)):
+        if value:
+            print(f"{title}:   {value}")
+    if node.out:
+        print("Fuera del alcance: desde aquí no se puede tocar.")
+    for line in node.details:
+        print(line)
+    if node.log:
+        print("\nLo que has apuntado:")
+        for entry in node.log:
+            print(f"  {when(entry['at'])}  {WORDS[entry['result']]}" + (f": {entry['text']}" if entry["text"] else "")
+                  + (f"  (acceso: {entry['access']})" if entry["access"] else ""))
+    hint = {"finding": f"urb red findings show {node.id}", "port": f"urb red services show {node.id}"}.get(node.kind)
+    if hint:
+        print(f"\nMás datos: {hint}")
+    if node.kind == "port" and "http" in node.label and not node.out and not node.gone:
+        print(f"Ver sus páginas: urb red recon web --port {node.port}")
+
+
+def cmd_find(args):
+    campaign, nodes, _ = build(args.lab)
+    node = resolve(args.id, nodes, campaign)
+    print(node.id)
+    while node.parent:           # las ramas que hay que desplegar
+        node = nodes[node.parent]
+        if len([c for c in node.children if not c.discard]) > FOLD:
+            print(node.id)
+
+
+def touchable(ref, nodes, campaign):
+    node = resolve(ref, nodes, campaign)
+    if node.out:
+        raise Problem("Eso está fuera del alcance: no se puede tocar desde aquí.")
+    return node
+
+
+def need(text, name, limit=1000):
+    if not clean(text, limit + 1):
+        raise Problem(f"Falta {name}.")
+    if len(clean(text, limit + 1)) > limit:
+        raise Problem(f"Demasiado largo: {name} admite {limit} caracteres.")
+    return clean(text, limit)
+
+
+def cmd_step(args):
+    text = need(args.text, "el texto del paso", 200)
+    with locked(args.lab) as campaign:
+        _, nodes, _ = build(args.lab, campaign)
+        parent = touchable(args.id, nodes, campaign).id if args.id else ""
+        finding = ""
+        if args.finding:
+            match = re.fullmatch(r"[Ff]-(\d{1,6})", args.finding)
+            finding = f"F-{int(match[1]):03d}" if match else ""
+            if finding not in nodes:
+                raise Problem("Ese hallazgo no existe. Míralos con: urb red findings")
+            owner = next((s["id"] for s in campaign.data["steps"] if s.get("finding") == finding), "")
+            if owner:
+                raise Problem(f"{finding} ya salió de {owner}.")
+            if parent.startswith("F-"):
+                raise Problem("Un paso con hallazgo no puede colgar de otro hallazgo.")
+        ident = f"P-{campaign.data['next']:03d}"
+        campaign.data["next"] += 1
+        campaign.data["steps"].append({"id": ident, "parent": parent, "text": text, "finding": finding})
+        campaign.log(ident, RESULTS[args.result], args.note, args.access if args.result == "funciona" else "")
+        see(campaign, parent)
+        campaign.save()
+    print(f"{ident} apuntado: {WORDS[RESULTS[args.result]]}.")
+
+
+def cmd_mark(args):
+    with locked(args.lab) as campaign:
+        _, nodes, _ = build(args.lab, campaign)
+        node = touchable(args.id, nodes, campaign)
+        if node.kind == "finding":
+            raise Problem(f"El estado de un hallazgo se cambia con: urb red findings status {node.id} <estado>")
+        campaign.log(node.id, RESULTS[args.result], args.note, args.access if args.result == "funciona" else "")
+        see(campaign, node.id)
+        campaign.save()
+    print(f"{clean(node.id, 80)}: {WORDS[RESULTS[args.result]]}.")
+
+
+def cmd_discard(args):
+    reason = need(args.text, "el motivo", 200)
+    with locked(args.lab) as campaign:
+        _, nodes, _ = build(args.lab, campaign)
+        node = touchable(args.id, nodes, campaign)
+        if node.kind == "finding":
+            raise Problem(f"Un hallazgo se descarta con: urb red findings status {node.id} discarded")
+        campaign.data["marks"].setdefault(node.id, {})["discard"] = {"reason": reason, "at": int(time.time())}
+        see(campaign, node.id)
+        campaign.save()
+    print(f"Descartado: {clean(node.id, 80)}. Para volver atrás: urb ariadna recupera {clean(node.id, 80)}")
+
+
+def cmd_restore(args):
+    with locked(args.lab) as campaign:
+        _, nodes, _ = build(args.lab, campaign)
+        node = resolve(args.id, nodes, campaign)
+        if not campaign.data["marks"].get(node.id, {}).pop("discard", None):
+            raise Problem("Eso no estaba descartado.")
+        campaign.save()
+    print(f"Recuperado: {clean(node.id, 80)}")
+
+
+def see(campaign, *idents):
+    known = set(campaign.data["seen"])
+    campaign.data["seen"] += [i for i in idents if i and i not in known]
+
+
+def cmd_seen(args):
+    if not (args.lab / "ariadna" / "campaign.json").is_file() and not args.id:
+        raise Problem("Todavía no hay mapa que marcar.")
+    with locked(args.lab) as campaign:
+        _, nodes, _ = build(args.lab, campaign)
+        before = len(campaign.data["seen"])
+        see(campaign, *([resolve(args.id, nodes, campaign).id] if args.id else nodes))
+        if len(campaign.data["seen"]) != before:
+            campaign.save()
+
+
+def cmd_scope(args):
+    if args.allow is None and args.by is None and args.until is None:
+        campaign = Campaign(args.lab)
+        scope = campaign.scope
+        print("Permitido:  " + (", ".join(scope["allow"]) or "nada: el laboratorio no tiene objetivo"))
+        print("Autoriza:   " + (scope["by"] or "sin apuntar"))
+        print("Hasta:      " + (scope["until"] or "sin fecha") + (" (terminado)" if expired(scope) else ""))
+        if notice(campaign):
+            print(notice(campaign))
+        return
+    with locked(args.lab) as campaign:
+        scope = dict(campaign.scope)
+        if args.allow is not None:
+            rules = [r.lower() for r in re.split(r"[,\s]+", args.allow) if r]
+            wrong = [r for r in rules if not valid_rule(r)]
+            if wrong or not rules:
+                raise Problem("No es una IP, red o dominio: " + clean(", ".join(wrong) or "(vacío)", 100))
+            scope["allow"] = list(dict.fromkeys(rules))[:100]
+        if args.by is not None:
+            scope["by"] = clean(args.by, 120)
+        if args.until is not None:
+            if args.until:
+                try:
+                    datetime.date.fromisoformat(args.until)
+                except ValueError:
+                    raise Problem("La fecha va como AAAA-MM-DD.") from None
+                if not re.fullmatch(r"\d{4}-\d\d-\d\d", args.until):
+                    raise Problem("La fecha va como AAAA-MM-DD.")
+            scope["until"] = args.until
+        if not scope["allow"]:
+            raise Problem("Falta qué está permitido: --permitir <IP, red o dominio>")
+        campaign.data["scope"] = scope
+        campaign.save()
+    print("Alcance guardado.")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("command")
+    parser.add_argument("lab", type=Path)
+    for name in ("id", "text", "note", "access", "finding", "output"):
+        parser.add_argument("--" + name, default="")
+    for name in ("allow", "by", "until"):
+        parser.add_argument("--" + name)
+    parser.add_argument("--result", choices=RESULTS, default="pendiente")
+    parser.add_argument("--toggle", action="append", default=[])
+    for name in ("ascii", "all", "paths"):
+        parser.add_argument("--" + name, action="store_true")
+    args = parser.parse_args()
+    try:
+        globals()["cmd_" + args.command](args)
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"No se pudo leer o escribir el mapa: {clean(error)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
