@@ -1,0 +1,7 @@
+# =============================================================================
+#  commands/tools.names — nombres de las herramientas de URB (única fuente)
+#  DATOS: se leen y validan; nunca se ejecutan. De aquí salen el lanzador, la
+#  ayuda, el autocompletado, la paleta y los nombres cortos dentro de URB.
+#  Solo se añade una herramienta cuando ya funciona.
+#  Formato: id|entorno|por lo que hace|en pantalla|descripción|búsqueda en la paleta
+# =============================================================================
