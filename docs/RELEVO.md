@@ -8,6 +8,8 @@ Cuatro ramas, cada una encima de la anterior: `feat/mimir` → `feat/odin` → `
 
 Encima está `feat/web-2.0`, que solo cambia la web (`site/`) y está comprobada en Chrome, sin publicar. Se integra después de `feat/jano`, porque Pages publica lo que llega a `main`. Al terminar AQUILES, VULCANO o TÁRTARO, cambiar su etiqueta `stt-dev` en `site/`.
 
+`feat/web-rediseno`, encima de la anterior, añade una propuesta alternativa de web en `web-rediseno/`. Falta que el autor elija una de las dos. Si gana la nueva, sustituye a `site/` y necesita redirecciones desde las páginas antiguas.
+
 | Campo | MÍMIR y nombres | ODÍN sin IA | ARIADNA y `recon web` | JANO |
 |---|---|---|---|---|
 | Estado | Probado en WSL | Probado en WSL | Probado en WSL | Probado en WSL, también con dos capturas reales |

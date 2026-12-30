@@ -827,3 +827,26 @@ Resultado (WSL): 285 tests en verde. En esta pasada no había `tshark`, así que
 ```bash
 python3 -m http.server 8090 --bind 127.0.0.1 --directory site
 ```
+
+## 2026-12-30 · Propuesta de rediseño de la web (rama `feat/web-rediseno`, encima de `feat/web-2.0`)
+
+Segunda versión de la web, para elegir entre las dos. Vive en `web-rediseno/`, aparte de `site/`, así que Pages no la publica aunque llegue a `main`.
+
+- **Idea:** los dioses y héroes que dan nombre a las herramientas aparecen como grabados antiguos en mapa de bits, en negro sobre el color de cada entorno.
+- **Creado:** cuatro páginas (`index`, `manual`, `seguridad` e `instalar`) que reúnen el contenido de las siete actuales, un buscador de muestra de ODÍN con 22 comandos, el hilo de ARIADNA que se dibuja al bajar y un filtro de comandos en el manual.
+- **Imágenes:** ocho obras de dominio público o CC0, con autor y enlace en el pie. No son capturas de la aplicación.
+- **Ejemplos:** salidas reales con datos inventados, ajustadas al ancho. El registro en bruto de JANO es ilustrativo.
+
+| Feature | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Cuatro páginas, enlaces y anclas | ✅ | ✅ Chrome headless a 320, 390, 768, 1280 y 1440 px, sin desbordes | No: es una propuesta |
+| Buscador de ODÍN, pestañas y filtro | ✅ | ✅ Chrome headless, sin errores de JavaScript | No |
+| Botones de copiar | ✅ | ⏳ probar con un clic | No |
+
+Si se elige, sustituye a `site/`: faltan la imagen al compartir y redirecciones desde las páginas antiguas (`herramientas`, `flujos`, `comandos`…).
+
+**Para verla en local**, en `http://127.0.0.1:8091`:
+
+```bash
+python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
+```
