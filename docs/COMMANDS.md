@@ -615,7 +615,7 @@ Escaneo nmap con perfiles, progreso **real** (el que informa nmap) y resultados 
 | Opción | Valor por defecto | Efecto |
 |---|---|---|
 | `-P`, `--profile <nombre>` | `default` (`SCAN_DEFAULT_PROFILE`) | Perfil `SCAN_PROFILE_<nombre>` |
-| `-p`, `--ports <spec>` | — | `22` · `22,80` · `1-1024` |
+| `-p`, `--ports <spec>` | — | `22` · `22,80` · `1-1024`. Sustituye a los puertos que elija el perfil |
 | `-o`, `--output <dir>` | la carpeta `scans/` del laboratorio actual o `SCAN_DIR` | Carpeta de resultados |
 | `--no-save` | — | No conserva ficheros |
 | `--sudo` | — | Ejecuta nmap con sudo sin preguntar |

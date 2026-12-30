@@ -829,6 +829,18 @@ Fallos de la 1.0 vistos al grabar, sin corregir:
 - `urb monitor`: a 80 columnas la fila de RAM se sale del recuadro y pisa la siguiente. `modules/monitor.sh` no recorta esa línea.
 - `urb scan`: con menos de 64 columnas, la línea de progreso ocupa dos filas y se repite en cada fotograma.
 
+## 2026-12-30 · Corrección de la 1.0: `urb scan -p` con perfiles que ya eligen puertos
+
+Rama `fix/scan-quick-puertos`, desde `main`. Fallo heredado de la 1.0, visto al preparar `urb demo`.
+
+- **Problema:** `-p` se añadía a los puertos del perfil. Con `quick` (`-F`) y `full` (`-p-`) nmap se negaba a escanear. Con `udp` (`--top-ports 50`) no miraba todos los puertos pedidos.
+- **Decisión:** los puertos de `-p` sustituyen a los del perfil, también en los perfiles propios. Sin `-p` no cambia nada.
+- **Por qué no se vio antes:** una prueba lanzaba justo `quick -p 1-100`, pero solo miraba que hubiera un archivo, y nmap lo crea aunque falle. Ahora comprueba también el resultado.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `urb scan -p` con `quick`, `full` y `udp` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con nmap real (`quick` y `full`) · ⏳ Kali: `urb scan 127.0.0.1 -P quick -p 22` |
+
 ## 2026-12-30 · `urb demo` y todo en una rama (rama `feat/demo`)
 
 `feat/demo` reúne MÍMIR, ODÍN, ARIADNA, JANO, la web nueva y lo último de `main`. Instalando esta rama se prueba todo, y a `main` se llega con un solo merge, sin conflictos.
@@ -837,14 +849,14 @@ Fallos de la 1.0 vistos al grabar, sin corregir:
 - **Decisión:** la demo tiene su propio inicio en una carpeta temporal, con las variables justas. No ve los datos del usuario ni su `~/.zshrc`. Las pruebas comparan el contenido del inicio antes y después.
 - **Modificado:** las capturas inventadas pasan de `tests/fixtures/` a `lib/demo_captures.py`, porque ahora las usan las pruebas y la demo.
 - **Web:** la portada enseña como disponibles ODÍN, MÍMIR, ARIADNA y JANO y conserva la demostración de la 1.0. `viene.html` se queda con AQUILES, VULCANO y TÁRTARO. Se publicará al llegar a `main`.
-- **Visto al preparar la demo, sin tocar:** `urb scan -P quick -p 80` falla, porque el perfil `quick` lleva `-F` y nmap no lo admite junto a `-p`. Ya pasaba en la 1.0.
+- **Corregido de paso:** `urb scan -p` con perfiles que ya eligen puertos, un fallo de la 1.0. Ver la entrada anterior.
 
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|
 | `urb demo` y sus cuatro demos | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
 | Web unida con `main` | ✅ | ✅ enlaces y anclas, y Chrome headless a 1280 y 500 px sin desbordes | — | ⏳ al llegar a `main` |
 
-Resultado (WSL, con tshark 4.6.4): 293 tests, 8 de ellos nuevos · `shellcheck -S warning` sin avisos.
+Resultado (WSL, con tshark 4.6.4): 294 tests, 9 de ellos nuevos · `shellcheck -S warning` sin avisos.
 
 ### Guía de revisión en Kali
 

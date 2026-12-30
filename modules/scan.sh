@@ -26,7 +26,7 @@ ${C_BOLD}TARGET${C_RESET}
 
 ${C_BOLD}OPTIONS${C_RESET}
   -P, --profile NAME   Scan profile (default: $(cfg SCAN_DEFAULT_PROFILE default))
-  -p, --ports SPEC     Ports: 22 | 22,80,443 | 1-1024
+  -p, --ports SPEC     Ports: 22 | 22,80,443 | 1-1024 (replaces the profile's ports)
   -o, --output DIR     Save results in DIR
       --no-save        Do not keep result files
       --sudo           Run nmap through sudo (needed for -sS, -sU, -O)
@@ -68,6 +68,22 @@ scan_profile_args() {
         fi
     done
     return 0
+}
+
+# scan_drop_ports → quita de SCAN_ARGS lo que elige puertos (-F, -p…, --top-ports,
+# --port-ratio). nmap no admite dos selecciones, o se queda solo con una parte.
+scan_drop_ports() {
+    local -a keep=()
+    local tok skip=0
+    for tok in "${SCAN_ARGS[@]}"; do
+        if (( skip )); then skip=0; continue; fi
+        case "$tok" in
+            -p|--top-ports|--port-ratio) skip=1 ;;
+            -F|-p*|--top-ports=*|--port-ratio=*) ;;
+            *) keep+=("$tok") ;;
+        esac
+    done
+    SCAN_ARGS=("${keep[@]}")
 }
 
 # ¿Requieren las opciones privilegios de root?
@@ -350,6 +366,8 @@ scan_main() {
         profile="$SCAN_ENGINE_LABEL"
     else
         scan_profile_args "$profile" || return 2
+        # Los puertos que pides mandan sobre los del perfil
+        [[ -n "$ports" ]] && scan_drop_ports
         args=("${SCAN_ARGS[@]}")
     fi
     [[ -n "$ports" ]] && args+=(-p "$ports")
