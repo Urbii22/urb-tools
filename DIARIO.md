@@ -674,3 +674,53 @@ odin comparar dos escaneos        # Enter deja el comando escrito
 odin crear un laboratorio nuevo   # se corta en el hueco del nombre
 odin                              # pregunta tras pregunta
 ```
+
+## 2026-12-30 · ARIADNA y `recon web` (rama `feat/ariadna`, encima de `feat/odin`)
+
+Mapa de la auditoría en RED: equipos y puertos de nmap, páginas web enlazadas, hallazgos y pasos a mano. **No incluye** AQUILES ni JANO: `Enter` abre el camino para trabajarlo a mano y apuntar el resultado.
+
+- El mapa se deduce cada vez de los ficheros del laboratorio, así que volver a escanear no duplica. `<lab>/ariadna/campaign.json` guarda solo lo que añade la persona.
+- Un puerto se atenúa solo si otro escaneo completo lo miró y no lo encontró. El nmap real descubrió un caso que las pruebas no cubrían: con `--open`, omite el equipo entero si ya no tiene nada abierto. Corregido y con prueba.
+- `recon web` solo hace `GET` a páginas enlazadas del objetivo, con topes de páginas, velocidad y tiempo. Respeta el alcance.
+- **Límite:** el alcance de ARIADNA afecta al mapa y a `recon web`, no a `urb red recon` ni a `urb scan`.
+- `urb red report` avisa de los hallazgos sin evidencia y admite `--map`.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Mapa, pasos, alcance, caminos y exportar | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux y nmap real · ⏳ Kali |
+| `urb red recon web` | ✅ | ✅ WSL | ⏳ Kali | ✅ web de prueba local · ⏳ aplicación real |
+| `report --map` y aviso de evidencias | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL): 260 tests, 8 de ellos nuevos · `shellcheck -S warning` sin avisos · instalación en un HOME temporal.
+
+### Guía de revisión en Kali
+
+`feat/ariadna` contiene las tres piezas. Desde la carpeta del repositorio:
+
+```bash
+git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
+git fetch origin
+git switch feat/ariadna && git pull
+./install.sh
+bash tests/run.sh                        # todo en verde antes de probar a mano
+urb red
+```
+
+Dentro de RED, contra tu propia máquina. El servidor sirve una carpeta nueva y vacía de `/tmp`, para no enseñar tus archivos:
+
+```bash
+lab new revision --target 127.0.0.1
+mkdir -p /tmp/urb-web && cd /tmp/urb-web && echo '<form action=/entrar><input name=usuario></form>' > index.html
+python3 -m http.server 8080 --bind 127.0.0.1 &
+urb scan 127.0.0.1 -p 8080 -o ~/urb-labs/revision/scans
+recon web
+ariadna                                  # Enter tres veces: alcance. Luego Enter en un puerto
+ariadna paso "probar el formulario" --en 8080 --resultado falla
+ariadna caminos
+report preview --map
+kill %1
+odin comparar dos escaneos               # Enter deja el comando escrito
+mimir ariadna                            # busca lo que acabas de lanzar
+```
+
+Qué mirar en QTerminal: que no se corte nada a 80×24, que `q` y `Ctrl+C` devuelvan la terminal intacta y que `Enter` en ODÍN y MÍMIR escriba sin lanzar.
