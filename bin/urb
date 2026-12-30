@@ -22,7 +22,7 @@ URB_HOME="$(cd -P -- "$(dirname -- "$_urb_src")/.." && pwd -P)" || {
 export URB_HOME
 unset _urb_src
 
-for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/findings.sh lib/scans.sh lib/engine.sh lib/dashboard.sh \
+for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/findings.sh lib/scans.sh lib/engine.sh lib/names.sh lib/dashboard.sh \
           modules/scan.sh modules/network.sh modules/monitor.sh \
           modules/logs.sh modules/ctf.sh modules/settings.sh modules/red.sh modules/findings.sh modules/inventory.sh \
           modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/workspace.sh \
@@ -62,8 +62,10 @@ urb_help() {
         serve)            eng_help serve; return $? ;;
         manual)           urb_manual_help; return 0 ;;
         help|version)     ;;
-        *) msg_err "No help topic '${topic}'."
-           msg_dim "    Topics: guide scan network monitor logs ctf config god red blue sessions layout workspace palette productivity tasks theme update about backup serve manual"
+        *) if names_resolve "$topic"; then "${NAME_ID}_help"; return 0; fi
+           if (( ${#NAME_HITS[@]} > 1 )); then names_ambiguous "$topic"; return 2; fi
+           msg_err "No help topic '${topic}'."
+           msg_dim "    Topics: guide scan network monitor logs ctf config god red blue sessions layout workspace palette productivity tasks theme update about backup serve manual ${NAME_IDS[*]}"
            return 2 ;;
     esac
     ui_print_logo
@@ -96,6 +98,7 @@ ${C_BOLD}COMMANDS${C_RESET}
   ${T_KEY}about${C_RESET}               Identify this copy and compare with your Git clone
   ${T_KEY}guide${C_RESET}               Guía interactiva en español (dashboard ?)
   ${T_KEY}backup${C_RESET} [action]     Save or restore personal URB files
+$(names_help)
   ${T_KEY}serve${C_RESET} [options]      Local HTTP server for the current directory (python3)
   ${T_KEY}doctor${C_RESET}               Check dependencies and environment
   ${T_KEY}manual${C_RESET} [which]       Manual: (none) commands · examples · atajos (keyboard shortcuts)
@@ -172,6 +175,8 @@ urb_version() {
 # (sus traps y su gestión de la terminal no se mezclan con los de esta CLI).
 urb_god() {
     local god="${URB_HOME}/godmode/god.sh"
+    # urb god recall | mimir | mim → la herramienta, sin abrir una sesión
+    if names_resolve "${1:-}" god; then shift; "${NAME_ID}_main" "$@"; return $?; fi
     if [[ ! -f "$god" ]]; then
         msg_err "God Mode is not installed (${god} not found)."
         msg_dim "    Reinstall URB-Tools: ./install.sh"
@@ -262,6 +267,9 @@ main() {
         help|-h|--help)      urb_help "$@" ;;
         version|-v|--version) urb_version ;;
         *)
+            # Lo que ya existe manda: los nombres solo se miran al final
+            if names_resolve "$cmd"; then "${NAME_ID}_main" "$@"; return $?; fi
+            if (( ${#NAME_HITS[@]} > 1 )); then names_ambiguous "$cmd"; return 2; fi
             msg_err "Unknown command: ${cmd}"
             msg_dim "    Run 'urb help' to see available commands."
             return 2 ;;

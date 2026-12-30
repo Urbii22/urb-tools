@@ -54,6 +54,8 @@ test_names_ambiguity_and_existing_commands_win() {
     assert_fail names_resolve ask
     assert_ok names_resolve ask god
     assert_fail names_resolve local god
+    # Un nombre registrado nunca tapa un comando actual
+    assert_contains "$(_murb mon --help)" 'monitor'
 }
 
 # --- Apunte -------------------------------------------------------------------------
