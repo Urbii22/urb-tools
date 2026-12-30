@@ -151,3 +151,89 @@ class locked:
 
     def __exit__(self, *_):
         self.handle.close()
+
+
+# --- Fuentes --------------------------------------------------------------------------
+def coverage(path):
+    """Puertos que nmap dijo que iba a mirar: {protocolo: [(desde, hasta)]}."""
+    found = {}
+    try:
+        for _, element in ET.iterparse(path, events=("start",)):
+            if element.tag == "scaninfo":
+                spans = found.setdefault(element.get("protocol", ""), [])
+                for part in element.get("services", "").split(","):
+                    low, _, high = part.partition("-")
+                    if low.isdigit() and (high or low).isdigit():
+                        spans.append((int(low), int(high or low)))
+            elif element.tag in ("host", "runstats"):
+                break
+    except (ET.ParseError, OSError):
+        pass
+    return found
+
+
+def all_up(path):
+    """Con --open, nmap omite un equipo sin puertos abiertos, pero lo cuenta."""
+    try:
+        with open(path, "rb") as source:
+            source.seek(max(0, path.stat().st_size - 4096))
+            tail = source.read()
+    except OSError:
+        return False
+    return re.search(rb'<hosts up="([1-9]\d*)" down="0" total="\1"', tail) is not None
+
+
+def read_nmap(lab):
+    scans, hosts, services = {}, {}, []
+    index = lab / "scans" / ".index"
+    if index.is_file():
+        for line in index.read_text("utf-8", errors="replace").splitlines():
+            match = re.fullmatch(r"(S-\d{1,6})\|([A-Za-z0-9][A-Za-z0-9._:,+-]{0,200})\|(\d{1,12})", line)
+            if match:
+                scans[match[1]] = {"base": match[2], "epoch": int(match[3]), "quality": "", "hosts": set()}
+    cache = lab / "scans" / ".services"
+    if cache.is_file():
+        for line in cache.read_text("utf-8", errors="replace").splitlines():
+            field = line.split("\t")
+            if field[0] == "#scan" and len(field) >= 3 and field[1] in scans:
+                scans[field[1]]["quality"] = field[2]
+            elif field[0] == "#host" and len(field) >= 3 and field[1] in scans:
+                scans[field[1]]["hosts"].add(field[2])
+                hosts.setdefault(field[2], field[1])
+            elif field[0] == "svc" and len(field) >= 16:
+                services.append(dict(zip(("host", "proto", "port", "state", "service", "product", "version", "extra",
+                                          "hostname", "last", "last_epoch", "quality", "first", "first_epoch",
+                                          "history"), field[1:])))
+    return scans, hosts, services
+
+
+def read_web(lab):
+    runs = []
+    for path in sorted((lab / "scans" / "web").glob("W-*.json")):
+        try:
+            run = json.loads(path.read_text("utf-8"))
+            if run["version"] != 1 or not re.fullmatch(r"W-\d{3,6}", run["id"]):
+                continue
+            int(run["port"]), int(run["started"]), run["host"] + run["status"]
+            for page in run["pages"]:
+                page["path"] + "".join(page["params"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        runs.append(run)
+    return sorted(runs, key=lambda r: (r["started"], r["id"]))
+
+
+def read_findings(lab):
+    found = []
+    for path in sorted((lab / "findings").glob("F-*.finding")):
+        fields = {}
+        try:
+            for line in path.read_text("utf-8", errors="replace").splitlines():
+                key, separator, value = line.partition("=")
+                if separator:
+                    fields.setdefault(key, []).append(value)
+        except OSError:
+            continue
+        if re.fullmatch(r"F-\d{1,6}", path.stem):
+            found.append((path.stem, fields))
+    return found
