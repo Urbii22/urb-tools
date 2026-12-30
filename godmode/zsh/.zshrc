@@ -181,13 +181,29 @@ typeset -ga _urb_tool_ids _urb_tool_commands _urb_same
 _urb_tool_ids=() _urb_tool_commands=()
 if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     [[ -r "${URB_GOD_DIR:-}/zsh/mimir.zsh" ]] && source "$URB_GOD_DIR/zsh/mimir.zsh"
+    # Abre una herramienta y recoge lo elegido: el comando queda escrito en la
+    # línea, nunca se lanza. También puede cambiar la carpeta de esta shell.
+    _urb_pick() {
+        local id="$1" out rc content; shift
+        if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$id" "$@"; return; fi
+        out="$(command mktemp "${TMPDIR:-/tmp}/urb-pick.XXXXXXXX")" || return 1
+        {
+            URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$id" "$@"; rc=$?
+            content="$(<"$out")"
+        } always { command rm -f -- "$out" }
+        case "$content" in
+            cmd$'\n'*) print -rz -- "${content#*$'\n'}" ;;
+            cd$'\n'*)  builtin cd -- "${content#*$'\n'}" && print -r -- "${(U)id}: $PWD" ;;
+        esac
+        return $rc
+    }
     _urb_register_tool() {
         local name="$1" id="$2" quiet="${3:-}"
         if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
             [[ -n "$quiet" ]] || print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb $id' instead."
             return
         fi
-        (( $+functions[_urb_$id] )) || functions[_urb_$id]='"${URB_HOME}/bin/urb" '"$id"' "$@"'
+        (( $+functions[_urb_$id] )) || functions[_urb_$id]="_urb_pick $id "'"$@"'
         # noglob: una pregunta con ? o * no debe dar error
         alias -- "$name=noglob _urb_$id"
         _urb_tool_commands+=("$name")

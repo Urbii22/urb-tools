@@ -118,10 +118,7 @@ _mim_deliver() {
     value="$(_mim_py take "$ref" "${opt[@]}" 2>&1 && printf .)" || { MIM_NOTE="${value//[[:cntrl:]]/ }"; return 1; }
     value="${value%.}"
     if [[ "$action" == cd && ! -d "$value" ]]; then MIM_NOTE="Esa carpeta ya no existe."; return 1; fi
-    if [[ -n "${URB_MIMIR_OUT:-}" && -f "$URB_MIMIR_OUT" && -O "$URB_MIMIR_OUT" && ! -L "$URB_MIMIR_OUT" ]]; then
-        printf '%s\n%s' "$action" "$value" >"$URB_MIMIR_OUT" || { MIM_NOTE="No se pudo pasar a la terminal."; return 1; }
-        return 0
-    fi
+    tool_deliver "$action" "$value" && return 0
     # Fuera de la Zsh de URB nadie puede escribirlo por ti: se enseña y se copia
     ui_suspend
     printf '%s\n\n' "${value//[^[:print:][:space:]]/?}"

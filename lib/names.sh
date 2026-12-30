@@ -53,6 +53,14 @@ names_resolve() {
 
 names_ambiguous() { msg_err "'$1' encaja con varias herramientas: ${NAME_HITS[*]}. Escribe más letras."; }
 
+# tool_deliver ACCIÓN VALOR → lo recoge la Zsh de URB (cmd: dejarlo escrito,
+# cd: cambiar de carpeta). 1 = no hay nadie esperando o no se pudo escribir.
+tool_deliver() {
+    local out="${URB_PICK_OUT:-}"
+    [[ -n "$out" && -f "$out" && -O "$out" && ! -L "$out" ]] || return 1
+    printf '%s\n%s' "$1" "$2" >"$out"
+}
+
 # Líneas para `urb help`
 names_help() {
     local i

@@ -60,22 +60,6 @@ _urb_mimir_precmd() {
     return 0
 }
 
-# Abre MÍMIR y recoge lo elegido: el comando queda escrito, nunca se lanza.
-_urb_mimir() {
-    if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" mimir "$@"; return; fi
-    local out rc content
-    out="$(command mktemp "${TMPDIR:-/tmp}/urb-mimir.XXXXXXXX")" || return 1
-    {
-        URB_MIMIR_OUT="$out" "${URB_HOME}/bin/urb" mimir "$@"; rc=$?
-        content="$(<"$out")"
-    } always { command rm -f -- "$out" }
-    case "$content" in
-        cmd$'\n'*) print -rz -- "${content#*$'\n'}" ;;
-        cd$'\n'*)  builtin cd -- "${content#*$'\n'}" && print -r -- "MÍMIR: $PWD" ;;
-    esac
-    return $rc
-}
-
 if zmodload zsh/datetime zsh/system 2>/dev/null; then
     [[ -d "$_urb_mimir_dir" ]] || ( umask 077; command mkdir -p -- "$_urb_mimir_dir" ) 2>/dev/null
     autoload -Uz add-zsh-hook

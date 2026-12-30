@@ -293,11 +293,11 @@ test_mimir_enter_writes_without_running_and_i_changes_folder() {
     _mkeys C-u ; _mkeys 'mimir lanzado' Enter
     _mwait '1 resultado'
     _mkeys i
-    _mwait 'MÍMIR: '
+    _mwait 'MIMIR: '
     _mkeys 'pwd > ~/donde' Enter
     sleep 0.5
     assert_eq "$(cat "$HOME/donde")" "$HOME/destino"
-    assert_eq "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'urb-mimir.*' -user "$(id -u)" -mmin -1 | wc -l)" 0
+    assert_eq "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'urb-pick.*' -user "$(id -u)" -mmin -1 | wc -l)" 0
     _mstop
 }
 
