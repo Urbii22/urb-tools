@@ -262,6 +262,8 @@ Tu Zsh de URB carga tu `~/.zshrc` de Kali, así que tienes sus atajos (modo emac
 | `!$` | Último argumento del comando anterior |
 | `history 20` | Ver los últimos 20 comandos |
 
+**Buscar por lo que hacía.** `mimir texto` busca en los comandos lanzados dentro de URB, en tus notas y en tus tareas, y enseña cuál funcionó y en qué carpeta. `Enter` lo deja escrito sin lanzarlo e `i` te lleva a esa carpeta.
+
 ### Autocompletar
 
 | Tecla | Qué hace |

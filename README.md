@@ -498,6 +498,10 @@ Pulsa **T**, elige **General** o un workspace y entra en **Notes**, **Tasks** o 
 
 En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
 
+### MÍMIR: la memoria de tu terminal (`urb mimir`)
+
+`mimir ffmpeg` busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. Enseña cuál funcionó, cuándo y en qué carpeta. `Enter` lo deja escrito sin lanzarlo e `i` te lleva a la carpeta. Todo se queda en tu equipo y `mimir pausa` deja de apuntar. [Manual de MÍMIR](docs/COMMANDS.md#mímir--la-memoria-de-tu-terminal).
+
 ### Workspaces (`urb ws`)
 
 Pulsa **W → N**, ponle un nombre, elige una plantilla y acepta la carpeta actual con **Enter**. En la vista previa puedes cambiar cada panel. **Save & open** guarda el conjunto y lo abre en una pestaña nueva de QTerminal. Con **F** puedes marcarlo como favorito para abrirlo después con **W → Enter**.
