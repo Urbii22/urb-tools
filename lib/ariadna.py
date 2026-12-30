@@ -78,6 +78,21 @@ def in_scope(scope, *names):
     return any(rule_matches(rule, name) for rule in scope["allow"] for name in names if name)
 
 
+def covers(scope, target):
+    """¿Está entero dentro del alcance? Vale una IP, una red, un rango o un dominio."""
+    ends = [target]
+    if re.fullmatch(r"[\d.-]+", target) and "-" in target:
+        parts = [part.partition("-") for part in target.split(".")]
+        ends = [".".join(low for low, _, _ in parts), ".".join(high or low for low, _, high in parts)]
+    elif "/" in target:
+        try:
+            network = ipaddress.ip_network(target, strict=False)
+            ends = [str(network[0]), str(network[-1])]
+        except ValueError:
+            pass
+    return any(all(rule_matches(rule, end) for end in ends) for rule in scope["allow"])
+
+
 def expired(scope):
     return bool(scope["until"]) and scope["until"] < datetime.date.today().isoformat()
 
@@ -790,6 +805,17 @@ def export(lab, level="#"):
         out.append("Mapa vacío.")
     out += ["", "Un puerto o una página visibles no son una vulnerabilidad. Los resultados son los que apuntó la persona."]
     return "\n".join(out) + "\n"
+
+
+def cmd_check(args):
+    """Avisos antes de escanear --text. Sin alcance apuntado no hay nada que decir."""
+    campaign = Campaign(args.lab)
+    if not campaign.data["scope"]:
+        return
+    if not covers(campaign.scope, args.text):
+        print(f"{clean(args.text, 100)} está fuera del alcance apuntado. Revísalo con: urb ariadna alcance")
+    if expired(campaign.scope):
+        print(notice(campaign))
 
 
 def cmd_export(args):

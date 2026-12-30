@@ -201,3 +201,29 @@ test_ariadna_screen() {
     _mkeys C-c; sleep 0.5; _mkeys 'echo eco-$((40+3))' Enter; _mwait 'eco-43'
     _mstop
 }
+
+test_red_recon_warns_outside_scope_without_blocking() {
+    _newlab
+    local out rc target
+    _dry() { _URB red recon quick --dry-run --target "$1" 2>&1; }
+    # Sin alcance apuntado no hay aviso ni se crea el mapa
+    assert_not_contains "$(_dry 10.0.0.9)" 'alcance'
+    assert_fail test -e "$(_LAB)/ariadna"
+    assert_ok _ari alcance --permitir '10.0.0.0/24, 192.168.1.10-20, *.app.local' --autoriza yo
+    for target in 10.0.0.9 10.0.0.0/25 10.0.0.5-9 192.168.1.12-15 web.app.local; do
+        assert_not_contains "$(_dry "$target")" 'alcance' "$target"
+    done
+    for target in 10.0.1.9 10.0.0.0/16 192.168.1.12-25 app.example; do
+        out="$(_dry "$target")"; rc=$?
+        assert_contains "$out" "$target está fuera del alcance"
+        assert_contains "$out" 'Command  nmap'
+        assert_eq "$rc" 0
+    done
+    assert_ok _ari alcance --hasta 2020-01-01
+    assert_contains "$(_dry 10.0.0.9)" 'El permiso terminó el 2020-01-01'
+    # Un mapa dañado no impide escanear, pero se dice
+    printf '{roto' >"$(_LAB)/ariadna/campaign.json"
+    out="$(_dry 10.0.0.9)"
+    assert_contains "$out" 'No se ha podido comprobar el alcance'
+    assert_contains "$out" 'Command  nmap'
+}

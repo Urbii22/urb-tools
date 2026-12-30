@@ -148,7 +148,7 @@ Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. N
 
 **Caminos que vuelven.** Si apuntas un acceso nuevo, lo que falló antes en ese equipo y las páginas que pedían permiso se proponen otra vez, con el motivo. Es una regla fija, no una predicción.
 
-**Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`; **no** limita `urb red recon` ni `urb scan`.
+**Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`. `urb red recon` **avisa** si el objetivo está fuera o el permiso ha terminado, pero escanea igualmente. `urb scan` no lo mira.
 
 **Dónde.** `<lab>/ariadna/campaign.json` guarda solo lo que añades tú. Si se daña, URB avisa y no lo toca.
 

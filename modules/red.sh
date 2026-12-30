@@ -302,6 +302,17 @@ red_status() {
 }
 
 # --- Reconocimiento --------------------------------------------------------------------------
+# Avisa si el objetivo se sale del alcance de ARIADNA. Nunca impide el escaneo.
+_red_scope_warn() {
+    local py out line
+    [[ -f "${LAB_ROOT}/ariadna/campaign.json" ]] || return 0
+    if ! py="$(svc_python)" || ! out="$("$py" -B "$URB_HOME/lib/ariadna.py" check "$LAB_ROOT" --text="$1" 2>/dev/null)"; then
+        out="No se ha podido comprobar el alcance de ARIADNA."
+    fi
+    [[ -n "$out" ]] || return 0
+    while IFS= read -r line; do msg_warn "$line"; done <<<"$out"
+}
+
 red_recon() {
     local kind="${1:-}" target="" tsrc rc
     (( $# > 0 )) && shift
@@ -340,6 +351,7 @@ red_recon() {
     _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt): ${LAB_ROOT})${C_RESET}"
     _red_kv "Target" "${target}  ${T_DIM}(from ${tsrc})${C_RESET}"
     _red_kv "Output" "${LAB_ROOT}/scans/"
+    _red_scope_warn "$target"
 
     mkdir -p -- "${LAB_ROOT}/scans" || { msg_err "Cannot create ${LAB_ROOT}/scans"; return 1; }
     scan_main "$target" --profile default -o "${LAB_ROOT}/scans"; rc=$?
@@ -439,6 +451,7 @@ red_recon_engine() {
     _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt): ${LAB_ROOT})${C_RESET}"
     _red_kv "Target" "${target}  ${T_DIM}(from ${tsrc})${C_RESET}"
     _red_kv "Modifiers" "${ENG_SEL[*]}"
+    _red_scope_warn "$target"
     if eng_needs_root && (( EUID != 0 && ! sudo )); then
         msg_dim "  These modifiers need root: you will be asked to use sudo (or add --sudo)."
     fi
