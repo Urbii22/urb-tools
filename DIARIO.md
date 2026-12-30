@@ -871,7 +871,8 @@ Rama `feat/web-portada`, sin publicar. Responde a una revisión externa: la port
 | Pieza | Código | Comprobado | Publicado |
 |---|---|---|---|
 | Demo de Panel, GOD, RED y BLUE (`site/demo.js`, `site/demo/`) | ✅ | ✅ Chrome a 320, 390, 1280 y 1920 px; teclado, sin animaciones y sin JavaScript | ⏳ Vista previa privada |
-| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 170 enlaces, sin errores | ⏳ Vista previa privada |
+| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 213 enlaces, sin errores | ⏳ Vista previa privada |
+| Página «Lo que viene» (`site/viene.html`): la portada baja de 16,6 a 7,4 pantallas a 1440 px | ✅ | ✅ 320, 390 y 1440 px; los enlaces antiguos a cada herramienta llevan a ella | ⏳ Vista previa privada |
 
 Las grabaciones son sesiones reales de la 1.0 en WSL, con usuario, equipo, red y accesos inventados. Falta repetirlas en Kali.
 
