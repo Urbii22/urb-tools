@@ -685,7 +685,14 @@ Añade un panel debajo del activo en la misma pestaña de QTerminal. Arranca `ur
 El `%CPU` de los procesos es la media durante toda su vida (`ps`), no el consumo instantáneo.
 
 ### `urb logs [acción] [filtros]`
-- **Acciones:** `summary` (por defecto), `auth`, `ssh`, `errors` y `search`.
+| Acción | Efecto |
+|---|---|
+| `summary` (por defecto) | Resumen de accesos y errores |
+| `auth` | Autenticación: accesos correctos, intentos fallidos y uso de sudo |
+| `ssh` | Accesos e intentos fallidos por SSH |
+| `errors` | Errores del sistema |
+| `search` | Busca con los filtros en todos los registros |
+
 - **Filtros:**
   - `--since` y `--until`: `AAAA-MM-DD`, `"AAAA-MM-DD HH:MM"`, `today` o `yesterday`.
   - `--user`, `--ip` y `--grep` (texto literal, sin distinguir mayúsculas).

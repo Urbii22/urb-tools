@@ -8,19 +8,19 @@ Abre `urb blue` y ejecuta dentro del perfil (sustituye la ruta por la del
 repositorio):
 
 ```bash
-workspace new soc-demo
-ingest windows ~/urb-tools/tests/fixtures/blue_windows.csv
-ingest linux ~/urb-tools/tests/fixtures/blue_linux.log --year 2026 --tz UTC
-sources
-events --id 4625
-detect rules
-detect run
-alerts
-alerts show A-001
-alerts status A-001 investigating
-cases new "Revisar autenticaciones"
-cases link C-001 --alert A-001
-cases show C-001
+workspace new soc-demo                      # crea y selecciona un workspace de investigación
+ingest windows ~/urb-tools/tests/fixtures/blue_windows.csv# importa eventos de Windows
+ingest linux ~/urb-tools/tests/fixtures/blue_linux.log --year 2026 --tz UTC# importa registros de Linux
+sources                                     # procedencia, hash y calidad de lo importado
+events --id 4625                            # eventos de acceso fallido
+detect rules                                # reglas disponibles
+detect run                                  # busca fuerza bruta: muchos accesos fallidos desde una IP
+alerts                                      # lista de alertas y su estado
+alerts show A-001                           # eventos que forman la alerta
+alerts status A-001 investigating           # cambia el estado de la alerta
+cases new "Revisar autenticaciones"         # abre un caso de investigación
+cases link C-001 --alert A-001              # asocia una alerta al caso
+cases show C-001                            # todo lo registrado en el caso
 ```
 
 `Ctrl+B d` desconecta la terminal. Usa `urb sessions attach blue [sesión]` para retomarla. Una coincidencia de regla
