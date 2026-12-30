@@ -9,7 +9,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="URB-Tools — Seguridad">
 <meta property="og:description" content="Principios y decisiones técnicas de URB-Tools: sin eval, entradas validadas, datos que nunca se ejecutan e instalación con rollback.">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://urbii22.github.io/urb-tools/seguridad.html">
+<meta property="og:image" content="https://urbii22.github.io/urb-tools/assets/og.png">
+<meta property="og:image:alt" content="URB-Tools: tu terminal, convertida en centro de operaciones">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +33,7 @@
       <div class="navlinks" style="display: flex; align-items: center; gap: 28px;">
         <a class="navlink" href="index.html">Inicio</a>
         <a class="navlink" href="entornos.html">Entornos</a>
+        <a class="navlink" href="herramientas.html">Herramientas</a>
         <a class="navlink" href="modulos.html">Módulos</a>
         <a class="navlink" href="flujos.html">Flujos</a>
         <a class="navlink on" href="seguridad.html" aria-current="page">Seguridad</a>
@@ -116,6 +120,39 @@
     </div>
   </section>
 
+  <!-- DATA -->
+  <section class="sec" style="padding-top: 80px; padding-bottom: 60px;">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 40px;">
+      <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
+        <p class="eyebrow">Tus datos</p>
+        <h2 class="h2">Sin IA y sin salir<br>de tu equipo.</h2>
+        <p class="sub">Las cuatro herramientas disponibles trabajan con reglas fijas y archivos locales. Solo <span class="kbd">recon web</span> usa la red, y únicamente para hablar con el objetivo. Esto es lo que guarda y lo que deja fuera cada una.</p>
+      </div>
+      <div class="pgrid rv2" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));">
+        <div class="pcell">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -.01em;">ODÍN</h3>
+          <p>Busca en el manual instalado. No usa la red ni ejecuta el comando que propone.</p>
+        </div>
+        <div class="pcell">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -.01em;">MÍMIR</h3>
+          <p>Guarda comandos, carpeta y resultado en una base que solo puede leer tu usuario. No guarda la salida. El filtro de claves puede fallar, así que puedes borrar entradas o pausarlo.</p>
+        </div>
+        <div class="pcell">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -.01em;">ARIADNA</h3>
+          <p>Ordena lo que ya tienes en el laboratorio. <code>recon web</code> solo pide páginas enlazadas del objetivo, dentro del alcance y con topes.</p>
+        </div>
+        <div class="pcell">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -.01em;">JANO</h3>
+          <p>Lee las capturas sin root. No guarda el contenido de los formularios al importar. Las evidencias que decides guardar sí llevan las líneas y paquetes originales.</p>
+        </div>
+      </div>
+      <div class="next rv">
+        <div class="tool-n"><h3>Cuando llegue la IA a ODÍN</h3><span class="stt stt-dev">◌ En desarrollo</span></div>
+        <p>Será opcional. Verás el destino y los fragmentos antes de permitir un envío, y un caso marcado como sensible nunca saldrá a la nube. El manual, el historial y el análisis seguirán funcionando sin ella.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- DECISIONS + ARCH -->
   <section class="sec" style="padding-top: 80px;">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 48px;">
@@ -125,7 +162,7 @@
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start;">
         <div class="rv2" style="flex: 1 1 440px; min-width: 0;">
-          <div class="dec"><span class="k">01</span><div><h4>Bash puro, sin dependencias obligatorias</h4><p>Menús y dashboard con un motor propio sobre <span class="kbd">tput</span> y ANSI. fzf y figlet son mejoras opcionales.</p></div></div>
+          <div class="dec"><span class="k">01</span><div><h4>Núcleo en Bash, sin dependencias añadidas</h4><p>Menús y dashboard con un motor propio sobre <span class="kbd">tput</span> y ANSI. BLUE y las herramientas nuevas usan Python 3 y su biblioteca estándar. fzf y figlet son opcionales.</p></div></div>
           <div class="dec"><span class="k">02</span><div><h4>Sin parpadeo</h4><p>Cada frame se compone en un búfer y se escribe con un solo <span class="kbd">printf</span> en la pantalla alternativa.</p></div></div>
           <div class="dec"><span class="k">03</span><div><h4>Terminal siempre restaurada</h4><p>Traps de EXIT, INT, QUIT, TERM y HUP devuelven cursor, eco y <span class="kbd">stty</span> originales.</p></div></div>
           <div class="dec"><span class="k">04</span><div><h4>Módulos aislados</h4><p>Cada módulo corre en una subshell: un error o un Ctrl+C te devuelve al dashboard.</p></div></div>
@@ -135,14 +172,18 @@
           <div class="tbar"><span class="tdot" style="background: #ff5f57;"></span><span class="tdot" style="background: #febc2e;"></span><span class="tdot" style="background: #28c840;"></span><span class="ttitle">tree urb-tools</span></div>
           <div class="arch"><span class="d">urb-tools/</span>
 ├── <span class="d">bin/</span>urb            <span class="c"># CLI y despacho</span>
-├── <span class="d">commands/</span>          <span class="c"># Command Engine (datos)</span>
+├── <span class="d">commands/</span>          <span class="c"># modificadores y nombres (datos)</span>
 ├── <span class="d">lib/</span>
 │   ├── engine.sh      <span class="c"># modificadores</span>
 │   ├── ui.sh          <span class="c"># motor TUI</span>
 │   ├── system.sh      <span class="c"># datos reales</span>
 │   ├── findings.sh    <span class="c"># hallazgos</span>
 │   ├── scans.sh       <span class="c"># índice S-NNN</span>
-│   └── blue_*.py      <span class="c"># SOC offline</span>
+│   ├── blue_*.py      <span class="c"># SOC offline</span>
+│   ├── odin.py        <span class="c"># busca en el manual</span>
+│   ├── mimir.py       <span class="c"># historial, notas y tareas</span>
+│   ├── ariadna.py     <span class="c"># mapa de la auditoría</span>
+│   └── jano*.py       <span class="c"># línea temporal</span>
 ├── <span class="d">modules/</span>           <span class="c"># scan, network, logs…</span>
 ├── <span class="d">godmode/</span>           <span class="c"># tmux, HUD, temas</span>
 ├── <span class="d">tests/</span>             <span class="c"># runner + fixtures</span>
@@ -174,6 +215,7 @@
       <div style="display: flex; flex-wrap: wrap; gap: 22px;">
         <a class="flink" href="index.html">Inicio</a>
         <a class="flink" href="entornos.html">Entornos</a>
+        <a class="flink" href="herramientas.html">Herramientas</a>
         <a class="flink" href="modulos.html">Módulos</a>
         <a class="flink" href="flujos.html">Flujos</a>
         <a class="flink" href="instalar.html">Instalar</a>

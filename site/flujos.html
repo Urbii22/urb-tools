@@ -9,7 +9,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="URB-Tools — Flujos">
 <meta property="og:description" content="Cómo se trabaja un laboratorio en URB Red y una investigación SOC en URB Blue, paso a paso y con comandos reales.">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://urbii22.github.io/urb-tools/flujos.html">
+<meta property="og:image" content="https://urbii22.github.io/urb-tools/assets/og.png">
+<meta property="og:image:alt" content="URB-Tools: tu terminal, convertida en centro de operaciones">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +33,7 @@
       <div class="navlinks" style="display: flex; align-items: center; gap: 28px;">
         <a class="navlink" href="index.html">Inicio</a>
         <a class="navlink" href="entornos.html">Entornos</a>
+        <a class="navlink" href="herramientas.html">Herramientas</a>
         <a class="navlink" href="modulos.html">Módulos</a>
         <a class="navlink on" href="flujos.html" aria-current="page">Flujos</a>
         <a class="navlink" href="seguridad.html">Seguridad</a>
@@ -53,10 +57,13 @@
     <div class="wrap" style="position: relative; display: flex; flex-direction: column; gap: 26px; padding-top: 110px; padding-bottom: 110px;">
       <div class="crumb hin"><a href="index.html">URB-Tools</a> / <b>Flujos</b></div>
       <h1 class="ph1 hin d1">Del objetivo al informe,<br><span style="background: linear-gradient(90deg, #ff4545, #ff9a5a 45%, #3b93ff); -webkit-background-clip: text; background-clip: text; color: transparent;">sin salir de la terminal.</span></h1>
-      <p class="lead hin d2" style="max-width: 680px;">Dos formas de trabajar, el mismo principio: todo queda guardado donde corresponde. Cierras Kali, vuelves otro día y la investigación sigue ahí.</p>
+      <p class="lead hin d2" style="max-width: 680px;">Cinco tareas reales, el mismo principio: todo queda guardado donde corresponde. Cierras Kali, vuelves otro día y la investigación sigue ahí.</p>
       <div class="hin d3" style="display: flex; flex-wrap: wrap; gap: 12px;">
         <a class="btn btn-ghost btn-sm" href="#red" style="border-color: rgba(255,69,69,.45);"><span class="ptag" style="background: #ff4545; margin-right: 0;">RED</span>Laboratorio ofensivo</a>
+        <a class="btn btn-ghost btn-sm" href="#retomar" style="border-color: rgba(255,69,69,.45);"><span class="ptag" style="background: #ff4545; margin-right: 0;">RED</span>Retomar una auditoría</a>
         <a class="btn btn-ghost btn-sm" href="#blue" style="border-color: rgba(59,147,255,.45);"><span class="ptag" style="background: #3b93ff; margin-right: 0;">BLUE</span>Investigación SOC</a>
+        <a class="btn btn-ghost btn-sm" href="#incidente" style="border-color: rgba(59,147,255,.45);"><span class="ptag" style="background: #3b93ff; margin-right: 0;">BLUE</span>Reconstruir un incidente</a>
+        <a class="btn btn-ghost btn-sm" href="#recordar" style="border-color: rgba(255,196,0,.45);"><span class="ptag" style="background: #ffc400; margin-right: 0;">GOD</span>Encontrar un comando</a>
       </div>
     </div>
   </section>
@@ -146,6 +153,50 @@
     </div>
   </section>
 
+  <!-- ARIADNA FLOW -->
+  <section id="retomar" class="sec" style="padding-top: 40px;">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
+      <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
+        <p class="eyebrow" style="color: #ff6b6b;">URB Red · ARIADNA</p>
+        <h2 class="h2">Retoma una auditoría<br>a medias.</h2>
+        <p class="sub">Vuelves semanas después. El mapa recuerda lo que viste, lo que probaste y lo que quedó pendiente.</p>
+      </div>
+      <div class="steps rv2">
+        <div class="rail" aria-hidden="true"></div>
+        <div class="step">
+          <div class="snum">01</div>
+          <h4>Mira las webs</h4>
+          <div class="scode">recon web</div>
+          <p>Lee las páginas enlazadas del objetivo, con tope de páginas y de velocidad.</p>
+        </div>
+        <div class="step">
+          <div class="snum">02</div>
+          <h4>Abre el mapa</h4>
+          <div class="scode">ariadna</div>
+          <p>Equipos, puertos, páginas y hallazgos en un árbol, con su origen.</p>
+        </div>
+        <div class="step">
+          <div class="snum">03</div>
+          <h4>Mira qué falta</h4>
+          <div class="scode">ariadna caminos</div>
+          <p>Los caminos sin probar, con lo último primero.</p>
+        </div>
+        <div class="step">
+          <div class="snum">04</div>
+          <h4>Apunta</h4>
+          <div class="scode">ariadna resultado 22 falla "pide clave"</div>
+          <p>También cuenta lo que no funcionó: si consigues un acceso, vuelve a proponerlo.</p>
+        </div>
+        <div class="step">
+          <div class="snum">05</div>
+          <h4>Entrega</h4>
+          <div class="scode">report generate --map</div>
+          <p>El informe con el mapa incluido y un aviso si un hallazgo no tiene evidencia.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- BLUE FLOW -->
   <section id="blue" class="sec" style="padding-top: 40px;">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
@@ -190,6 +241,82 @@
     </div>
   </section>
 
+  <!-- JANO FLOW -->
+  <section id="incidente" class="sec" style="padding-top: 40px;">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
+      <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
+        <p class="eyebrow" style="color: #6aaeff;">URB Blue · JANO</p>
+        <h2 class="h2">De una captura<br>a una cronología.</h2>
+        <p class="sub">Te dan una captura y unos registros sin saber qué pasó. JANO los ordena y tú decides qué cuenta.</p>
+      </div>
+      <div class="steps blue rv2">
+        <div class="rail" aria-hidden="true"></div>
+        <div class="step">
+          <div class="snum">01</div>
+          <h4>Importa</h4>
+          <div class="scode">ingest pcap captura.pcap</div>
+          <p>Necesita <span class="kbd">tshark</span>. Los registros web se añaden con <span class="kbd">ingest web</span>.</p>
+        </div>
+        <div class="step">
+          <div class="snum">02</div>
+          <h4>Lee los hechos</h4>
+          <div class="scode">jano</div>
+          <p>La línea temporal del caso, con lo llamativo marcado y su motivo.</p>
+        </div>
+        <div class="step">
+          <div class="snum">03</div>
+          <h4>Guarda la prueba</h4>
+          <div class="scode">jano evidencia H-012</div>
+          <p>Guarda en el caso las líneas o paquetes originales con su SHA-256.</p>
+        </div>
+        <div class="step">
+          <div class="snum">04</div>
+          <h4>Exporta</h4>
+          <div class="scode">jano exporta</div>
+          <p>Lo que has marcado, tus hipótesis y qué cubren los datos.</p>
+        </div>
+        <div class="step dev">
+          <div class="snum">05</div>
+          <h4>Crea la regla</h4>
+          <span class="stt stt-dev" style="align-self: flex-start;">◌ En desarrollo</span>
+          <p>VULCANO convertirá un hecho en una regla y la probará antes de activarla.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GOD FLOW -->
+  <section id="recordar" class="sec" style="padding-top: 40px;">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
+      <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
+        <p class="eyebrow" style="color: #ffd666;">God Mode · ODÍN y MÍMIR</p>
+        <h2 class="h2">Encuentra el comando<br>sin salir a buscarlo.</h2>
+        <p class="sub">ODÍN sabe lo que URB puede hacer. MÍMIR, lo que ya hiciste tú.</p>
+      </div>
+      <div class="steps three god rv2">
+        <div class="rail" aria-hidden="true"></div>
+        <div class="step">
+          <div class="snum">01</div>
+          <h4>Pregunta</h4>
+          <div class="scode">odin comparar dos escaneos</div>
+          <p>Te propone comandos del manual y deja escrito el que elijas.</p>
+        </div>
+        <div class="step">
+          <div class="snum">02</div>
+          <h4>Recuerda</h4>
+          <div class="scode">mimir ffmpeg</div>
+          <p>Encuentra el comando que funcionó y la carpeta donde lo lanzaste.</p>
+        </div>
+        <div class="step">
+          <div class="snum">03</div>
+          <h4>Revisa y lanza</h4>
+          <div class="scode">Enter</div>
+          <p>Ninguno de los dos ejecuta nada: el comando queda en la línea y decides tú.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- NEXT -->
   <section class="wrap" style="padding-bottom: 120px;">
     <a class="nextp rv" href="seguridad.html">
@@ -212,6 +339,7 @@
       <div style="display: flex; flex-wrap: wrap; gap: 22px;">
         <a class="flink" href="index.html">Inicio</a>
         <a class="flink" href="entornos.html">Entornos</a>
+        <a class="flink" href="herramientas.html">Herramientas</a>
         <a class="flink" href="modulos.html">Módulos</a>
         <a class="flink" href="seguridad.html">Seguridad</a>
         <a class="flink" href="instalar.html">Instalar</a>
