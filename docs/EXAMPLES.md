@@ -9,8 +9,8 @@ repositorio):
 
 ```bash
 workspace new soc-demo                      # crea y selecciona un workspace de investigación
-ingest windows ~/urb-tools/tests/fixtures/blue_windows.csv# importa eventos de Windows
-ingest linux ~/urb-tools/tests/fixtures/blue_linux.log --year 2026 --tz UTC# importa registros de Linux
+ingest windows ~/urb-tools/tests/fixtures/blue_windows.csv  # importa eventos de Windows
+ingest linux ~/urb-tools/tests/fixtures/blue_linux.log --year 2026 --tz UTC  # importa registros de Linux
 sources                                     # procedencia, hash y calidad de lo importado
 events --id 4625                            # eventos de acceso fallido
 detect rules                                # reglas disponibles
