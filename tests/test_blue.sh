@@ -151,3 +151,55 @@ for args in (['workspace','new','demo'], ['ingest','windows',sys.argv[1]], ['det
 PY
     [[ $? -eq 0 ]] || _fail 'offline flow failed'
 }
+
+# Un workspace tal como lo dejaba la 1.0: base sin versión, con datos y un caso
+_blue_v1() {
+    _URB blue workspace new viejo >/dev/null
+    rm "$HOME/urb-blue/viejo/blue.sqlite3"
+    PYTHONPATH="$URB_HOME/lib" python3 -B - "$HOME/urb-blue/viejo/blue.sqlite3" <<'PY'
+import sys
+from blue_store import SCHEMA, connect
+db = connect(sys.argv[1])
+db.executescript(SCHEMA)
+db.execute("INSERT INTO sources(sha256,filename,kind,imported_at,timezone,year,records,snapshot) VALUES('aa','viejo.csv','windows','2026-11-12','',NULL,5,'aa.source')")
+for n in range(5):
+    db.execute("INSERT INTO events(source_id,record,timestamp_original,timestamp_utc,host,event_type,username,ip,result,message) "
+               "VALUES(1,?,?,?,'PC','4625','ana','192.0.2.7','failure','x')", (n + 2, f'2026-11-12T10:0{n}:00Z', f'2026-11-12T10:0{n}:00.000000+00:00'))
+db.commit()
+PY
+}
+
+test_blue_old_workspace_migrates_with_backup() {
+    command -v python3 >/dev/null || return 0
+    _blue_v1
+    local dir="$HOME/urb-blue/viejo" before copy
+    before="$(python3 -c 'import sqlite3,sys; print("\n".join(sqlite3.connect(sys.argv[1]).iterdump()))' "$dir/blue.sqlite3")"
+    # Varias terminales a la vez: una migra, las demás esperan
+    local i pids=()
+    for i in 1 2 3 4; do _URB blue status >"$HOME/s$i" 2>&1 & pids+=($!); done
+    for i in "${pids[@]}"; do wait "$i" || _fail "migration failed: $(cat "$HOME"/s*)"; done
+    assert_contains "$(cat "$HOME/s1")" 'Events: 5'
+    copy=("$dir"/blue.sqlite3.v1-*.bak)
+    assert_eq "${#copy[@]}" 1
+    assert_eq "$(stat -c '%a' "${copy[0]}")" 600
+    assert_eq "$(python3 -c 'import sqlite3,sys; print("\n".join(sqlite3.connect(sys.argv[1]).iterdump()))' "${copy[0]}")" "$before"
+    # Lo que ya hacía la 1.0 sigue igual sobre la base migrada
+    assert_contains "$(_URB blue sources)" 'viejo.csv | 5'
+    assert_contains "$(_URB blue detect run)" '1 created'
+    assert_contains "$(_URB blue events show E-005)" '192.0.2.7'
+    assert_status 0 _URB blue ingest linux "$FIXTURES/blue_linux.log"
+    assert_contains "$(_URB blue sources)" 'SRC-002 | linux'
+    # Una base de una versión posterior no se toca
+    python3 -c 'import sqlite3,sys; sqlite3.connect(sys.argv[1]).execute("PRAGMA user_version=99")' "$dir/blue.sqlite3"
+    assert_contains "$(_URB blue status 2>&1)" 'newer URB-Tools'
+}
+
+test_blue_failed_migration_changes_nothing() {
+    command -v python3 >/dev/null || return 0
+    _blue_v1
+    local dir="$HOME/urb-blue/viejo"
+    # Una tabla con el mismo nombre hace fallar la migración a mitad
+    python3 -c 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute("CREATE TABLE facts(x)"); db.commit()' "$dir/blue.sqlite3"
+    assert_status 1 _URB blue status
+    assert_eq "$(python3 -c 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); print(db.execute("PRAGMA user_version").fetchone()[0], db.execute("SELECT count(*) FROM events").fetchone()[0], len(db.execute("PRAGMA table_info(events)").fetchall()))' "$dir/blue.sqlite3")" '0 5 11'
+}

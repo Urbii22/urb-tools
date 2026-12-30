@@ -64,6 +64,118 @@ CREATE TABLE IF NOT EXISTS history (
 );
 """
 
+# Versión 2: capturas de red, registro web, hechos de JANO y listas. Se guarda en
+# PRAGMA user_version; las bases anteriores tienen un 0. Las columnas nuevas llevan
+# valor por defecto, así que la 1.0 puede seguir abriendo una base migrada.
+VERSION = 2
+KINDS = ('windows', 'linux', 'web', 'pcap')
+SOURCES_V2 = """
+CREATE TABLE sources_v2 (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, sha256 TEXT NOT NULL UNIQUE,
+ filename TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('windows','linux','web','pcap')),
+ imported_at TEXT NOT NULL, timezone TEXT, year INTEGER,
+ records INTEGER NOT NULL DEFAULT 0, rejected INTEGER NOT NULL DEFAULT 0,
+ snapshot TEXT NOT NULL UNIQUE,
+ host TEXT NOT NULL DEFAULT '', clock_offset REAL NOT NULL DEFAULT 0,
+ scope TEXT NOT NULL DEFAULT '', tool TEXT NOT NULL DEFAULT '', coverage TEXT NOT NULL DEFAULT ''
+)"""
+EVENTS_V2 = ("end_utc TEXT", "proto TEXT NOT NULL DEFAULT ''", "src_port INTEGER", "dst_ip TEXT NOT NULL DEFAULT ''",
+             "dst_port INTEGER", "name TEXT NOT NULL DEFAULT ''", "method TEXT NOT NULL DEFAULT ''",
+             "path TEXT NOT NULL DEFAULT ''", "status INTEGER", "bytes_out INTEGER", "bytes_in INTEGER",
+             "packets INTEGER", "packet INTEGER", "stream TEXT NOT NULL DEFAULT ''", "detail TEXT NOT NULL DEFAULT ''")
+TABLES_V2 = (
+    """CREATE TABLE ioc_lists (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, sha256 TEXT NOT NULL UNIQUE, filename TEXT NOT NULL,
+ imported_at TEXT NOT NULL, entries INTEGER NOT NULL, rejected INTEGER NOT NULL
+)""",
+    """CREATE TABLE iocs (
+ list_id INTEGER NOT NULL REFERENCES ioc_lists(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('ip','net','domain')),
+ value TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', PRIMARY KEY(list_id, value)
+)""",
+    "CREATE TABLE host_names (ip TEXT PRIMARY KEY, name TEXT NOT NULL, origin TEXT NOT NULL)",
+    """CREATE TABLE facts (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, engine TEXT NOT NULL,
+ kind TEXT NOT NULL, start_utc TEXT NOT NULL, end_utc TEXT NOT NULL, who TEXT NOT NULL, text TEXT NOT NULL,
+ why TEXT NOT NULL, labels TEXT NOT NULL, noise INTEGER NOT NULL, stale INTEGER NOT NULL DEFAULT 0,
+ suggestion TEXT NOT NULL DEFAULT '', clues TEXT NOT NULL DEFAULT '[]', other TEXT NOT NULL DEFAULT '',
+ decision TEXT NOT NULL DEFAULT '' CHECK(decision IN ('','accepted','discarded')), reason TEXT NOT NULL DEFAULT ''
+)""",
+    """CREATE TABLE fact_events (
+ fact_id INTEGER NOT NULL REFERENCES facts(id) ON DELETE CASCADE, event_id INTEGER NOT NULL REFERENCES events(id),
+ PRIMARY KEY(fact_id, event_id)
+) WITHOUT ROWID""",
+    """CREATE TABLE case_facts (
+ case_id INTEGER NOT NULL REFERENCES cases(id), fact_id INTEGER NOT NULL REFERENCES facts(id),
+ created TEXT NOT NULL, PRIMARY KEY(case_id, fact_id)
+)""",
+    "CREATE TABLE jano_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+)
+
+
+def migrate(db, path=None):
+    """Lleva la base a VERSION en una sola transacción. Con path, antes la copia."""
+    version = db.execute('PRAGMA user_version').fetchone()[0]
+    if version == VERSION:
+        return False
+    if version > VERSION:
+        raise ValueError('this workspace was created by a newer URB-Tools; update before opening it')
+    db.execute('PRAGMA foreign_keys=OFF')   # no tiene efecto dentro de una transacción
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        if db.execute('PRAGMA user_version').fetchone()[0] == VERSION:   # otra terminal llegó antes
+            db.rollback()
+            return False
+        if path is not None:
+            backup_database(path)
+        db.execute(SOURCES_V2)
+        db.execute('INSERT INTO sources_v2(id,sha256,filename,kind,imported_at,timezone,year,records,rejected,snapshot) '
+                   'SELECT id,sha256,filename,kind,imported_at,timezone,year,records,rejected,snapshot FROM sources')
+        db.execute('DROP TABLE sources')
+        db.execute('ALTER TABLE sources_v2 RENAME TO sources')
+        for column in EVENTS_V2:
+            db.execute('ALTER TABLE events ADD COLUMN ' + column)
+        for table in TABLES_V2:
+            db.execute(table)
+        if db.execute('PRAGMA foreign_key_check').fetchone():
+            raise ValueError('workspace database has broken references; nothing was changed')
+        db.execute(f'PRAGMA user_version={VERSION}')
+        db.commit()
+        return True
+    except BaseException:
+        db.rollback()
+        raise
+    finally:
+        db.execute('PRAGMA foreign_keys=ON')
+
+
+def backup_database(path):
+    """Copia completa junto a la base, antes de cambiar su formato."""
+    stamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    target = path.with_name(f'{path.name}.v1-{stamp}.bak')
+    os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    source, copy = sqlite3.connect(str(path), timeout=15), sqlite3.connect(str(target))
+    try:
+        source.backup(copy)
+        if copy.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+            raise ValueError('could not verify the backup copy; nothing was changed')
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+    finally:
+        copy.close()
+        source.close()
+    return target
+
+
+def open_database(path):
+    db = connect(path)
+    try:
+        migrate(db, path)
+        return db
+    except BaseException:
+        db.close()
+        raise
+
 
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
@@ -85,6 +197,7 @@ def create_database(path):
     try:
         db.executescript(SCHEMA)
         db.commit()
+        migrate(db)
     finally:
         db.close()
 

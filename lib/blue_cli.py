@@ -8,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from blue_store import connect, create_database, now, parse_id, valid_name, visible, clean
+from blue_store import create_database, open_database, now, parse_id, valid_name, visible, clean
 from blue_ingest import ingest, snapshot
 from blue_detect import run as detect
 
@@ -210,7 +210,7 @@ def main():
     if args.command == 'workspace':
         workspace(args); return
     path = active()
-    db = connect(path / 'blue.sqlite3')
+    db = open_database(path / 'blue.sqlite3')
     db.row_factory = sqlite3.Row
     try:
         if args.command == 'status':
