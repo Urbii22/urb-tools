@@ -150,7 +150,7 @@ class Reader:
     def __init__(self):
         self.conns, self.queries, self.done = OrderedDict(), {}, []
         self.requests, self.known, self.names = defaultdict(deque), {}, {}
-        self.other, self.packets, self.first, self.last = Counter(), 0, None, None
+        self.other, self.packets, self.first, self.last, self.ends = Counter(), 0, None, None, set()
 
     def feed(self, line):
         row = dict(zip(FIELDS, line.split("\t")))
@@ -204,9 +204,16 @@ class Reader:
         conn = self.conns.get(key)
         if conn is None:
             # Quien abre es el que manda SYN; sin él, el puerto bajo es el servidor
+            begins = proto != "tcp" or bool(flags & 0x02)
             turned = flags & 0x12 == 0x12 if proto == "tcp" and flags & 0x02 else sport < 1024 <= dport
+            # Paquetes sueltos de una conexión que ya se vio: mandan sus papeles
+            if not begins and ((src, sport), (dst, dport)) in self.ends:
+                turned = False
+            elif not begins and ((dst, dport), (src, sport)) in self.ends:
+                turned = True
             a, b = ((dst, dport), (src, sport)) if turned else ((src, sport), (dst, dport))
-            conn = self.conns[key] = {"proto": proto, "stream": key, "packet": number, "start": stamp, "end": stamp, "a": a, "b": b,
+            self.ends.add((a, b))
+            conn = self.conns[key] = {"begins": begins, "proto": proto, "stream": key, "packet": number, "start": stamp, "end": stamp, "a": a, "b": b,
                                       "out": 0, "back": 0, "packets": 0, "repeated": 0, "app": "", "name": "", "seen": "", "flags": 0, "reply": 0}
         way = "out" if (src, sport) == conn["a"] else "back"
         conn["flags" if way == "out" else "reply"] |= flags | 0x100
@@ -221,7 +228,7 @@ class Reader:
         key = f"{proto}:{a}>{b}"
         conn = self.conns.get(key)
         if conn is None:
-            conn = self.conns[key] = {"proto": "icmp", "stream": key, "packet": number, "start": stamp, "end": stamp, "a": (a, None), "b": (b, None),
+            conn = self.conns[key] = {"begins": True, "proto": "icmp", "stream": key, "packet": number, "start": stamp, "end": stamp, "a": (a, None), "b": (b, None),
                                       "out": 0, "back": 0, "packets": 0, "repeated": 0, "app": "", "name": "", "seen": "", "flags": 0, "reply": 0}
         conn["packets"] += 1
         conn["end"] = max(conn["end"], stamp)
@@ -246,8 +253,10 @@ class Reader:
             self.done.append(("dns", query))
         query["answered"], query["rcode"] = True, integer(get("dns.flags.rcode"))
         query["found"] = [ip for ip in map(normalize_ip, (row.get("dns.a", "") + SEP + row.get("dns.aaaa", "")).split(SEP)) if ip][:16]
-        for ip in query["found"]:
-            self.known[(client, ip)] = name
+        # _ldap._tcp… pregunta por un servicio: no es el nombre de ningún equipo
+        if not name.startswith("_"):
+            for ip in query["found"]:
+                self.known[(client, ip)] = name
 
     def http(self, row, conn, way, number, stamp, stream):
         methods = [m for m in row.get("http.request.method", "").split(SEP) if m]
@@ -308,6 +317,10 @@ class Reader:
     def state(conn):
         if conn["proto"] != "tcp":
             return "contesta" if conn["reply"] else "sin respuesta"
+        # Sin el principio y sin datos no se sabe nada: ni abierta ni rechazada. Un byte
+        # por paquete es solo la comprobación de que el otro sigue ahí (keep-alive)
+        if not conn["begins"] and conn["out"] + conn["back"] <= conn["packets"]:
+            return "resto"
         if conn["reply"] & 0x12 == 0x12 or conn["back"]:
             return "abierta"
         if conn["reply"] & 0x04:

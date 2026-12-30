@@ -31,6 +31,7 @@ class Net:
         network = self.conns + self.queries
         self.begin = min((e.t for e in network), default=0)
         self.told = defaultdict(list)      # (origen, destino) → qué más se sabe
+        self.beats = set()                 # (origen, destino) que se repiten a ritmo fijo
         self.used = set()                  # eventos que ya cuenta un hecho mejor
         self.streams = {(e.source, e.stream) for e in self.web if e.stream}
         self.groups, self.first = defaultdict(list), {}
@@ -203,11 +204,16 @@ def periodic(net):
             sizes = [e.out for e in items if e.type == "conn"]
             if len(sizes) > 4 and statistics.median(sizes) and sum(abs(s - statistics.median(sizes)) <= statistics.median(sizes) * 0.1 for s in sizes) > len(sizes) * 0.8:
                 fact.clues.append(f"casi siempre envía lo mismo, unos {amount(int(statistics.median(sizes)))}")
-            if len(fact.clues) > 1:
+            if not any(e.name and e.name != e.dst for e in items):
+                fact.clues.append("va directo a una IP, sin nombre de dominio")
+            if first.dport == 443 and any((e.source, e.stream) in net.streams for e in items):
+                fact.clues.append("usa el puerto 443, el de la web cifrada, pero habla sin cifrar")
+            if net.listed(first) or len(fact.clues) >= ctx.number("PERIODICA_INDICIOS"):
                 fact.suggestion = PROGRAM
                 fact.other = "un programa normal que consulta cada cierto tiempo: actualizaciones, correo, mensajería o monitorización"
             else:
                 fact.clues = []
+        net.beats.add((who, target))
         net.told[(who, target)].append(f"lo repite cada {lapse(seconds)}, {len(items)} veces")
         net.used.update(e.id for e in items if e.type == "conn")
         facts.append(fact)
@@ -330,7 +336,9 @@ def web(net):
                 text = f"{ctx.show(who)} pide {e.path} a {show_site(net, e)}" + (f" ({e.status})" if e.status else " (sin respuesta)")
             elif errors:
                 text += f", {count(errors, 'error', 'errores')}"
-            facts.append(Fact(f"visita|{who}|{site}|{group[0].id}", "visita", group[0].t, group[-1].t, ctx.show(who), text, group, about=(who, site)))
+            # Visitar webs de fuera es navegar, salvo que con ese sitio pase algo más
+            plain = group[0].dst and ctx.internal(who) and net.outside(group[0].dst) and not net.told[(who, site)] and not net.told[(who, group[0].dst)]
+            facts.append(Fact(f"visita|{who}|{site}|{group[0].id}", "visita", group[0].t, group[-1].t, ctx.show(who), text, group, noise=bool(plain), about=(who, site)))
     return facts
 
 
@@ -399,14 +407,16 @@ def forms(net, who, site, items):
                         break
                 else:
                     before.append(e)
+            # Si ya se cuenta como llamada periódica, no se repite como formulario
+            same_beat = not entry and {(who, site), (who, group[0].dst)} & net.beats
             verb = "envía el formulario" if method == "POST" else "pide, con contraseña,"
             place = f"{path} de {show_site(net, group[0])}"
             tries = before if entry else group
             why = []
-            if len(tries) >= minimum:
+            if len(tries) >= minimum and not same_beat:
                 why = [f"{len(tries)} envíos al mismo sitio en {lapse(tries[-1].t - tries[0].t)}", f"casi todos con la misma respuesta: {answer(same[0])}"]
             facts.append(Fact(f"formulario|{who}|{site}|{method}|{path}|{group[0].id}", "formulario", tries[0].t, tries[-1].t, ctx.show(who),
-                              f"{ctx.show(who)} {verb} {place}" + (f" {len(tries)} veces" if len(tries) > 1 else ""), tries, why, about=(who, site)))
+                              f"{ctx.show(who)} {verb} {place}" + (f" {len(tries)} veces" if len(tries) > 1 else ""), tries, why, noise=bool(same_beat), about=(who, site)))
             net.used.update(e.id for e in tries)
             if entry:
                 fact = Fact(f"parece-entrar|{who}|{site}|{path}|{entry.id}", "parece-entrar", entry.t, entry.t, ctx.show(who),
@@ -431,15 +441,19 @@ def connections(net):
         if not left:
             continue            # todas están ya dentro de un hecho que las explica mejor
         good = [e for e in left if alive(e)] or left
-        noise = special(first.dst) or special(who) or dport in INFRA or all((e.source, e.stream) in net.streams for e in left)
-        if not noise and net.outside(first.dst) and ctx.internal(who) and dport in WEB and any(map(alive, left)):
+        noise = special(first.dst) or special(who) or dport in INFRA or all(e.state == "resto" for e in left)
+        seen = all((e.source, e.stream) in net.streams for e in left)      # ya se cuentan como peticiones web
+        if not noise and net.outside(first.dst) and ctx.internal(who) and dport in WEB and any(map(alive, left)) \
+                and not (seen and (net.told[(who, target)] or net.told[(who, first.dst)])):
             surf[who] += left
             noise = True
+        noise = noise or seen
         if len(clients[(first.dst, dport)]) > 5 and net.outside(who):
             noise = True
         back, out = sum(e.back for e in items), sum(e.out for e in items)
         verb = "conecta con" if any(map(alive, items)) else "intenta conectar, sin respuesta, con" if all(e.state == "sin respuesta" for e in items) else "intenta conectar con"
         text = f"{ctx.show(who)} {verb} {net.shown(first)}{port(first)}" if proto != "icmp" else f"{ctx.show(who)} hace ping a {net.shown(first)}"
+        text += " (UDP)" if proto == "udp" else ""
         text += f", {count(len(items), 'vez', 'veces')}" if len(items) > 1 else ""
         if max(out, back) >= 1e6:
             text += f": envía {amount(out)} y recibe {amount(back)}"

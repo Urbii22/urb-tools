@@ -157,6 +157,23 @@ test_jano_capture_normal_traffic_marks_nothing() {
     assert_not_contains "$out" 'podría'
 }
 
+# Reproduce lo que fallaba con dos capturas reales de incidentes
+test_jano_capture_lessons_from_real_incidents() {
+    _tshark || return 0
+    _jws; _captura balizas >/dev/null
+    local out; out="$(_hechos)"
+    assert_eq "$out" "10:00:02   10.0.0.5 conecta con 10.0.0.2:88  [PCAP]
+10:00:20 ! 10.0.0.5 conecta con 203.0.113.85:443 cada 60 s, 40 veces  [PCAP]
+  podría ser: un programa que llama a su servidor (4 indicios)
+10:01:10 ! 10.0.0.5 pregunta por telemetria.example, primera vez  [DNS]
+10:01:11 ! 10.0.0.5 conecta con telemetria.example:443 cada 5 min, 9 veces  [PCAP]
+10:01:41   10.0.0.5 navega por 1 sitio (certificados.example): recibe 939 bytes y envía 77 bytes  [PCAP]
+10:03:20   10.0.0.5 conecta con 10.0.0.2:49668  [PCAP]"
+    out="$(_jano "$(_jano --texto --filtro 'cada 60' | grep -o 'H-[0-9]*')")"
+    assert_contains "$out" 'va directo a una IP, sin nombre de dominio'
+    assert_contains "$out" 'habla sin cifrar'
+}
+
 test_jano_capture_scans() {
     _tshark || return 0
     _jws; _captura escaneo >/dev/null

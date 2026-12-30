@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capturas inventadas para probar JANO, escritas byte a byte.
 
-  python3 capturas.py incidente|normal|escaneo|web <salida.pcap>
+  python3 capturas.py incidente|normal|escaneo|web|balizas <salida.pcap>
   python3 capturas.py registro <salida.log> <segundos que atrasa o adelanta>
 
 Los equipos, dominios y direcciones son de documentación (RFC 5737 y 2606) o de
@@ -191,6 +191,26 @@ def web():
     return c
 
 
+def balizas():
+    """Lo que enseñaron dos capturas reales: programas que llaman por HTTP a una IP,
+    uno por el 443; telemetría normal; un controlador de dominio y restos."""
+    c, pc = Capture(), "10.0.0.5"
+    c.dns(1, pc, "_ldap._tcp.dc._msdcs.empresa.example", "10.0.0.2")
+    c.tcp(2, pc, "10.0.0.2", 88, [(">", b"k" * 200), ("<", b"k" * 900)])
+    for n in range(40):
+        c.tcp(20 + n * 60, pc, "203.0.113.85", 443, [(">", request("POST", "/fakeurl.htm", "203.0.113.85", b"CMD=POLL")), ("<", response(200, 60))])
+    c.dns(70, pc, "telemetria.example", "198.51.100.30")
+    for n in range(9):
+        c.tcp(71 + n * 300, pc, "198.51.100.30", 443, [(">", hello("telemetria.example")), (">", record(500 + n * n * 90)), ("<", record(300))])
+    c.dns(100, pc, "certificados.example", "198.51.100.31")
+    c.tcp(101, pc, "198.51.100.31", 80, [(">", request("GET", "/lista.crl", "certificados.example")), ("<", response(200, 900))])
+    port = c.tcp(200, pc, "10.0.0.2", 49668, [(">", b"r" * 99), ("<", b"r" * 99)])
+    for t in (600, 1200):                 # la conexión ya se cerró; sobran paquetes
+        c.segment(t, "10.0.0.2", 49668, pc, port, 9, 9, 0x10, b"\0")
+        c.segment(t + 0.01, pc, port, "10.0.0.2", 49668, 9, 0, 0x04)
+    return c
+
+
 def web_log(path, shift=0):
     """El registro Apache del mismo tráfico que web(), con el reloj movido."""
     import time
@@ -208,4 +228,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "registro":
         web_log(sys.argv[2], int(sys.argv[3]))
         sys.exit()
-    {"normal": normal, "incidente": incidente, "escaneo": escaneo, "web": web}[sys.argv[1]]().save(sys.argv[2])
+    {"normal": normal, "incidente": incidente, "escaneo": escaneo, "web": web, "balizas": balizas}[sys.argv[1]]().save(sys.argv[2])
