@@ -175,6 +175,39 @@ if (( $+aliases[sessions] || $+galiases[sessions] )) || whence -w sessions >/dev
 else
     sessions() { "${URB_HOME}/bin/urb" sessions popup "" "" "$PWD"; }
 fi
+# Herramientas con nombre propio (commands/tools.names): nombre y corto en los
+# tres entornos; la forma por lo que hace, solo en el suyo.
+typeset -ga _urb_tool_ids _urb_tool_commands _urb_same
+_urb_tool_ids=() _urb_tool_commands=()
+if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
+    _urb_register_tool() {
+        local name="$1" id="$2" quiet="${3:-}"
+        if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
+            [[ -n "$quiet" ]] || print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb $id' instead."
+            return
+        fi
+        (( $+functions[_urb_$id] )) || functions[_urb_$id]='"${URB_HOME}/bin/urb" '"$id"' "$@"'
+        # noglob: una pregunta con ? o * no debe dar error
+        alias -- "$name=noglob _urb_$id"
+        _urb_tool_commands+=("$name")
+    }
+    while IFS='|' read -r _urb_id _urb_env _urb_role _urb_label _urb_rest; do
+        [[ "$_urb_id" =~ '^[a-z]{3,20}$' && "$_urb_env" =~ '^(god|red|blue)$' && "$_urb_role" =~ '^[a-z]{3,20}$' ]] || continue
+        _urb_tool_ids+=("$_urb_id")
+        _urb_register_tool "$_urb_id" "$_urb_id"
+        # El corto, solo si no encaja con otra herramienta
+        _urb_same=(${(M)${(f)"$(<"$URB_HOME/commands/tools.names")"}:#${_urb_id[1,3]}*})
+        (( ${#_urb_same} == 1 )) && _urb_register_tool "${_urb_id[1,3]}" "$_urb_id"
+        [[ "$_urb_env" == "${URB_PROFILE:-god}" ]] && _urb_register_tool "$_urb_role" "$_urb_id"
+        # Con tilde o en mayúsculas es lo mismo
+        _urb_register_tool "${_urb_id:u}" "$_urb_id" quiet
+        for _urb_rest in "${_urb_label%% *}" "${(L)_urb_label%% *}"; do
+            [[ "$_urb_rest" == (${_urb_id}|${_urb_id:u}) ]] || _urb_register_tool "$_urb_rest" "$_urb_id" quiet
+        done
+    done <"$URB_HOME/commands/tools.names"
+    unset _urb_id _urb_env _urb_role _urb_label _urb_rest _urb_same
+    unfunction _urb_register_tool
+fi
 unfunction _urb_register_context_command
 
 # --- 4. Autocompletado de 'urb' (GOD y RED) -------------------------------------------------
@@ -200,7 +233,7 @@ if (( $+functions[compdef] )); then
         local -a ids lines
         local REPLY line
         if (( CURRENT == 2 )); then
-            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual help version
+            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual help version "${_urb_tool_ids[@]}"
             return
         fi
         case "${words[2]}" in
@@ -360,7 +393,7 @@ if (( $+functions[compdef] )); then
             config)  (( CURRENT == 3 )) && compadd -- show path init edit set ;;
             scan)    (( CURRENT == 3 )) && compadd -- profiles results; _files ;;
             help)
-                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual
+                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual "${_urb_tool_ids[@]}"
                 elif [[ "${words[3]}" == red ]] && (( CURRENT == 4 )); then
                     compadd -- shell lab target recon scans services findings notes report context
                 fi ;;
