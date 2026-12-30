@@ -189,7 +189,20 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | `urb jano reloj` | Los relojes y el ajuste propuesto. `SRC-002 aplica` lo acepta, `SRC-002 +120` pone otro y `SRC-002 0` lo quita |
 | `urb jano nombra <IP> [nombre]` | Nombre con el que sale un equipo. Los que se ven en DHCP se ponen solos |
 | `urb jano historial` | Los relojes y nombres cambiados a mano, con su fecha |
-| `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros originales sale |
+| `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros sale. Con `--todo`, también las líneas o paquetes originales |
+
+**Historia del caso.** Estas órdenes usan el último caso abierto de BLUE o el que digas con `--caso C-001`.
+
+| Orden | Qué hace |
+|---|---|
+| `urb jano marca <H-012>` | Añade el hecho a la historia del caso; otra vez, lo quita |
+| `urb jano acepta <H-012>` | Acepta la sugerencia. En el informe sale como hipótesis |
+| `urb jano descarta <H-012> "motivo"` | Descarta la sugerencia. El hecho sigue ahí y el motivo queda en el historial del caso |
+| `urb jano evidencia <H-012>` | Guarda en el caso el hecho y sus líneas o paquetes originales, con su SHA-256 |
+| `urb jano wireshark <H-012>` | Abre la captura en ese punto y filtra sus paquetes |
+| `urb jano exporta [--output historia.md]` | Lo marcado, las hipótesis aceptadas, las evidencias y qué cubren los datos. Nunca pisa un archivo |
+
+La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en un formulario. Trátala como datos sensibles.
 
 **Capturas de red.** `urb blue ingest pcap captura.pcap` lee la captura con `tshark` (`sudo apt install tshark`), sin root y sin resolver nombres. Es opcional: sin él, JANO sigue con los registros. Los paquetes se agrupan en conexiones, consultas DNS y peticiones web. Nunca se guardan el contenido de los formularios ni los valores de los parámetros. Con `--ip`, `--from` y `--to` te quedas con una parte; a partir de 200 MB avisa y pregunta (`--whole` la lee entera).
 

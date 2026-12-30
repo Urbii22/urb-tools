@@ -14,7 +14,16 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
 
   jano --texto [--todo]        La línea temporal en texto (--todo: también el ruido)
   jano --texto --filtro maria  Solo los hechos que contienen esas palabras
-  jano H-012                   Por qué llama la atención y de qué registros sale
+  jano H-012 [--todo]          Por qué llama la atención y de qué registros sale
+                               (--todo: también las líneas o paquetes originales)
+
+  Con un caso de BLUE abierto (el último, o el que digas con --caso C-001):
+  jano marca H-012             Lo añade a la historia del caso, o lo quita
+  jano acepta H-012            Acepta la sugerencia, siempre como hipótesis
+  jano descarta H-012 "motivo"
+  jano evidencia H-012         Guarda el hecho y sus líneas o paquetes originales
+  jano wireshark H-012         Abre la captura en ese punto
+  jano exporta [--output historia.md]   La historia del caso en Markdown
 
   jano reloj [SRC-002 aplica|+120|0]   Corrige el reloj de una fuente (0 lo quita)
   jano nombra 10.0.0.5 PC-07   Pon nombre a una IP; sin nombre, lo quita

@@ -132,6 +132,25 @@ def history(db, kind, ident, text):
     db.execute('INSERT INTO history(object_type,object_id,created,action) VALUES(?,?,?,?)', (kind, ident, now(), text))
 
 
+def add_evidence(db, path, cid, source, name):
+    """Copia comprobada y de solo lectura en el caso. Devuelve su SHA-256."""
+    temp, sha = snapshot(source, path / 'evidence')
+    final = path / 'evidence' / (sha + '.evidence')
+    try:
+        with db:
+            if final.exists():
+                from blue_store import fingerprint
+                if final.is_symlink() or final.stat().st_nlink != 1 or fingerprint(final) != sha: raise ValueError('invalid existing evidence snapshot')
+            else:
+                os.link(temp, final)
+                os.chmod(final, 0o400)
+            db.execute('INSERT INTO evidence(case_id,filename,sha256,path,created) VALUES(?,?,?,?,?)', (cid,clean(name),sha,final.name,now()))
+            history(db,'case',cid,'evidence added: '+sha)
+        return sha
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def cases(db, path, args):
     if args.action == 'list':
         for r in db.execute('SELECT * FROM cases ORDER BY id'):
@@ -175,21 +194,7 @@ def cases(db, path, args):
         print('Case updated')
     elif args.action == 'evidence':
         if not args.extra: raise ValueError('usage: cases evidence C-001 <file>')
-        temp, sha = snapshot(args.extra, path / 'evidence')
-        final = path / 'evidence' / (sha + '.evidence')
-        try:
-            with db:
-                if final.exists():
-                    from blue_store import fingerprint
-                    if final.is_symlink() or final.stat().st_nlink != 1 or fingerprint(final) != sha: raise ValueError('invalid existing evidence snapshot')
-                else:
-                    os.link(temp, final)
-                    os.chmod(final, 0o400)
-                db.execute('INSERT INTO evidence(case_id,filename,sha256,path,created) VALUES(?,?,?,?,?)', (cid,clean(Path(args.extra).name),sha,final.name,now()))
-                history(db,'case',cid,'evidence added: '+sha)
-            print(f'Evidence copied: sha256={sha}')
-        finally:
-            temp.unlink(missing_ok=True)
+        print(f'Evidence copied: sha256={add_evidence(db, path, cid, args.extra, Path(args.extra).name)}')
 
 
 def pcap_scope(args):

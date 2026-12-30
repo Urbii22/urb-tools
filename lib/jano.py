@@ -14,6 +14,7 @@ import sqlite3
 import sys
 
 import blue_cli
+import jano_case
 from blue_iocs import Watch
 from blue_store import clean, normalize_ip, now, open_database, parse_id, parse_timezone, visible
 from jano_facts import ENGINE, Context, count, logins, watched
@@ -182,6 +183,41 @@ def do_name(db, path, args, zone):
     print(f"{ip} se llama ahora {name}" if name else f"{ip} vuelve a salir como IP")
 
 
+# --- Lo que hace la persona con un hecho ---------------------------------------------------
+def do_mark(db, path, args, zone):
+    case, row = pick_case(db, args.case), fact(db, args.words[0])
+    done = jano_case.mark(db, case, row)
+    print(f"{visible('H', row['id'])} {'marcado en' if done else 'deja de estar marcado en'} {visible('C', case)}")
+
+
+def do_accept(db, path, args, zone):
+    case, row = pick_case(db, args.case), fact(db, args.words[0])
+    jano_case.decide(db, case, row, "accepted")
+    print(f"{visible('H', row['id'])}: aceptada como hipótesis en {visible('C', case)}")
+
+
+def do_discard(db, path, args, zone):
+    case, row = pick_case(db, args.case), fact(db, args.words[0])
+    jano_case.decide(db, case, row, "discarded", args.words[1])
+    print(f"{visible('H', row['id'])}: sugerencia descartada. El hecho sigue en la línea temporal")
+
+
+def do_evidence(db, path, args, zone):
+    case, row = pick_case(db, args.case), fact(db, args.words[0])
+    saved = jano_case.evidence(db, path, case, row, detail(db, row, zone))
+    print(f"Guardado en {visible('C', case)}: {', '.join(saved)}")
+
+
+def do_open(db, path, args, zone):
+    print(jano_case.wireshark(db, path, fact(db, args.words[0])))
+
+
+def do_export(db, path, args, zone):
+    case = pick_case(db, args.case)
+    text = jano_case.story(db, case, zone, zone_name(zone), coverage(db, zone))
+    print(f"Historia de {visible('C', case)} en {jano_case.export(db, path, case, text, args.output)}")
+
+
 def do_log(db, path, args, zone):
     for row in db.execute("SELECT * FROM jano_log ORDER BY id"):
         print(f"{row['created']}  {row['action']}")
@@ -346,11 +382,16 @@ class Parser(argparse.ArgumentParser):
 
 
 def do_show(db, path, args, zone):
-    print("\n".join(detail(db, fact(db, args.words[0]), zone)))
+    row = fact(db, args.words[0])
+    print("\n".join(detail(db, row, zone)))
+    if args.all:
+        print("\nOriginales:\n" + "\n".join(jano_case.originals(db, path, row)))
 
 
 # orden → (función, cuántas palabras lleva como mínimo y como máximo)
-COMMANDS = {"reloj": (do_clock, 0, 2), "nombra": (do_name, 0, 2), "historial": (do_log, 0, 0)}
+COMMANDS = {"reloj": (do_clock, 0, 2), "nombra": (do_name, 0, 2), "historial": (do_log, 0, 0),
+            "marca": (do_mark, 1, 1), "acepta": (do_accept, 1, 1), "descarta": (do_discard, 2, 2), "evidencia": (do_evidence, 1, 1),
+            "wireshark": (do_open, 1, 1), "exporta": (do_export, 0, 0)}
 
 
 def main():

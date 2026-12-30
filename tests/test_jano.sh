@@ -281,3 +281,66 @@ test_jano_names() {
     assert_contains "$(_jano --texto)" 'desde 10.0.0.5'
     assert_status 1 _jano nombra nadie X
 }
+
+test_jano_case_story_and_decisions() {
+    _jws; local i out file; local -a files
+    for (( i = 0; i < 6; i++ )); do _ssh "$HOME/auth.log" $(( i * 2 )) Failed root 203.0.113.9; done
+    _ssh "$HOME/auth.log" 30 Accepted root 203.0.113.9
+    printf 'Timestamp,EventID,Host,User,IP,Message\n2026-11-12T10:05:00Z,4624,PC,ana,10.0.0.5,"dos\nlíneas"\n2026-11-12T12:05:00Z,4624,PC,eva,10.0.0.6,una\n' >"$HOME/w.csv"
+    _URB blue ingest linux "$HOME/auth.log" >/dev/null; _URB blue ingest windows "$HOME/w.csv" >/dev/null
+    assert_contains "$(_jano marca H-001 2>&1)" 'no hay ningún caso abierto'
+    _URB blue cases new 'Acceso raro *1*' >/dev/null
+    assert_contains "$(_jano marca H-002)" 'marcado en C-001'
+    assert_contains "$(_jano acepta H-001 2>&1)" 'no tiene ninguna sugerencia'
+    assert_status 2 _jano descarta H-002
+    assert_status 0 _jano acepta H-002
+    assert_contains "$(_jano marca H-003)" 'marcado en C-001'
+    assert_contains "$(_jano marca H-003)" 'deja de estar marcado'
+    assert_contains "$(_URB blue cases show C-001)" 'H-002 «podría ser acceso con contraseña adivinada» aceptada como hipótesis'
+    assert_contains "$(_jano H-003 --todo)" 'dos líneas'
+    # Evidencia: el hecho y sus líneas tal cual, en solo lectura y con huella
+    assert_contains "$(_jano evidencia H-002)" 'H-002.md, H-002-SRC-001.log'
+    files=("$HOME"/urb-blue/caso/evidence/*.evidence); assert_eq "${#files[@]}" 2
+    out="$(cat "${files[@]}")"
+    assert_contains "$out" "$(cat "$HOME/auth.log")"
+    assert_contains "$out" "SHA-256 \`$(sha256sum <"$HOME/auth.log" | cut -d' ' -f1)\`"
+    assert_eq "$(stat -c %a "${files[0]}")" 400
+    # Historia: lo marcado, la hipótesis aceptada y nada más
+    out="$(_jano exporta)"; file="${out##* en }"; out="$(cat "$file")"
+    assert_contains "$out" '# C-001 · Acceso raro \*1\*'
+    assert_contains "$out" '**12/11/2026 10:00:30** root inicia sesión en srv desde 203.0.113.9 tras 6 fallos (H-002, LOG)'
+    assert_contains "$out" '## Hipótesis'
+    assert_contains "$out" 'Otra explicación: la persona se equivocó'
+    assert_not_contains "$out" 'ana inicia'
+    assert_status 0 _jano exporta
+    assert_status 0 _jano exporta --output "$HOME/h.md"
+    assert_contains "$(_jano exporta --output "$HOME/h.md" 2>&1)" 'ya existe'
+    # Descartada: el hecho sigue, la sugerencia no, y el informe tampoco la lleva
+    assert_status 0 _jano descarta H-002 'era ana con el teclado en otro idioma'
+    assert_not_contains "$(_jano --texto)" 'podría ser'
+    assert_not_contains "$(_jano exporta --output "$HOME/h2.md" >/dev/null; cat "$HOME/h2.md")" 'Hipótesis'
+    # Lo que has usado no se pierde aunque cambien los límites
+    mkdir -p "$XDG_CONFIG_HOME/urb-tools"; printf 'FALLOS_ACCESO="50"\n' >"$XDG_CONFIG_HOME/urb-tools/jano.conf"
+    assert_contains "$(_jano --texto)" 'H-002  root inicia sesión en srv desde 203.0.113.9 tras 6 fallos  [LOG]  (ya no sale'
+}
+
+test_jano_capture_evidence_and_wireshark() {
+    _tshark || return 0
+    _jws; _captura escaneo >/dev/null; _URB blue cases new caso >/dev/null
+    local id file bin="$HOME/bin"
+    id="$(_jano --texto --filtro '200 puertos' | grep -o 'H-[0-9]*')"
+    assert_contains "$(_jano evidencia "$id")" "$id-SRC-001.pcapng"
+    for file in "$HOME"/urb-blue/caso/evidence/*.evidence; do
+        [[ "$(head -c 4 "$file" | od -An -tx1 | tr -d ' ')" == 0a0d0d0a ]] || continue
+        assert_eq "$(tshark -r "$file" 2>/dev/null | wc -l)" 402
+    done
+    assert_contains "$(_jano "$id" --todo)" '[RST, ACK]'
+    mkdir -p "$bin"; printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"$HOME/args"\n' >"$bin/wireshark"; chmod +x "$bin/wireshark"
+    assert_contains "$(env -u DISPLAY -u WAYLAND_DISPLAY URB_WIRESHARK="$bin/wireshark" "$URB_HOME/bin/urb" jano wireshark "$id" 2>&1)" 'necesita un escritorio'
+    assert_contains "$(DISPLAY=:9 URB_WIRESHARK="$bin/wireshark" _jano wireshark "$id")" 'se abre en el paquete 1 de escaneo.pcap'
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$HOME/args" ]] && break; sleep 0.2; done
+    assert_contains "$(cat "$HOME/args")" 'tcp.stream in {0,1,2'
+    # Una copia alterada no sirve como evidencia
+    file=("$HOME"/urb-blue/caso/sources/*.source); chmod u+w "${file[0]}"; printf x >>"${file[0]}"
+    assert_contains "$(_jano evidencia "$id" 2>&1)" 'no coincide con su huella'
+}
