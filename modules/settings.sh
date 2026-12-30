@@ -103,6 +103,7 @@ urb_doctor() {
                   "less:less:log paging" "sudo:sudo:privileged nmap profiles" \
                   "tmux:tmux:God Mode (urb god)" "zsh:zsh:God Mode (urb god)" \
                   "python3:python3:BLUE and service inventory" "git:git:updates and revision checks" \
+                  "tshark:tshark:network captures in JANO (urb jano)" "wireshark:wireshark:open a JANO fact in the capture" \
                   "flock:util-linux:workspace changes" "busctl:systemd:QTerminal panel control" \
                   "nano:nano:notes and snippets")
     for t in "${req[@]}"; do

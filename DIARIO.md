@@ -711,14 +711,36 @@ Resultado (WSL): 262 tests, 2 de ellos nuevos · `shellcheck -S warning` sin avi
 
 **Al integrar en `main`:** merge normal de `feat/ariadna`, que contiene las otras dos. Con «Squash and merge» rama a rama, la segunda da conflicto. **Al actualizar:** cerrar y abrir de nuevo GOD, RED y BLUE; una sesión abierta antes no tiene los nombres nuevos.
 
+## 2026-12-30 · JANO, la línea temporal de un caso (rama `feat/jano`, encima de `feat/ariadna`)
+
+`urb jano` convierte lo importado en BLUE en hechos con su hora, su motivo y los registros de los que salen. Reglas fijas, sin IA ni red.
+
+- **Heredado:** workspaces, importación de Windows y Linux, casos y evidencias de BLUE. **Modificado:** la base pasa al formato 2, con copia previa. **Creado:** fuentes `pcap` y `web`, listas propias, motor de hechos, pantalla, historia del caso y ajuste de relojes.
+- **Decisiones:** `tshark` es opcional y va sin root. No se guardan contenidos de formularios ni valores de parámetros. Los límites están en `config/jano.conf`. Una sugerencia aceptada sale en el informe como hipótesis.
+- **Medido en WSL:** una captura inventada de 359 MB (44.471 registros) se importa en 16 s y los hechos se calculan en 3 s. La captura de tráfico normal, también inventada, no marca nada.
+- **Fallos encontrados al probar:** 99 s de cálculo con esa captura, un nombre de servidor con «|» que rompía JANO y una línea web que bloqueaba la importación. Los tres corregidos y con prueba.
+- **Fuera por ahora:** la tecla `v` (crear regla), porque VULCANO no existe todavía, y `odin explícame`, que necesita IA.
+- **Límite:** todas las capturas probadas son inventadas. Faltan las dos públicas de incidentes reales que pide la especificación.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Migración de BLUE al formato 2 | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali, con un workspace de la 1.0 |
+| Hechos de logs, web y capturas | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Listas propias (`urb blue iocs`) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Unión de fuentes y relojes | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Pantalla, historia y evidencias | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Abrir en Wireshark | ✅ | ✅ WSL, con un Wireshark simulado | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL, con tshark 4.6.4): 284 tests, 22 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
 ### Guía de revisión en Kali
 
-`feat/ariadna` contiene las tres piezas. Desde la carpeta del repositorio:
+`feat/jano` contiene las cuatro piezas. Desde la carpeta del repositorio:
 
 ```bash
 git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
 git fetch origin
-git switch feat/ariadna && git pull
+git switch feat/jano && git pull
 ./install.sh
 bash tests/run.sh                        # todo en verde antes de probar a mano
 urb red
@@ -742,6 +764,25 @@ mimir ariadna                            # busca lo que acabas de lanzar
 urb palette                              # escribe mimir, Enter, Enter y elige: queda escrito
 odin borrar un comando de la memoria     # propone urb mimir borra
 recon quick --target 192.0.2.1 --dry-run # avisa de que está fuera del alcance; no escanea
+```
+
+Para JANO, desde la carpeta del repositorio y con capturas inventadas:
+
+```bash
+command -v tshark || sudo apt install tshark
+python3 tests/fixtures/capturas.py incidente /tmp/incidente.pcap
+python3 tests/fixtures/capturas.py web /tmp/web.pcap
+python3 tests/fixtures/capturas.py registro /tmp/access.log 90
+urb blue workspace new revision-jano
+urb blue ingest pcap /tmp/incidente.pcap
+urb blue cases new "PC-07 se comporta raro"
+urb jano                                 # Enter, m, a, x, e y s; w abre Wireshark
+urb blue workspace new revision-web
+urb blue ingest pcap /tmp/web.pcap
+urb blue ingest web /tmp/access.log
+urb jano                                 # r corrige los 90 s; después sale WEB+PCAP
+urb blue workspace use <uno de la 1.0>   # si tienes alguno: se migra solo
+urb blue status && ls ~/urb-blue/*/*.bak # mismos datos y la copia al lado
 ```
 
 Qué mirar en QTerminal: que no se corte nada a 80×24, que `q` y `Ctrl+C` devuelvan la terminal intacta y que `Enter` en ODÍN y MÍMIR escriba sin lanzar.

@@ -192,6 +192,8 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | `urb jano historial` | Los relojes y nombres cambiados a mano, con su fecha |
 | `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros sale. Con `--todo`, también las líneas o paquetes originales |
 
+**Teclas de la pantalla.** `Enter` enseña los originales, `w` abre Wireshark, `m` marca, `a` acepta, `x` descarta con motivo, `e` guarda evidencia, `s` exporta, `/` filtra, `t` muestra el ruido, `r` corrige un reloj, `c` dice qué cubren los datos y `q` sale. Si no hay ningún caso abierto, lo crea al marcar.
+
 **Historia del caso.** Estas órdenes usan el último caso abierto de BLUE o el que digas con `--caso C-001`.
 
 | Orden | Qué hace |
@@ -340,7 +342,7 @@ Instala URB-Tools para tu usuario, sin root.
   - `--yes`: no pregunta nada (también acepta instalar paquetes).
   - `--no-deps`: no ofrece instalar paquetes del sistema.
   - `--link`: modo desarrollo. `urb` apunta al repositorio y los cambios se aplican al momento.
-- **Requisitos:** Bash ≥ 4.4. Obligatorios: `iproute2`, `procps`, `coreutils`, `awk`, `sed`, `findutils` y `ncurses-bin`. Opcionales: `nmap`, `python3`, `tmux`, `zsh`, `fzf`, `figlet`, `curl`, `iputils-ping` y `less`.
+- **Requisitos:** Bash ≥ 4.4. Obligatorios: `iproute2`, `procps`, `coreutils`, `awk`, `sed`, `findutils` y `ncurses-bin`. Opcionales: `nmap`, `python3`, `tmux`, `zsh`, `fzf`, `figlet`, `curl`, `iputils-ping`, `less` y, para las capturas de JANO, `tshark` y `wireshark`.
 - **Efectos:**
   - Copia la aplicación a `~/.local/lib/urb-tools`.
   - Crea los enlaces `~/.local/bin/urb` y `~/.local/bin/urb-help`.
