@@ -863,3 +863,19 @@ python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
 - README: imagen y enlaces a la web, BLUE y los módulos que faltaban en la tabla, y la sección de BLUE fuera de «Instalación», donde partía las instrucciones.
 - Comprobado: los 22 archivos publicados son idénticos a los de `main`. Tests de `main` en WSL: 232 en verde; ShellCheck, 0 avisos.
 - Pendiente: probar los botones de copiar con un clic y ver la imagen al compartir el enlace.
+
+## 2026-12-30 · Web: demo real y más protagonismo para la 1.0 (propuesta)
+
+Rama `feat/web-portada`, sin publicar. Responde a una revisión externa: la portada daba más peso a lo pendiente que a lo que ya funciona.
+
+| Pieza | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Demo de Panel, GOD, RED y BLUE (`site/demo.js`, `site/demo/`) | ✅ | ✅ Chrome a 320, 390, 1280 y 1920 px; teclado, sin animaciones y sin JavaScript | ⏳ Vista previa privada |
+| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 170 enlaces, sin errores | ⏳ Vista previa privada |
+
+Las grabaciones son sesiones reales de la 1.0 en WSL, con usuario, equipo, red y accesos inventados. Falta repetirlas en Kali.
+
+Fallos de la 1.0 vistos al grabar, sin corregir:
+
+- `urb monitor`: a 80 columnas la fila de RAM se sale del recuadro y pisa la siguiente. `modules/monitor.sh` no recorta esa línea.
+- `urb scan`: con menos de 64 columnas, la línea de progreso ocupa dos filas y se repite en cada fotograma.
