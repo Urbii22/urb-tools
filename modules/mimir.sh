@@ -127,7 +127,7 @@ _mim_deliver() {
         if _prod_copy "$tmp" 2>/dev/null; then msg_ok "Copiado al portapapeles."; fi
         rm -f -- "$tmp"
     fi
-    msg_dim "Dentro de GOD, RED o BLUE, 'mimir' lo deja escrito en la terminal."
+    msg_dim "Para que quede escrito, usa 'mimir' en la terminal de GOD, RED o BLUE."
     ui_pause "Pulsa una tecla para volver"
     ui_resume
     return 1

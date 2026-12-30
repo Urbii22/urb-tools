@@ -175,6 +175,9 @@ palette_main() {
         for item in "${items[@]}"; do printf '%s\n' "${item/|/  }"; done
         return 0
     fi
+    # Solo las herramientas pueden entregar un comando a la Zsh de URB
+    local pick="${URB_PICK_OUT:-}" rc
+    unset URB_PICK_OUT
     ui_install_traps
     ui_screen_enter
     query="${query//[[:cntrl:]]/}"
@@ -223,8 +226,17 @@ palette_main() {
             continue
         fi
         read -r -a args <<< "$cmd"
-        if [[ "$selected" == workspaces || "$selected" == productivity || "$selected" == tasks ||
-              " ${NAME_IDS[*]} " == *" $selected "* ]]; then
+        if [[ " ${NAME_IDS[*]} " == *" $selected "* ]]; then
+            ui_screen_leave
+            URB_PICK_OUT="$pick" "${URB_HOME}/bin/urb" "${args[@]}"; rc=$?
+            # Ha dejado un comando elegido: se vuelve a la terminal para verlo
+            [[ -n "$pick" && -s "$pick" ]] && break
+            # ODÍN y los errores escriben en la terminal: que dé tiempo a leerlos
+            if (( rc )) || [[ "$selected" == odin ]]; then ui_pause; fi
+            ui_screen_enter
+            continue
+        fi
+        if [[ "$selected" == workspaces || "$selected" == productivity || "$selected" == tasks ]]; then
             ui_screen_leave
             "${URB_HOME}/bin/urb" "${args[@]}"
             ui_screen_enter

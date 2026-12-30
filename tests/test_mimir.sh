@@ -82,6 +82,36 @@ test_names_are_documented_and_complete() {
     done
 }
 
+test_mimir_delivers_from_urb_and_palette() {
+    _mhave || return 0
+    export TMPDIR="$HOME/tmp"; mkdir -p "$TMPDIR"
+    _mlog 1 0 "$HOME" 'touch lanzado'
+    _mstart
+    _mkeys 'urb --no-anim mimir lanzado' Enter
+    _mwait '1 resultado'
+    _mkeys Enter
+    _mwait '❯ touch lanzado'
+    _mkeys C-u; _mkeys 'clear; urb palette' Enter
+    _mwait 'PALETTE'
+    _mkeys -l 'mimir'; _mwait '1 matches'
+    _mkeys Enter; _mwait '[1] Run'
+    _mkeys Enter; _mwait '1 resultado'
+    # Al elegir, la paleta también se cierra y el comando queda en la línea
+    _mkeys Enter
+    _mwait '❯ touch lanzado'
+    _mkeys C-u; _mkeys 'clear; urb god ask comparar escaneos' Enter
+    _mwait 'q salir'
+    _mkeys Enter
+    _mwait '❯ urb red scans diff'
+    sleep 0.3
+    assert_fail test -e "$HOME/lanzado"
+    # El resto de órdenes sigue igual, con su código de salida
+    _mkeys C-u; _mkeys 'clear; urb nada-de-esto; echo "rc=$? [$URB_PICK_OUT]"' Enter
+    _mwait 'rc=2 []'
+    assert_eq "$(find "$TMPDIR" -name 'urb-pick.*' | wc -l)" 0
+    _mstop
+}
+
 test_names_in_zsh_respect_existing_commands() {
     _mhave || return 0
     local out
@@ -335,7 +365,7 @@ test_mimir_outside_urb_shell_shows_the_command() {
     _mim_keys() { sleep 1.5; printf '\n'; sleep 1; printf ' '; sleep 0.5; printf 'q'; sleep 0.3; }
     DISPLAY='' WAYLAND_DISPLAY='' _dpty "$HOME/out" '--no-color mimir' _mim_keys 24 80
     assert_eq "$(_drc "$HOME/out")" 0
-    assert_ok grep -aq 'lo deja escrito en la terminal' "$HOME/out"
+    assert_ok grep -aq "usa 'mimir' en la terminal" "$HOME/out"
     assert_fail test -e "$HOME/no-lanzar"
     _dstty_same
     _dscreen_restored "$HOME/out"

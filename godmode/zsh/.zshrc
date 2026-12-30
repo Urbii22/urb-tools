@@ -179,16 +179,18 @@ fi
 # tres entornos; la forma por lo que hace, solo en el suyo.
 typeset -ga _urb_tool_ids _urb_tool_commands _urb_same
 _urb_tool_ids=() _urb_tool_commands=()
+# Un canal de entrega heredado sería de otra shell
+unset URB_PICK_OUT
 if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     [[ -r "${URB_GOD_DIR:-}/zsh/mimir.zsh" ]] && source "$URB_GOD_DIR/zsh/mimir.zsh"
-    # Abre una herramienta y recoge lo elegido: el comando queda escrito en la
+    # Abre urb y recoge lo elegido en la herramienta: el comando queda escrito en la
     # línea, nunca se lanza. También puede cambiar la carpeta de esta shell.
     _urb_pick() {
-        local id="$1" out rc content; shift
-        if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$id" "$@"; return; fi
+        local id="$1" out rc content
+        if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$@"; return; fi
         out="$(command mktemp "${TMPDIR:-/tmp}/urb-pick.XXXXXXXX")" || return 1
         {
-            URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$id" "$@"; rc=$?
+            URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
             content="$(<"$out")"
         } always { command rm -f -- "$out" }
         case "$content" in
@@ -224,6 +226,30 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     done <"$URB_HOME/commands/tools.names"
     unset _urb_id _urb_env _urb_role _urb_label _urb_rest _urb_same
     unfunction _urb_register_tool
+    # ¿Es el nombre de una herramienta? (también corto, con tilde o en mayúsculas)
+    _urb_is_tool() {
+        emulate -L zsh
+        local word="${(L)1}" pair line
+        for pair in áa ée íi óo úu; do word="${word//${pair[1]}/${pair[2]}}"; done
+        [[ "$word" =~ '^[a-z]{3,20}$' ]] || return 1
+        for line in "${(f)$(<"$URB_HOME/commands/tools.names")}"; do
+            [[ "${line%%|*}" == ${word}* ]] && return 0
+            [[ -n "${2:-}" && "$line" == *"|$2|$word|"* ]] && return 0
+        done
+        return 1
+    }
+    # `urb mimir`, `urb god ask` o `urb palette` también dejan escrito el comando.
+    # Lo demás pasa tal cual al urb de siempre.
+    if (( ! $+aliases[urb] && ! $+galiases[urb] && ! $+functions[urb] )); then
+        urb() {
+            local -a words=("${(@)@:#-*}")
+            if [[ "${words[1]:-}" == palette ]] || _urb_is_tool "${words[1]:-}" ||
+                { [[ "${words[1]:-}" == (god|red|blue) ]] && _urb_is_tool "${words[2]:-}" "${words[1]}"; }; then
+                _urb_pick "$@"
+            elif (( $+commands[urb] )); then command urb "$@"
+            else "${URB_HOME}/bin/urb" "$@"; fi
+        }
+    fi
 fi
 unfunction _urb_register_context_command
 

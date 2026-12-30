@@ -168,7 +168,7 @@ Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿d
 | `mimir pausa` · `mimir reanuda` | Deja de apuntar comandos, o vuelve a hacerlo |
 | `mimir estado` | Si está apuntando, cuántos comandos hay y dónde se guardan |
 
-**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. Fuera de la Zsh de URB, por ejemplo desde la paleta, el comando se enseña y se copia al portapapeles si es posible.
+**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
 
 **Orden.** Primero los favoritos, después lo que funcionó y por último el resto, siempre de más a menos reciente. Un comando repetido sale una vez, con sus usos y la carpeta donde funcionó por última vez. `✔` significa que alguna vez terminó con código 0, `✘` que siempre ha fallado y `-` que se interrumpió.
 
