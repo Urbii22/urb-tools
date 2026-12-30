@@ -108,6 +108,7 @@ EOF
 ${C_BOLD}REPORT${C_RESET} (offline Markdown from recorded lab data)
   urb red report preview                         Print the report
   urb red report generate [--output <path>]      Create a new report, never overwrite
+  Add --map to either one to include the ARIADNA map.
   Findings without evidence are listed as a warning first.
   Default: <lab>/reports/report-<timestamp>.md; report.md remains untouched.
 EOF

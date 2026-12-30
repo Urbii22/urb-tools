@@ -4,15 +4,6 @@
 source "$URB_HOME/tests/test_scans.sh"
 for _f in $(compgen -A function test_); do unset -f "$_f"; done; unset _f
 
-test_report_warns_about_missing_evidence() {
-    _newlab
-    _scan 0 '127.0.0.1|tcp|22|open|ssh||'
-    _URB red findings add 'Sin pruebas' >/dev/null
-    assert_contains "$(_URB red report preview 2>&1 >/dev/null)" 'Findings without evidence: F-001'
-    assert_ok _URB red report generate --output "$HOME/i.md"
-    assert_status 2 _URB red report preview --otra
-}
-
 _ari() { _URB ariadna "$@"; }
 _scan() { _run "t_default_2026111$1-090000" $(( 1794300000 + $1 * 86400 )) 1 "${@:2}"; }
 # Añade a un XML qué puertos dijo nmap que miraba
@@ -111,6 +102,18 @@ test_ariadna_parallel_steps_are_all_kept() {
     _newlab
     local i; for i in 1 2 3 4 5 6; do _ari paso "paso $i" >/dev/null & done; wait
     assert_eq "$(_ari --texto | grep -o 'P-00[0-9]' | sort -u | wc -l)" 6
+}
+
+test_ariadna_report_map_and_missing_evidence() {
+    _newlab
+    _scan 0 '127.0.0.1|tcp|22|open|ssh||'
+    _URB red findings add 'Sin pruebas' >/dev/null
+    assert_contains "$(_URB red report preview 2>&1 >/dev/null)" 'Findings without evidence: F-001'
+    assert_not_contains "$(_URB red report preview 2>/dev/null)" 'Mapa de la auditoría'
+    assert_contains "$(_URB red report preview --map 2>/dev/null)" 'Mapa de la auditoría: demo'
+    assert_ok _URB red report generate --map --output "$HOME/i.md"
+    assert_contains "$(<"$HOME/i.md")" 'Mapa de la auditoría'
+    assert_status 2 _URB red report preview --otra
 }
 
 test_recon_web_only_gets_linked_pages() {

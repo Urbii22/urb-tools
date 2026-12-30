@@ -103,15 +103,20 @@ red_scans() {
 }
 
 red_report() {
-    local action="${1:-}" py f
-    local -a bare=()
+    local action="${1:-}" py map=0 f
+    local -a rest=() bare=()
     (( $# > 0 )) && shift
     case "$action" in -h|--help|help) red_help report; return ;; esac
     _red_require_lab || return 1
     case "$action" in
-        preview) [[ $# == 0 ]] || { msg_err "Usage: urb red report preview"; return 2; } ;;
-        generate) if [[ $# == 2 && "$1" == --output ]]; then shift; elif [[ $# != 0 ]]; then msg_err "Usage: urb red report generate [--output <path>]"; return 2; fi ;;
-        *) msg_err "Usage: urb red report preview | generate [--output <path>]"; return 2 ;;
+        preview|generate)
+            for py in "$@"; do if [[ "$py" == --map ]]; then map=1; else rest+=("$py"); fi; done
+            set -- "${rest[@]}" ;;
+    esac
+    case "$action" in
+        preview) [[ $# == 0 ]] || { msg_err "Usage: urb red report preview [--map]"; return 2; } ;;
+        generate) if [[ $# == 2 && "$1" == --output ]]; then shift; elif [[ $# != 0 ]]; then msg_err "Usage: urb red report generate [--output <path>] [--map]"; return 2; fi ;;
+        *) msg_err "Usage: urb red report preview | generate [--output <path>] [--map]"; return 2 ;;
     esac
     py="$(svc_python)" || { msg_err "python3 is required for reports"; return 127; }
     scn_sync "$LAB_ROOT" || { msg_err "$SCN_ERR"; return 1; }
@@ -121,7 +126,7 @@ red_report() {
         fnd_read "$f" && (( ${#F_EVIDENCE[@]} == 0 )) && bare+=("$F_ID")
     done < <(fnd_files "$LAB_ROOT")
     (( ${#bare[@]} )) && msg_warn "Findings without evidence: ${bare[*]}  (urb red findings evidence <ID> <file>)" >&2
-    "$py" -B "$URB_HOME/lib/investigation.py" "$action" "$LAB_ROOT" "$@"
+    URB_REPORT_MAP="$map" "$py" -B "$URB_HOME/lib/investigation.py" "$action" "$LAB_ROOT" "$@"
 }
 
 # --- Servicios ----------------------------------------------------------------------

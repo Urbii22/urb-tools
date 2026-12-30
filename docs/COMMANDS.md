@@ -470,8 +470,9 @@ Una ausencia no equivale a cerrado; perfiles distintos o resultados parciales
 limitan la comparación.
 
 `urb red report preview` muestra Markdown basado en los datos del laboratorio.
-Antes de sacarlo, avisa de los hallazgos sin ninguna evidencia.
-`urb red report generate [--output <ruta>]` crea un informe nuevo: por defecto
+`--map` añade el mapa de ARIADNA. Antes de sacarlo, avisa de los hallazgos sin
+ninguna evidencia.
+`urb red report generate [--output <ruta>] [--map]` crea un informe nuevo: por defecto
 en `reports/` con nombre temporal único. Nunca sobrescribe un destino existente
 ni el `report.md` editable. Los informes y la comparación requieren Python 3
 con su biblioteca estándar y no hacen conexiones de red.
