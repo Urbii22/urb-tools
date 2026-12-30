@@ -794,3 +794,27 @@ urb blue status && ls ~/urb-blue/*/*.bak # mismos datos y la copia al lado
 ```
 
 Qué mirar en QTerminal: que no se corte nada a 80×24, que `q` y `Ctrl+C` devuelvan la terminal intacta y que `Enter` en ODÍN y MÍMIR escriba sin lanzar.
+
+## 2026-12-30 · Web preparada para la 2.0 (rama `feat/web-2.0`, encima de `feat/jano`)
+
+La web conserva su diseño y añade las herramientas de la 2.0. **No está publicada:** Pages despliega lo que llegue a `main` en `site/`, así que se integra después de `feat/jano` y de la revisión en Kali.
+
+- **Creado:** `herramientas.html`, `assets/og.png` (imagen al compartir el enlace) y los adornos de cada entorno: trenzado y runas en GOD, greca en RED y columnas en BLUE. Son dibujos de la web; la aplicación todavía no los tiene.
+- **Modificado:** menú y pie de todas las páginas, terminal animada de la portada, tres flujos nuevos, «Tus datos» en Seguridad, `python3` y `tshark` en Instalar y los módulos de la 1.0 que faltaban (paleta, workspaces, notas y tareas, temas, copias y actualización).
+- **Estado visible:** ODÍN, MÍMIR, ARIADNA y JANO salen como «Disponible». AQUILES, VULCANO y TÁRTARO, como «En desarrollo», sin comandos ni demo. Al terminar una pieza hay que buscar `stt-dev` en `site/`, cambiar la etiqueta y añadir su ejemplo.
+- **Ejemplos:** en `herramientas.html` son salidas reales de WSL con datos inventados, ajustadas al ancho. La frase de PC-07 sale de la prueba de JANO con la captura `incidente`. En la portada, la escena de RED es ilustrativa.
+
+| Feature | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Página de herramientas, flujos, seguridad y resto de textos | ✅ | ✅ Chrome headless a 1280 px; herramientas y flujos, también a 390 px | ⏳ al integrar en `main` |
+| Terminal de la portada con las cuatro herramientas | ✅ | ✅ Chrome headless, tres escenas a 1280 y 390 px | ⏳ |
+| Enlaces, anclas y cierre de etiquetas | ✅ | ✅ 7 páginas, sin fallos | ⏳ |
+| Imagen al compartir | ✅ | ⏳ solo se puede ver con la web publicada | ⏳ |
+
+Resultado (WSL): 285 tests en verde. En esta pasada no había `tshark`, así que las pruebas de JANO con capturas se saltaron; el código de la aplicación no cambia en esta rama.
+
+**Para verla en local**, desde la raíz del repositorio y en `http://127.0.0.1:8090`:
+
+```bash
+python3 -m http.server 8090 --bind 127.0.0.1 --directory site
+```
