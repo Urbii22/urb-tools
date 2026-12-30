@@ -84,6 +84,11 @@ _palette_rows() {
     if [[ -n "$WS_LAST" ]]; then
         catalog+=("reopen|Reopen $WS_LAST|ws reopen|último ultimo reconstruir workspace")
     fi
+    names_load
+    for key in "${!NAME_IDS[@]}"; do
+        id="${NAME_IDS[key]}"
+        catalog+=("$id|${NAME_LABELS[key]}|$id|${NAME_WORDS[key]} ${NAME_ROLES[key]} ${NAME_DESCS[key]}")
+    done
     for key in "${WS_NAMES[@]}"; do
         catalog+=("ws-$key|$key|ws open $key|workspace espacio")
     done
@@ -214,11 +219,12 @@ palette_main() {
             continue
         fi
         if (( UI_CHOICE == 1 )); then
-            _palette_save "$favorites" "$selected" "${#_PALETTE[@]}" "$mode" || { msg_warn "Cannot save favorites"; ui_pause; }
+            _palette_save "$favorites" "$selected" "$(( ${#_PALETTE[@]} + ${#NAME_IDS[@]} ))" "$mode" || { msg_warn "Cannot save favorites"; ui_pause; }
             continue
         fi
         read -r -a args <<< "$cmd"
-        if [[ "$selected" == workspaces || "$selected" == productivity || "$selected" == tasks ]]; then
+        if [[ "$selected" == workspaces || "$selected" == productivity || "$selected" == tasks ||
+              " ${NAME_IDS[*]} " == *" $selected "* ]]; then
             ui_screen_leave
             "${URB_HOME}/bin/urb" "${args[@]}"
             ui_screen_enter
