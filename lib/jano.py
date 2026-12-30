@@ -86,6 +86,10 @@ def sync(db):
     db.execute("BEGIN IMMEDIATE")
     try:
         mark = signature(db, limits)
+        stored = db.execute("SELECT value FROM jano_state WHERE key='signature'").fetchone()
+        if stored and stored[0] == mark:       # otra terminal lo hizo mientras esperaba
+            db.rollback()
+            return False
         events = load(db)
         names = dict(tuple(r) for r in db.execute("SELECT ip,name FROM host_names"))
         facts = build(events, Context(limits, names, Watch(db)))
@@ -138,6 +142,15 @@ def clock_text(ident, guess):
     return f"el reloj de {visible('SRC', ident)} parece ir {abs(shift):g} s {way}: así coinciden {same} de {total} peticiones con la captura"
 
 
+def set_clock(db, ident, shift):
+    current = db.execute("SELECT clock_offset FROM sources WHERE id=?", (ident,)).fetchone()[0]
+    with db:
+        db.execute("UPDATE sources SET clock_offset=? WHERE id=?", (round(shift, 3), ident))
+        record(db, f"reloj de {visible('SRC', ident)}: de {current:+g} a {shift:+g} s")
+    sync(db)
+    return f"Reloj de {visible('SRC', ident)} ajustado a {shift:+g} s. La hora original no cambia."
+
+
 def do_clock(db, path, args, zone):
     if not args.words:
         offers = proposals(db)
@@ -158,11 +171,7 @@ def do_clock(db, path, args, zone):
         shift = float(args.words[1])
     else:
         raise ValueError(f"no entiendo el ajuste: {clean(args.words[1])}")
-    with db:
-        db.execute("UPDATE sources SET clock_offset=? WHERE id=?", (round(shift, 3), ident))
-        record(db, f"reloj de {visible('SRC', ident)}: de {current:+g} a {shift:+g} s")
-    sync(db)
-    print(f"Reloj de {visible('SRC', ident)} ajustado a {shift:+g} s. La hora original no cambia.")
+    print(set_clock(db, ident, shift))
 
 
 def do_name(db, path, args, zone):

@@ -268,6 +268,13 @@ test_jano_clock_and_joined_sources() {
     assert_status 0 _jano reloj SRC-002 0
     assert_contains "$(_jano --texto)" 'parece ir'
     assert_status 1 _jano reloj SRC-002 mucho
+    # Lo mismo desde la pantalla, siempre con confirmación
+    if command -v tmux >/dev/null; then
+        _jopen 80 24; _jwait 'SRC-002 va 125 s atrasado respecto a la captura · r lo corrige'
+        _jkeys r; _jwait '¿Mover SRC-002 +125 s?'; _jkeys n Enter; _jwait 'El reloj no se ha tocado'
+        _jkeys r; _jwait '¿Mover'; _jkeys s Enter; _jwait 'ajustado a +125 s'; _jwait 'WEB+PCAP'
+        _jclose; assert_status 0 _jano reloj SRC-002 0
+    fi
     assert_status 1 _jano reloj SRC-001 aplica
 }
 
@@ -383,7 +390,7 @@ test_jano_screen_reviews_a_case() {
     _jkeys x; _jwait 'Por qué la descartas'; _jkeys -l 'era ana'; _jkeys Enter; _jwait '↳ descartada: era ana'
     _jkeys s; _jwait 'Historia guardada en'
     _jkeys /; _jwait 'Filtrar:'; _jkeys -l ana; _jkeys Enter; _jwait '1/1 · filtro: ana'
-    _jkeys '?'; _jwait 'Que algo no salga'; _jkeys Escape; _jwait 'filtro: ana'
+    _jkeys '?'; _jwait 'más deprisa'; _jkeys End; _jwait 'Que algo no salga'; _jkeys Escape; _jwait 'filtro: ana'
     # Al salir, la terminal queda como estaba
     _jkeys q; _jwait 'fin=0'
     assert_not_contains "$(_jshot)" 'JANO'
@@ -417,4 +424,43 @@ test_jano_completion_and_context() {
     assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(urb jano marca ""); CURRENT=4; _urb_jano_words 3')" '-- H-001'
     assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(urb blue jano reloj ""); CURRENT=5; _urb_jano_words 4')" '-- SRC-001'
     assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(jano ""); CURRENT=2; _urb_jano_words 2')" 'marca acepta'
+}
+
+test_jano_hostile_names_and_volume() {
+    # Un nombre puesto por quien ataca no rompe nada ni mueve el terminal
+    _jws; python3 -B - "$URB_HOME" "$HOME" <<'P' || _fail 'hostile names or volume'
+import sys, time, types
+root, home = sys.argv[1:]
+sys.path[:0] = [root + "/lib", root + "/tests/fixtures"]
+import capturas
+c = capturas.Capture()
+for n in range(12):
+    c.tcp(n, "10.0.0.5", f"198.51.100.{n + 1}", 8000 + n, [(">", capturas.hello(f"a|b|{n}\x1b]0;x\x07\u202egpj.example")), ("<", b"x" * 50)])
+c.save(home + "/h.pcap")
+# Volumen: 30.000 puertos y 5.000 conexiones no pueden tardar minutos
+from jano_limits import read_limits
+from jano_facts import Context
+from jano_net import network
+def conn(n, t, ip, dst, dport, state):
+    return types.SimpleNamespace(id=n, t=t, end=t, type="conn", label="PCAP", ip=ip, dst=dst, dport=dport, proto="tcp", name="", state=state, source=1,
+                                 stream=f"tcp:{n}", out=0, back=0, result="", host="")
+events = [conn(n, n * 0.01, "203.0.113.9", "10.0.0.5", n + 1, "rechazada") for n in range(30000)]
+import random
+times = sorted(random.Random(1).uniform(400, 9000) for _ in range(5000))
+events += [conn(30000 + n, t, f"203.0.113.{n * 7919 % 200}", "10.0.0.5", 443, "abierta") for n, t in enumerate(times)]
+start = time.monotonic()
+facts = network(events, Context(read_limits()))
+assert time.monotonic() - start < 15, time.monotonic() - start
+assert any("prueba 30.000 puertos" in f.text for f in facts)
+assert any("recibe conexiones de 200 direcciones de fuera" in f.text for f in facts)
+P
+    # Una línea enorme y malintencionada tampoco bloquea la importación
+    python3 -c 'print("1.2.3.4 - " + "a [" * 200000)' >"$HOME/mala.log"
+    printf '1.2.3.4 - - [12/Nov/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 1\n' >>"$HOME/mala.log"
+    assert_contains "$(timeout 20 "$URB_HOME/bin/urb" blue ingest web "$HOME/mala.log")" 'accepted=1, rejected=1'
+    _tshark || return 0
+    _URB blue ingest pcap "$HOME/h.pcap" >/dev/null
+    assert_contains "$(_jano --texto)" 'a|b|0'
+    assert_not_contains "$(_jano --texto --todo)" $'\033'
+    assert_not_contains "$(_jano --texto --todo)" $'\u202e'
 }

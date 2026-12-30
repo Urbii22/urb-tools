@@ -27,6 +27,7 @@ e             guardar el hecho y sus originales como evidencia del caso
 s             exportar la historia del caso en Markdown
 /             filtrar por palabras (vacío: todos)
 t             mostrar también el ruido: accesos de servicio, conexiones normales…
+r             corregir el reloj de un servidor, si JANO propone un ajuste
 c             qué cubren los datos: tramos, huecos y lo que no se ha podido leer
 q o Esc       salir
 
@@ -133,8 +134,11 @@ class Screen:
         self.records = self.db.execute("SELECT count(*) FROM events").fetchone()[0]
         self.hidden = self.db.execute("SELECT count(*) FROM facts").fetchone()[0] - len(self.rows)
         self.cover = jano.coverage(self.db, self.zone)
-        offers = [line for line in self.cover if "parece ir" in line]
-        self.alert = offers[0].strip() if offers else ""
+        self.offer = next(iter(sorted(jano.proposals(self.db).items())), None)
+        self.alert = ""
+        if self.offer:
+            shift = self.offer[1][0]
+            self.alert = f"{visible('SRC', self.offer[0])} va {abs(shift)} s {'atrasado' if shift > 0 else 'adelantado'} respecto a la captura · r lo corrige"
         # Cuánto pasa en cada momento, para la línea de actividad
         self.times = [jano.epoch(r[0], r[1]) for r in self.db.execute(
             "SELECT e.timestamp_utc,s.clock_offset FROM events e JOIN sources s ON s.id=e.source_id WHERE e.timestamp_utc IS NOT NULL")]
@@ -348,6 +352,19 @@ class Screen:
             return
         self.load(row["id"])
 
+    def fix_clock(self):
+        if not self.offer:
+            self.note = "Los relojes cuadran, o no hay bastante para compararlos"
+            return
+        ident, (shift, same, total) = self.offer
+        if (self.ask(f"Coinciden {same} de {total} peticiones. ¿Mover {visible('SRC', ident)} {shift:+} s? s/n:") or "").lower() in ("s", "si", "sí"):
+            current = self.db.execute("SELECT clock_offset FROM sources WHERE id=?", (ident,)).fetchone()[0]
+            self.wait("Recalculando los hechos…")
+            self.note = jano.set_clock(self.db, ident, current + shift)
+            self.load()
+        else:
+            self.note = "El reloj no se ha tocado"
+
     def export(self):
         if self.need_case():
             text = jano_case.story(self.db, self.case, self.zone, jano.zone_name(self.zone), self.cover)
@@ -381,6 +398,8 @@ class Screen:
                         self.load()
                 elif key == "s":
                     self.export()
+                elif key == "r":
+                    self.fix_clock()
                 elif self.rows:
                     self.act(key.lower() if isinstance(key, str) else key)
             except (ValueError, OSError, sqlite3.Error) as error:
