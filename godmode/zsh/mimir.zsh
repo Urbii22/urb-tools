@@ -37,9 +37,9 @@ _urb_mimir_preexec() {
     # $1 es la línea tal como se escribió: un espacio delante significa «no apuntes»
     [[ -n "$1" && "$1" != [[:space:]]* && ${#1} -le 4000 && "$1" != *$'\0'* ]] || return 0
     [[ ! -e "$_urb_mimir_dir/pausa" ]] || return 0
-    # Las consultas a MÍMIR no se apuntan ($3 lleva los alias ya resueltos)
-    [[ "$3" == *_urb_mimir* ]] && return 0
-    [[ "$1" =~ '^((noglob[[:space:]]+)?urb[[:space:]]+(god[[:space:]]+)?)?(mim[a-z]*|recall)([[:space:]]|$)' ]] && return 0
+    # Las consultas a MÍMIR y ODÍN no se apuntan ($3 lleva los alias ya resueltos)
+    [[ "$3" == *_urb_(mimir|odin)* ]] && return 0
+    [[ "$1" =~ '^((noglob[[:space:]]+)?urb[[:space:]]+(god[[:space:]]+)?)?(mim[a-z]*|recall|odi[a-z]*|ask)([[:space:]]|$)' ]] && return 0
     _urb_mimir_secret "$1" && return 0
     _urb_mimir_cmd="$1" _urb_mimir_pwd="$PWD" _urb_mimir_start=$EPOCHREALTIME
 }

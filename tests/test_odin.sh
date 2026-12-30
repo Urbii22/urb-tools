@@ -36,3 +36,41 @@ import sys; sys.path.insert(0, sys.argv[1] + "/lib")
 import odin
 print("\n".join(sorted({path.split()[1] for path in odin.corpus()})))' "$URB_HOME")
 }
+
+test_odin_text_ids_and_no_match() {
+    local out
+    out="$(_ourb odin '¿qué evidencias respaldan f-3?')"
+    assert_eq "$(head -n 1 <<<"$out")" 'urb red findings show F-003'
+    assert_eq "$(_ourb god ask -n 1 resume C-001 | head -n 1)" 'urb blue cases show C-001'
+    assert_eq "$(_ourb odin -n 1 cómo lancé ffmpeg la otra vez | head -n 1)" 'urb mimir ffmpeg'
+    assert_status 1 _ourb odin asdf qwerty
+    assert_status 2 _ourb odin
+    assert_status 2 _ourb odin -n 9 algo
+    # Una pregunta es texto, venga lo que venga
+    # shellcheck disable=SC2016
+    _ourb odin '$(touch pwned)' '`touch pwned`' ../../etc $'\e]0;x\a' >/dev/null 2>&1
+    assert_fail test -e pwned
+    assert_contains "$(URB_PYTHON=/nonexistent _ourb odin escanear 2>&1)" 'urb manual'
+}
+
+test_odin_leaves_the_command_written_up_to_the_first_gap() {
+    command -v zsh >/dev/null && command -v tmux >/dev/null || return 0
+    source "$URB_HOME/tests/test_mimir.sh"
+    _mstart 80 24
+    _mkeys 'odin crear un laboratorio nuevo?' Enter
+    _mwait 'q salir'
+    assert_contains "$(_mscreen)" 'urb red lab new <nombre>'
+    assert_eq "$(_mscreen | awk 'length($0) > 80')" ''
+    _mkeys Enter
+    _mwait '❯ urb red lab new'
+    _mkeys -l 'X'; _mwait '❯ urb red lab new X'
+    _mkeys C-u; _mkeys 'ask' Enter
+    _mwait '¿Qué quieres hacer?'
+    _mkeys 'zzzz' Enter; _mwait 'nada claro'
+    _mkeys 'comparar escaneos' Enter; _mwait 'scans diff'
+    _mkeys C-c; sleep 0.3
+    _mkeys 'echo eco-$((40+2))' Enter; _mwait 'eco-42'
+    # Las preguntas no llenan la memoria de MÍMIR
+    assert_not_contains "$(_murb mimir 2>&1)" 'odin'
+    _mstop
+}

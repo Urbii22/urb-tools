@@ -100,6 +100,24 @@ Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una 
 
 La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb-tools/palette/` (respeta `XDG_DATA_HOME`). No registra lo que escribes en la shell ni los resultados. Con la salida redirigida o sin terminal, solo imprime la lista filtrada.
 
+## ODÍN — qué comando necesito
+
+Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De momento funciona **sin IA**: busca y ordena, no redacta. No usa la red, no lanza nada y necesita `python3`.
+
+`urb odin`, `urb god ask` y `urb odi` abren lo mismo. Dentro de URB basta con `odin` u `odi`, y en GOD también `ask`. No hacen falta comillas, ni siquiera con `?`.
+
+| Orden | Qué hace |
+|---|---|
+| `odin comparar dos escaneos` | Hasta cinco respuestas, de más a menos probable |
+| `odin qué pruebas tiene F-003` | Un identificador (`F-`, `S-`, `E-`, `A-` o `C-`) enseña el comando para verlo. ODÍN no lo abre por su cuenta |
+| `odin cómo lancé ffmpeg la otra vez` | Te lleva a buscarlo en MÍMIR |
+| `odin` | Pregunta tras pregunta. Enter vacío sale |
+| `odin --texto …` | Solo texto, para scripts. `-n 1` da una respuesta. Sale con código 1 si no encuentra nada |
+
+**Elegir.** Del `1` al `5` deja escrita esa respuesta, `Enter` la primera, `m` abre el manual y `q` sale. Los huecos como `<nombre>` no se escriben: el comando se corta ahí para que lo completes.
+
+**Límite.** Si tu pregunta usa palabras que no están en el manual, puede fallar. Prueba con otras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
+
 ## MÍMIR — la memoria de tu terminal
 
 Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. No usa IA, no sale del equipo y necesita `python3`.

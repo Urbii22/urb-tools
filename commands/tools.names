@@ -5,4 +5,5 @@
 #  Solo se añade una herramienta cuando ya funciona.
 #  Formato: id|entorno|por lo que hace|en pantalla|descripción|búsqueda en la paleta
 # =============================================================================
+odin|god|ask|ODÍN · Asistente|Dices qué quieres hacer y te da el comando del manual|asistente preguntar pregunta ayuda como
 mimir|god|recall|MÍMIR · Memoria|Busca comandos que ya lanzaste, notas y tareas|memoria historial comandos recordar history
