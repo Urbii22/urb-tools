@@ -278,7 +278,8 @@ test_mimir_broken_or_newer_store_keeps_notes() {
 # --- Pantalla -----------------------------------------------------------------------------
 test_mimir_enter_writes_without_running_and_i_changes_folder() {
     _mhave || return 0
-    mkdir -p "$HOME/destino"
+    mkdir -p "$HOME/destino" "$HOME/tmp"
+    export TMPDIR="$HOME/tmp"
     _mlog 1 0 "$HOME/destino" 'touch lanzado \ && echo "a\nb"'
     _mstart
     _mkeys 'mimir lanzado?' Enter
@@ -297,7 +298,7 @@ test_mimir_enter_writes_without_running_and_i_changes_folder() {
     _mkeys 'pwd > ~/donde' Enter
     sleep 0.5
     assert_eq "$(cat "$HOME/donde")" "$HOME/destino"
-    assert_eq "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'urb-pick.*' -user "$(id -u)" -mmin -1 | wc -l)" 0
+    assert_eq "$(find "$TMPDIR" -name 'urb-pick.*' | wc -l)" 0
     _mstop
 }
 
