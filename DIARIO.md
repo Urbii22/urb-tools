@@ -850,3 +850,9 @@ Si se elige, sustituye a `site/`: faltan la imagen al compartir y redirecciones 
 ```bash
 python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
 ```
+
+**Elegida por el autor el mismo día.** El rediseño pasa de `web-rediseno/` a `site/` y sustituye a la web anterior. Para verla en local, usar ahora `--directory site`.
+
+- `entornos`, `herramientas`, `flujos` y `modulos` redirigen a las páginas nuevas y conservan el destino (`flujos.html#incidente` abre esa tarea). Comprobado en Chrome headless.
+- Imagen para compartir nueva, `site/img/og.png`. Falta verla en un enlace real.
+- **Pendiente antes de publicar:** `main` no contiene ODÍN, MÍMIR, ARIADNA ni JANO, y la web los da como «Disponible».

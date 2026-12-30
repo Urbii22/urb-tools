@@ -6,9 +6,9 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 Cuatro ramas, cada una encima de la anterior: `feat/mimir` → `feat/odin` → `feat/ariadna` → `feat/jano`. La última las contiene todas. `main` no ha cambiado y `URB_VERSION` sigue en 1.0.
 
-Encima está `feat/web-2.0`, que solo cambia la web (`site/`) y está comprobada en Chrome, sin publicar. Se integra después de `feat/jano`, porque Pages publica lo que llega a `main`. Al terminar AQUILES, VULCANO o TÁRTARO, cambiar su etiqueta `stt-dev` en `site/`.
+Encima está `feat/web-2.0`, que solo cambia la web (`site/`) y está comprobada en Chrome, sin publicar. Se integra después de `feat/jano`, porque Pages publica lo que llega a `main`. Al terminar AQUILES, VULCANO o TÁRTARO, cambiar su etiqueta `state dev` en `site/`.
 
-`feat/web-rediseno`, encima de la anterior, añade una propuesta alternativa de web en `web-rediseno/`. Falta que el autor elija una de las dos. Si gana la nueva, sustituye a `site/` y necesita redirecciones desde las páginas antiguas.
+`feat/web-rediseno`, encima de la anterior, sustituye `site/` por el rediseño que ha elegido el autor. Sin publicar: `main` no contiene las cuatro herramientas que la web da como disponibles.
 
 | Campo | MÍMIR y nombres | ODÍN sin IA | ARIADNA y `recon web` | JANO |
 |---|---|---|---|---|
