@@ -813,6 +813,15 @@ La web conserva su diseño y añade las herramientas de la 2.0. **No está publi
 
 Resultado (WSL): 285 tests en verde. En esta pasada no había `tshark`, así que las pruebas de JANO con capturas se saltaron; el código de la aplicación no cambia en esta rama.
 
+**Repaso del mismo día:**
+
+- Herramientas dice «Cuatro herramientas listas. Tres en camino.» y ya no repite los nombres en una tabla final.
+- La portada cuenta para qué sirven las herramientas nuevas, en vez de «escrita en Bash».
+- Flujos usa cinco pestañas. Los enlaces directos, como `flujos.html#incidente`, abren la suya.
+- En móvil los ejemplos tienen su propia versión estrecha. En Herramientas es la misma salida con otros cortes de línea y algún texto resumido; en la portada, las líneas están abreviadas.
+- Comprobado en Chrome headless a 1280 y 390 px: ninguna línea cortada en las tres escenas, ningún ejemplo con desplazamiento lateral y el cambio de pestaña funciona.
+- Pendiente de mirar en QTerminal: `○` (no funcionó) y `◌` (sin probar) de ARIADNA casi no se distinguen en la web.
+
 **Para verla en local**, desde la raíz del repositorio y en `http://127.0.0.1:8090`:
 
 ```bash
