@@ -89,3 +89,65 @@ def metadata(lab):
         if separator:
             found.setdefault(key, value.strip())
     return found
+
+
+# --- Lo que escribe la persona --------------------------------------------------------
+class Campaign:
+    def __init__(self, lab):
+        self.lab = lab
+        self.path = lab / "ariadna" / "campaign.json"
+        self.exists = self.path.is_file()
+        self.data = {"version": VERSION, "scope": None, "next": 1, "steps": [], "marks": {}, "seen": []}
+        if self.exists:
+            try:
+                data = json.loads(self.path.read_text("utf-8"))
+                valid = isinstance(data, dict) and all(
+                    isinstance(data.get(k), t) for k, t in (("steps", list), ("marks", dict), ("seen", list), ("next", int)))
+            except (OSError, ValueError):
+                valid = False
+            if not valid:
+                raise Problem(f"El mapa está dañado y no se ha tocado: {self.path}")
+            if data.get("version") != VERSION:
+                raise Problem("El mapa es de otra versión de URB-Tools. Actualiza antes de abrirlo.")
+            self.data = data
+        self.target = metadata(lab).get("target", "")
+
+    @property
+    def scope(self):
+        # Sin apuntar nada, lo único permitido es el objetivo del laboratorio
+        return self.data["scope"] or {"allow": [self.target] if self.target else [], "by": "", "until": ""}
+
+    def save(self):
+        fd, temporary = tempfile.mkstemp(prefix=".campaign-", dir=self.path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as output:
+                json.dump(self.data, output, ensure_ascii=False, indent=1)
+                output.flush()
+                os.fsync(output.fileno())
+            os.replace(temporary, self.path)
+        except BaseException:
+            os.unlink(temporary)
+            raise
+
+    def log(self, node, result, text, access=""):
+        mark = self.data["marks"].setdefault(node, {})
+        mark.setdefault("log", []).append(
+            {"at": int(time.time()), "result": result, "text": clean(text, 1000), "access": clean(access, 80)})
+        mark.pop("discard", None)
+
+
+class locked:
+    """Bloquea el mapa mientras se lee, cambia y escribe."""
+
+    def __init__(self, lab):
+        self.lab = lab
+
+    def __enter__(self):
+        folder = self.lab / "ariadna"
+        folder.mkdir(mode=0o700, exist_ok=True)
+        self.handle = open(folder / ".lock", "w")
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+        return Campaign(self.lab)
+
+    def __exit__(self, *_):
+        self.handle.close()
