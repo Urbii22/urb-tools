@@ -1,6 +1,6 @@
 # URB-Tools 2.0: requisitos y funcionalidades
 
-**Documento de trabajo compartido · 29/12/2026**  
+**Documento de trabajo compartido · 30/12/2026**  
 Reúne las decisiones del autor y las propuestas revisadas con Claude y ChatGPT. Describe el producto deseado. El apartado «Lo que ya existe» detalla la base declarada del proyecto. Las pantallas, cifras y órdenes nuevas son ejemplos de diseño hasta que se prueben en Kali.
 
 ## Antes de trabajar en URB-Tools
@@ -78,7 +78,7 @@ La prueba del máster sirve para enseñar el producto. Su utilidad se mide el d�
 | RED | **AQUILES** (ejercicios activos de laboratorio), **ARIADNA** (lleva la campaña) | ARGOS, TEMIS, PANDORA, ODISEO |
 | BLUE | **JANO** (forense de red y logs), **VULCANO** (forja la regla) | COLISEO |
 | GOD | **ODÍN** (asistente: explica y cambia), **MÍMIR** (la memoria de tu terminal) | BIFROST |
-| Compartido | **TÁRTARO** (sesiones aisladas con Docker o microVM con Docker) | — |
+| Compartido | **TÁRTARO** (sesiones aisladas en contenedor, con perfiles de red) | MicroVM para TÁRTARO |
 
 ## Nombres y formas de llamarlas
 
@@ -126,7 +126,7 @@ Más reglas:
 | AQUILES | Gestionar ejercicios activos en un laboratorio privado autorizado | JANO reconstruye la evidencia y VULCANO evalúa la detección |
 | JANO | Relacionar hechos, fuentes y tiempos | VULCANO mantiene las reglas y sus versiones |
 | VULCANO | Probar reglas y mostrar su rendimiento | JANO conserva el contexto de cada evento |
-| TÁRTARO | Aplicar el aislamiento elegido y controlar las entradas y salidas | Cada herramienta interpreta sus propios datos |
+| TÁRTARO | Aplicar el aislamiento y el perfil de red elegidos, y controlar las entradas y salidas | Cada herramienta interpreta sus propios datos |
 
 ### Qué significa permitir la comunicación
 
@@ -253,6 +253,7 @@ En **Settings → IA** se elige quién responde en cada herramienta. Todas parte
 | ARIADNA | Nada: propone caminos con reglas | No usa | Funciona igual |
 | JANO y VULCANO | Nada: reglas fijas. Para una explicación, se pregunta a ODÍN por el caso | No usan | Funcionan igual |
 | AQUILES | Depende de la modalidad y del motor disponible | Pendiente de validación independiente | Consulta de sesiones, evidencias y comparativas existentes |
+| TÁRTARO | Nada por sí mismo. En los perfiles Modelo y AQUILES da paso al modelo elegido para la sesión | Local. Los demás, tras validarlos y con permiso | Resto de perfiles |
 
 **Separación de proveedores.** Los ajustes de ODÍN son para el asistente de URB. No se transfieren credenciales, conversaciones ni autorizaciones a ARTEX. La compatibilidad de cada integración externa se verifica por separado.
 
@@ -328,34 +329,193 @@ odin → URB busca y recorta datos  ──►  Ollama + GPU
 
 ## TÁRTARO · Aislamiento compartido · `urb tartaro`
 
-TÁRTARO abre una sesión desechable para probar un script, revisar archivos o trabajar con una copia de los datos de un caso. RED, BLUE y GOD pueden solicitarla. Cada herramienta conserva su función y TÁRTARO solo controla el entorno, los permisos y la salida de datos. Funciona sin IA.
+TÁRTARO abre una sesión desechable para probar un script, revisar archivos o trabajar con una copia de los datos de un caso. RED, BLUE y GOD pueden solicitarla. Cada herramienta conserva su función y TÁRTARO solo controla el entorno, los permisos, la red y la salida de datos. Funciona sin IA.
 
-### Dos perfiles en la 2.0
+**Estado: diseño, sin código.** Este apartado recoge el estudio de viabilidad y los cambios aprobados por el autor el 30/12/2026. Las órdenes, pantallas y cifras son propuestas hasta que se prueben en Kali.
 
-| Perfil | Cuándo usarlo | Qué aísla |
+### Qué cambia respecto a la primera propuesta
+
+| Antes | Ahora | Motivo |
 |---|---|---|
-| Contenedor Docker | Pruebas de dependencias y scripts de confianza | Procesos, archivos y recursos. Comparte el kernel del sistema que ejecuta Docker. |
-| MicroVM con Docker dentro | Pruebas que requieren un kernel independiente | La microVM aporta su propio kernel y ejecuta su propio motor Docker. Al cerrar se descartan el disco de trabajo y los contenedores de la sesión. |
+| Contenedor Docker | Contenedor con Podman sin root | No necesita un servicio permanente con permisos de administrador. Un fallo compromete menos. |
+| MicroVM en la 2.0 | MicroVM en la 2.1 | La Kali de desarrollo ya es una máquina virtual y hoy no parece ofrecer la virtualización anidada que necesita KVM. |
+| Sin red, o red de laboratorio | Cinco perfiles de red | Permite probar modelos y practicar en el laboratorio sin abrir toda la red. |
 
-**Antes de abrir.** URB muestra el perfil solicitado, los archivos de entrada, la red y los límites de CPU, RAM, disco y tiempo. Comprueba los requisitos de ese perfil. El motor de microVM queda por elegir. Si usa KVM y Kali ya está virtualizada, hay que comprobar que el hipervisor permite virtualización anidada y que KVM está disponible en Kali. Instalar Docker por sí solo no habilita las microVM.
+### Para qué sirve en cada entorno
 
-**Si falta aislamiento.** Si no puede aplicar el perfil o sus límites, TÁRTARO explica qué falta y cancela el inicio. Nunca sustituye una microVM por un contenedor ni ejecuta la tarea directamente en Kali. El resto de URB sigue disponible.
+| Entorno | Tarea | Perfil habitual | Adónde puede ir el resultado |
+|---|---|---|---|
+| BLUE | Abrir una evidencia dudosa sin exponer el resto del equipo | Cerrado | A un caso, con `cases evidence` o `ingest` |
+| RED | Ejecutar un script o una PoC descargada sin que vea tus archivos | Cerrado o Laboratorio | A `evidence/` del laboratorio elegido |
+| RED | Un ejercicio de AQUILES con un modelo | AQUILES | A la sesión de AQUILES |
+| GOD | Una terminal desechable para probar algo | Cerrado o Internet | A la carpeta que elija el usuario |
+
+**Para qué no sirve.** Un contenedor comparte el kernel con Kali, así que reduce el riesgo pero no lo elimina. No es un lugar para ejecutar malware real. Para eso hace falta una máquina virtual aparte, con instantánea y sin red ni carpetas compartidas. URB lo avisa antes de abrir la sesión.
+
+### Perfiles de red
+
+El aislamiento de archivos, permisos y recursos es igual en todos los perfiles. Solo cambia con qué puede conectar la sesión.
+
+| Perfil | Con qué puede conectar | Qué queda bloqueado | Uso |
+|---|---|---|---|
+| **Cerrado** (por defecto) | Nada | Toda la red | Archivos y scripts dudosos |
+| **Modelo** | Solo el intermediario de URB, que habla con el modelo elegido | Toda la red | Probar prompts, respuestas y scripts que consultan un modelo |
+| **Laboratorio** | Las IP y los puertos autorizados | Internet, DNS, Kali, el anfitrión y el resto de la red local | Lanzar herramientas contra tu máquina víctima |
+| **AQUILES** | El intermediario del modelo y los destinos autorizados del laboratorio | Lo mismo que en Laboratorio | Que el modelo proponga y se actúe en el laboratorio |
+| **Internet** | Internet | Kali, el anfitrión y las redes privadas | Descargar dependencias, sin datos de casos |
+
+- **Perfiles fijos.** El usuario elige uno y, en Laboratorio y AQUILES, escribe los destinos. No hay editor de reglas libres en la 2.0.
+- **Lo que no está permitido se bloquea,** tanto en IPv4 como en IPv6. Los destinos se indican por IP, no por nombre.
+- **El perfil no cambia con la sesión abierta.** Para ampliar permisos se cierra y se abre otra. Así una sesión que ha visto datos no gana una salida nueva.
+- **Internet pide confirmación en cada sesión** y no admite archivos de casos ni de laboratorios. Lo descargado se exporta, se revisa y entra como archivo en otra sesión con un perfil más cerrado.
+- **Elegir un perfil no autoriza un ataque.** El alcance y las confirmaciones los fija la herramienta que abre la sesión.
+
+#### El filtro va fuera del contenedor
+
+Si las reglas estuvieran dentro, el programa aislado o el propio modelo podrían intentar cambiarlas. Por eso se aplican desde fuera y el contenedor no recibe permisos para administrar la red (`NET_ADMIN`).
+
+- **Cerrado y Modelo** usan `--network none`: no hay red que filtrar.
+- **Laboratorio, AQUILES e Internet** necesitan una red propia de la sesión con reglas aplicadas antes de ejecutar la tarea. No se tocan las reglas del firewall de Kali. El mecanismo concreto con Podman sin root está por validar.
+- **Una red `--internal` no basta como única barrera.** Hay que comprobar también qué servicios de Kali y del anfitrión siguen accesibles.
+
+### El intermediario del modelo
+
+En los perfiles Modelo y AQUILES, el contenedor no conecta con el proveedor. Entrega la pregunta a un proceso de URB que está fuera, y este devuelve solo la respuesta. La propuesta es un socket propio de la sesión, para no abrir la red.
+
+```
+CONTENEDOR                 KALI                        MODELO
+programa ──► socket ──►  intermediario de URB  ──►  Ollama o proveedor
+         ◄── texto  ───  permisos y límites    ◄──  elegido
+```
+
+- **Las claves no entran.** El contenedor no ve credenciales ni la sesión de `claude` o `codex`.
+- **Solo preguntar y responder.** Ollama no pide contraseña y su API también permite gestionar modelos. El intermediario no expone esas funciones.
+- **Un modelo por sesión.** Se elige al abrir. Si falla, se avisa. Nunca se cambia de local a la nube.
+- **Con topes** de número de peticiones, tamaño y tiempo, para evitar bucles y gastos inesperados.
+- **La nube es una salida de datos.** Todo lo que vea el contenedor puede acabar en una pregunta. URB lo avisa y pide permiso. Con datos marcados como `sensible` solo se admite el modelo local.
+- **La respuesta es un dato, no una orden.** El intermediario no ejecuta nada.
+- **Se registran** la hora, el proveedor, el modelo, el tamaño y el resultado de cada petición, sin guardar su contenido.
+
+### AQUILES dentro de TÁRTARO
+
+- **TÁRTARO limita dónde puede actuar. AQUILES decide qué se hace.** Las confirmaciones de cada modalidad y los límites de la 2.0 se mantienen.
+- **Comprobación previa.** Antes de empezar, la sesión debe llegar al objetivo autorizado y no llegar a un destino de control. Si una de las dos pruebas falla, no empieza.
+- **Parada.** Al agotar el tiempo o pulsar parar se detiene el contenedor completo, con todos sus procesos.
+- **Sin dependencia obligada.** TÁRTARO funciona sin AQUILES, y las sesiones guardadas de AQUILES se consultan sin TÁRTARO.
+- **Límites que hay que probar.** Algunos escaneos de `nmap` necesitan `NET_RAW`, que no se concede por defecto. Se empieza por escaneos de conexión (`-sT`). Una reverse shell necesita un puerto de entrada, que se autorizaría uno a uno. También hay que comprobar con qué IP aparece la sesión en la captura y en los logs.
 
 ### Qué puede entrar y salir
 
-- **Entrada.** Solo copias de los archivos seleccionados, en modo de solo lectura. Sin acceso al directorio personal, las credenciales, las bases de datos de URB ni el socket Docker del anfitrión.
-- **Ejecución.** Usuario sin privilegios, sin red por defecto y con escritura limitada al espacio temporal. Una red privada de laboratorio requiere autorización expresa y debe quedar sin salida al exterior.
-- **Intercambio.** Al terminar, el usuario revisa los resultados y elige qué exporta y a qué caso. El módulo receptor valida los archivos antes de importarlos. Los datos sensibles conservan su marca y nunca se envían a la nube.
+- **Entrada.** Solo copias de los archivos seleccionados, en modo de solo lectura. Sin acceso al directorio personal, las credenciales, las bases de datos de URB ni el socket de Podman o Docker. Se rechazan los enlaces simbólicos y los archivos especiales.
+- **Ejecución.** Usuario sin privilegios, sin capacidades del sistema y sin poder ganarlas (`no-new-privileges`). El sistema del contenedor es de solo lectura y solo se escribe en espacios temporales con tamaño máximo.
+- **Salida.** La carpeta de resultados también tiene tamaño máximo. Al terminar, el usuario ve la lista y elige qué exporta y a qué caso. Solo salen archivos normales, sin permiso de ejecución y sin sobrescribir nada. Los enlaces se rechazan.
+- **Procedencia.** Cada exportación guarda su hash SHA-256, la sesión, el perfil y el destino. El módulo receptor valida los archivos antes de importarlos. La marca `sensible` se conserva.
+- **Requisito en BLUE.** `ingest` y `cases evidence` deben rechazar los enlaces simbólicos antes de conectarlos con TÁRTARO.
 - **Cierre.** Al salir, cancelar o agotar el tiempo, se detiene la sesión y se elimina su espacio temporal. Si la limpieza falla, URB lo avisa y señala los recursos pendientes. El registro conserva el identificador, el perfil, las horas, el estado y las exportaciones autorizadas, sin guardar el contenido de los archivos.
+
+### Límites por defecto
+
+Valores iniciales para probar. Se ajustan en la configuración y se muestran antes de abrir.
+
+| Recurso | Propuesta |
+|---|---|
+| Memoria | 512 MB, sin intercambio adicional |
+| CPU | 1 núcleo |
+| Procesos | 128 |
+| Tiempo | 15 minutos |
+| Espacio temporal | 256 MB |
+| Resultados | 100 MB |
+
+Los espacios temporales en memoria pueden contar para el límite de RAM. Hay que comprobar que las cifras funcionan juntas.
+
+### Cómo se usa
+
+```
+┌ TÁRTARO · Aislamiento ────────────────────────────────────────┐
+│ Perfil       Laboratorio                                      │
+│ Entrada      escaner.py (copia, solo lectura)                 │
+│ Red          10.10.10.5 · puertos 80 y 443                    │
+│ Límites      512 MB · 1 CPU · 15 min · salida 100 MB          │
+├───────────────────────────────────────────────────────────────┤
+│ ✓ no ve tus archivos            ✓ límites aplicados           │
+│ ✓ llega a 10.10.10.5            ✓ no llega a otros destinos   │
+├───────────────────────────────────────────────────────────────┤
+│ Enter abrir · e editar · q cancelar                           │
+└───────────────────────────────────────────────────────────────┘
+```
+
+Las marcas salen de comprobaciones hechas en ese momento, en un contenedor con la misma configuración. No se muestran por el hecho de haberla solicitado.
+
+| Orden propuesta | Qué hace |
+|---|---|
+| `urb tartaro check` | Dice qué perfiles se pueden usar y cómo arreglar lo que falta |
+| `urb tartaro open [--profile P] [ARCHIVO…]` | Abre una terminal aislada |
+| `urb tartaro run [--profile P] [--in ARCHIVO] -- ORDEN` | Ejecuta una orden y termina |
+| `urb tartaro list` | Enseña las sesiones y su estado |
+| `urb tartaro export SESIÓN` | Revisa y exporta los resultados antes de cerrarla |
+| `urb tartaro clean` | Borra solo los restos creados por TÁRTARO |
+
+- **Perfiles en la orden:** `closed`, `model`, `lab`, `aquiles` e `internet`. En `lab` y `aquiles` se añade `--allow IP:PUERTO` por cada destino.
+- **Desde cada entorno:** RED, BLUE y GOD abren el mismo código con el perfil y el destino ya propuestos. El HUD muestra el perfil mientras la sesión está abierta.
+- **Nombre corto:** `tar` ya es un programa del sistema y no se pisa. Dentro de URB se usa `tartaro`.
+
+### Si falta aislamiento
+
+Si no puede aplicar el perfil o alguno de sus límites, TÁRTARO explica qué falta y cancela el inicio. Nunca pasa a un perfil más abierto, quita un límite ni ejecuta la tarea directamente en Kali. El resto de URB sigue disponible.
+
+- **Requisitos:** Podman sin root, cgroup v2 para los límites de recursos y una imagen base ya descargada.
+- **Imagen:** versión fijada por su hash. Se descarga o se construye solo cuando el usuario lo pide, nunca al abrir una sesión.
+- **Instalación:** Podman es opcional. `check` y `urb doctor` indican si falta, sin instalarlo.
+
+### Notas para implementarlo
+
+- Un único módulo compartido, `lib/tartaro.sh`, y su orden en `commands/`. RED, BLUE y GOD no repiten la lógica.
+- Base del contenedor: `--rm`, `--read-only`, `--read-only-tmpfs=false`, `--cap-drop=all`, `--security-opt no-new-privileges`, `--pull=never`, usuario sin privilegios y límites de memoria, CPU, procesos y tiempo. Los espacios temporales se declaran aparte con su tamaño.
+- `--read-only-tmpfs` se desactiva porque Podman añade por defecto espacios temporales propios, fuera de los límites que fija URB.
+- Nunca se usan `--privileged`, `--network host` ni el directorio personal como volumen.
+- Cada recurso lleva una etiqueta de URB y el identificador de su sesión, para que `clean` no toque contenedores ajenos.
+- Los nombres de archivo y la salida del contenedor se neutralizan antes de mostrarlos en la terminal.
+
+### Orden de trabajo
+
+1. Rechazo de enlaces simbólicos en la importación de BLUE.
+2. `check` y perfil Cerrado, con límites, cierre y limpieza.
+3. Exportación revisada, menús y HUD en RED, BLUE y GOD.
+4. Intermediario y perfil Modelo.
+5. Perfil Laboratorio y, cuando exista AQUILES, el suyo.
+6. Perfil Internet.
+
+Cada paso se entrega y se prueba por separado. Un perfil que no supere sus pruebas no aparece como disponible.
+
+### Qué se ha comprobado
+
+Pruebas del 30/12/2026 en WSL con `bubblewrap` y `systemd-run`. **Comprueban los mecanismos del kernel. No prueban Podman ni la Kali de destino.**
+
+| Comprobación | Resultado |
+|---|---|
+| Entrada de solo lectura y original intacto | Correcto |
+| El directorio personal no es visible | Correcto |
+| Sin red ni capacidades del sistema | Correcto |
+| Límites de memoria, espacio temporal y tiempo | Correcto |
+| Sesión nueva vacía y sin procesos tras interrumpir | Correcto |
+| Carpeta de salida | Fallo de diseño detectado: no tenía tamaño máximo y admitía enlaces. De ahí los requisitos de salida. |
+| Filtro por IP y puerto | Sin probar: faltaban `nft` e `iptables` |
+| Intermediario del modelo | Sin probar |
+| Podman en Kali | Sin probar |
 
 ### Cómo comprobar que funciona
 
-1. Abrir una sesión sin red con una copia de un registro de ejemplo. Comprobar que no puede modificar el original ni leer un archivo de prueba ajeno a la sesión.
-2. Generar dos informes, exportar uno a BLUE y cerrar. Verificar que solo se conserva el autorizado y que otra sesión empieza vacía.
-3. Solicitar una microVM sin virtualización disponible. Verificar que aparece el motivo y que la tarea no se ejecuta en otro perfil.
-4. Interrumpir una prueba y comprobar que URB libera los recursos o informa de cualquier resto pendiente.
+1. Abrir una sesión Cerrada con una copia de un registro de ejemplo. Comprobar que no puede modificar el original, leer un archivo ajeno a la sesión ni conectar con nada.
+2. Generar dos informes, exportar uno a BLUE y cerrar. Verificar que solo se conserva el autorizado, que su hash coincide y que otra sesión empieza vacía.
+3. Superar a propósito los límites de memoria, procesos, tiempo, espacio temporal y resultados. Verificar que se aplican y que Kali sigue respondiendo.
+4. Dejar en la salida un enlace a un archivo privado. Verificar que se rechaza y que su contenido no se copia.
+5. En Modelo, obtener una respuesta y comprobar que la red, las claves y la gestión de modelos no están accesibles. Con datos `sensible`, comprobar que se rechaza un proveedor en la nube.
+6. En Laboratorio, llegar al puerto autorizado y no llegar a otro puerto, otra máquina, Kali, el anfitrión, DNS ni internet, en IPv4 e IPv6. Intentar cambiar las reglas desde dentro y verificar que no se puede.
+7. En Internet, comprobar que no se llega a Kali, al anfitrión ni a las redes privadas, y que se rechazan archivos de casos.
+8. Quitar un requisito, como la imagen o un límite de recursos. Verificar que aparece el motivo y que la tarea no se ejecuta en otro perfil ni en Kali.
+9. Interrumpir una prueba y cerrar la terminal de golpe. Comprobar que URB libera los recursos o informa de cualquier resto pendiente, sin tocar contenedores ajenos.
 
-Referencias técnicas para la implementación: [aislamiento de Docker](https://docs.docker.com/engine/security/), [red desconectada](https://docs.docker.com/engine/network/drivers/none/) y [Firecracker como ejemplo de microVM con KVM](https://github.com/firecracker-microvm/firecracker).
+Referencias técnicas: [opciones de `podman run`](https://docs.podman.io/en/latest/markdown/podman-run.1.html), [redes de Podman](https://docs.podman.io/en/latest/markdown/podman-network-create.1.html), [Podman sin root](https://github.com/containers/podman/blob/main/docs/tutorials/rootless_tutorial.md) y [API de Ollama](https://docs.ollama.com/api).
 
 ## RED
 
@@ -788,6 +948,7 @@ Además de los extras de RED:
 
 - **BIFROST (GOD):** RED y BLUE en la misma pantalla y sincronizados: te mueves por un paso del ataque y ves qué dejó en la defensa. Para demostraciones y equipos que ensayan juntos.
 - **Vigilancia:** avisos si cae la VPN, el objetivo o la captura, también al móvil con ntfy, Telegram o Discord.
+- **TÁRTARO con microVM:** un kernel independiente para pruebas que un contenedor no cubre. Hace falta KVM dentro de Kali y, si Kali es una máquina virtual, virtualización anidada. Queda por elegir el motor, con [Firecracker](https://github.com/firecracker-microvm/firecracker) como ejemplo. Si no está disponible, se explica y no se sustituye por un contenedor.
 - **MÍMIR:** consultar una IP o un hash en servicios de internet, siempre pidiendo permiso.
 - **AQUILES Replay:** repasar una sesión paso a paso sin volver a ejecutar nada.
 - **JANO:** vista de conexiones.
@@ -814,7 +975,7 @@ Además de los extras de RED:
 |---|---|
 | Alcance académico | Confirmación del profesor sobre la base existente y la parte de laboratorio. Separar lo previo de lo nuevo en la memoria. |
 | AQUILES y ARTEX | Registrar compatibilidad real, condiciones de uso y límites de las dos modalidades. Identificar qué se ha probado y qué sigue siendo una intención. |
-| TÁRTARO | Verificar en la Kali de destino qué perfiles están disponibles y que el aislamiento no se degrada al fallar. |
+| TÁRTARO | Verificar en la Kali de destino Podman sin root, los límites y cada perfil de red, y que el aislamiento no se degrada al fallar. Elegir cómo se aplica el filtro, la imagen base y el nombre descriptivo de la orden. Decidir si AQUILES exige su perfil o solo lo ofrece. |
 | ODÍN | Probar el manual sin IA y cada proveedor por separado. Documentar fallos, costes y permisos de datos. |
 
 ## Criterios para dar por terminada una entrega
