@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguridad y datos · URB-Tools</title>
+<meta name="claude:search" content="Qué guarda URB-Tools, qué no sale de tu equipo y cómo está construida. Propuesta de rediseño de la web de URB-Tools, con grabados antiguos y un color por entorno.">
+<meta name="description" content="Qué guarda URB-Tools, qué no sale de tu equipo y cómo está construida.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="urb.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="bar"><a class="mark" href="index.html">URB-Tools</a><a href="index.html">Herramientas</a><a href="manual.html">Manual</a><a href="seguridad.html" aria-current="page">Seguridad</a><a class="btn" href="instalar.html">Instalar</a></header>
+<main id="contenido">
+<section class="top"><h1>Tus datos no salen de aquí</h1><p class="lead">Las cuatro herramientas disponibles trabajan con reglas fijas y archivos locales, sin IA.</p><p>Solo <code>recon web</code> usa la red, y únicamente para hablar con el objetivo.</p></section>
+<section aria-label="Qué guarda cada herramienta"><div class="quad">
+  <div class="god"><img src="img/odin.png" width="1260" height="1818" alt="Odín" style="object-position:50% 12%"><div class="t"><h2 style="font-size:var(--lead)">ODÍN</h2><p>Busca en el manual instalado. No usa la red ni ejecuta el comando que propone.</p></div></div>
+  <div class="god" style="--ground:#fff"><img src="img/mimir.png" width="1080" height="1326" alt="Odín bebe del pozo de Mímir" ><div class="t"><h2 style="font-size:var(--lead)">MÍMIR</h2><p>Guarda comandos, carpeta y resultado en una base que solo puede leer tu usuario. No guarda la salida. El filtro de claves puede fallar: puedes borrar entradas o pausarlo.</p></div></div>
+  <div class="red"><img src="img/ariadna.png" width="1560" height="987" alt="El laberinto de Creta" style="object-position:28% 100%"><div class="t"><h2 style="font-size:var(--lead)">ARIADNA</h2><p>Ordena lo que ya tienes en el laboratorio. <code>recon web</code> solo pide páginas enlazadas del objetivo, dentro del alcance y con topes.</p></div></div>
+  <div class="blue"><img src="img/jano.png" width="1260" height="1266" alt="Las dos caras de Jano" style="object-fit:contain;padding:7%"><div class="t"><h2 style="font-size:var(--lead)">JANO</h2><p>Lee las capturas sin root. No guarda el contenido de los formularios al importar. Las evidencias que tú guardas sí llevan las líneas y paquetes originales.</p></div></div>
+</div></section>
+<section class="pad"><div class="split"><div><h2>Cuando llegue la IA a ODÍN</h2><p><span class="state dev"><span>En desarrollo</span></span></p></div><div class="in" style="padding:0"><p class="lead" style="max-width:40ch">Será opcional. Verás el destino y los fragmentos antes de permitir un envío.</p><p>Un caso marcado como sensible nunca saldrá a la nube. El manual, el historial y el análisis seguirán funcionando sin ella.</p></div></div></section>
+<section class="black pad"><h2>Seis reglas que no se saltan</h2>
+  <dl class="words two" style="margin-top:2.5rem">
+  <div data-r><dt>Nada es simulado</dt><dd>CPU, RAM, red, sesiones y puertos salen de <code>/proc</code>, <code>ip</code>, <code>ss</code>, <code>ps</code>, nmap y los registros reales.</dd></div>
+  <div data-r><dt>Tus dotfiles, intactos</dt><dd>El instalador solo escribe en <code>~/.local</code> y <code>~/.config/urb-tools</code>.</dd></div>
+  <div data-r><dt>Sin eval, todo validado</dt><dd>IPs, CIDR, puertos y nombres se comprueban. Nada que empiece por <code>-</code> llega a nmap como objetivo.</dd></div>
+  <div data-r><dt>sudo, solo cuando toca</dt><dd>Únicamente para el comando que lo necesita y siempre después de avisar.</dd></div>
+  <div data-r><dt>Datos, nunca código</dt><dd>Configuración, perfiles, temas y <code>.urb-lab</code> se leen línea a línea y jamás se ejecutan.</dd></div>
+  <div data-r><dt>Instalación con marcha atrás</dt><dd>Copia, verifica y activa. Si una actualización falla, vuelve la versión anterior.</dd></div></dl></section>
+<section class="god pad"><div class="split"><div><h2>285 tests en verde</h2><p>Los ejecuta un programa escrito solo en Bash. ShellCheck da 0 avisos con <code>-S warning</code>, y basta con Bash 4.4 o superior.</p></div>
+  <dl class="words"><dt>Núcleo en Bash, sin dependencias añadidas</dt><dd>Los menús usan un motor propio. BLUE y las herramientas nuevas usan Python 3 y su biblioteca estándar. fzf y figlet son opcionales.</dd><dt>Sin parpadeo</dt><dd>Cada pantalla se compone en memoria y se escribe de una vez.</dd><dt>La terminal siempre se restaura</dt><dd>Aunque la cierres a medias, recuperas el cursor, el eco y tus ajustes.</dd><dt>Módulos aislados</dt><dd>Un error o un <kbd>Ctrl+C</kbd> te devuelve al dashboard.</dd><dt>Errores con significado</dt><dd>Código 2 si el uso es incorrecto, 127 si falta una herramienta y 130 si cancelas.</dd></dl></div></section>
+<section class="pad"><div class="split"><div><h2>Por dentro</h2><p>Cada herramienta tiene su archivo, y todas se pueden leer línea a línea en <a href="https://github.com/Urbii22/urb-tools">GitHub</a>.</p></div><pre class="term" data-ui tabindex="0" aria-label="Estructura del proyecto">urb-tools/
+├── bin/urb          <i>comandos y despacho</i>
+├── commands/        <i>modos y nombres</i>
+├── lib/
+│   ├── engine.sh    <i>modificadores</i>
+│   ├── ui.sh        <i>motor de pantallas</i>
+│   ├── system.sh    <i>datos reales</i>
+│   ├── findings.sh  <i>hallazgos</i>
+│   ├── scans.sh     <i>índice S-NNN</i>
+│   ├── blue_*.py    <i>BLUE sin conexión</i>
+│   ├── odin.py      <i>busca en el manual</i>
+│   ├── mimir.py     <i>notas e historial</i>
+│   ├── ariadna.py   <i>mapa de la auditoría</i>
+│   └── jano*.py     <i>línea temporal</i>
+├── modules/         <i>scan, network, logs…</i>
+├── godmode/         <i>tmux, barra y temas</i>
+├── tests/           <i>pruebas y sus datos</i>
+└── install.sh</pre></div></section>
+</main>
+<footer class="foot">
+  <div class="in">
+    <div><h2>Código abierto, licencia MIT</h2><p style="margin-top:1.2rem">Úsala solo contra sistemas propios o con autorización explícita por escrito.</p></div>
+    <nav aria-label="Pie"><a href="index.html#god">GOD: ODÍN y MÍMIR</a><a href="manual.html">Manual</a><a href="index.html#red">RED: ARIADNA y AQUILES</a><a href="seguridad.html">Seguridad y datos</a><a href="index.html#blue">BLUE: JANO y VULCANO</a><a href="instalar.html">Instalar</a><a href="index.html#tartaro">TÁRTARO</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a></nav>
+  </div>
+  <p class="cred">Imágenes de dominio público, pasadas a mapa de bits: <a href="https://commons.wikimedia.org/wiki/File:Georg_von_Rosen_-_Oden_som_vandringsman,_1886_(Odin,_the_Wanderer).jpg">Odín, el caminante</a>, Georg von Rosen, 1886 · <a href="https://commons.wikimedia.org/wiki/File:Odin_am_Brunnen_der_Weisheit.jpg">Odín en el pozo de la sabiduría</a>, Robert Engels · <a href="https://commons.wikimedia.org/w/index.php?curid=150000978">Teseo y Ariadna ante el laberinto</a>, Rijksmuseum · <a href="https://commons.wikimedia.org/wiki/File:Schild_van_Achilles,_RP-P-OB-42.824.jpg">Escudo de Aquiles</a>, Rijksmuseum · <a href="https://www.rawpixel.com/image/8958284/didrachm-coin-depicting-the-god-janus-ancient-roman">Didracma con Jano</a>, Art Institute of Chicago · <a href="https://commons.wikimedia.org/w/index.php?curid=150828778">Apolo en la fragua de Vulcano</a>, Rijksmuseum · <a href="https://commons.wikimedia.org/wiki/File:Inferno_Canto_6_-_Cerberus_(148618330)_(cropped).jpg">Cerbero</a>, Gustave Doré · <a href="https://commons.wikimedia.org/wiki/File:Fenrir_and_Odin_by_Fr%C3%B8lich.jpg">Fenrir y Odín</a>, Lorenz Frølich.</p>
+  <p class="huge" aria-hidden="true">URB-Tools</p>
+</footer>
+<script src="urb.js"></script>
+</body>
+</html>
