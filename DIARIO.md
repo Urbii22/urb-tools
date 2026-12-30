@@ -621,3 +621,15 @@ Decisión de Diego: todo lo que hay hasta hoy es la **1.0** (tag `v1.0`), base p
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|
 | Versión 1.0 en `urb version`, `urb about`, ayuda y dashboard | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali: `urb version` → `URB-Tools 1.0` |
+
+## 2026-12-30 · Corrección de la 1.0: `urb scan -p` con perfiles que ya eligen puertos
+
+Rama `fix/scan-quick-puertos`, desde `main`. Fallo heredado de la 1.0, visto al preparar `urb demo`.
+
+- **Problema:** `-p` se añadía a los puertos del perfil. Con `quick` (`-F`) y `full` (`-p-`) nmap se negaba a escanear. Con `udp` (`--top-ports 50`) no miraba todos los puertos pedidos.
+- **Decisión:** los puertos de `-p` sustituyen a los del perfil, también en los perfiles propios. Sin `-p` no cambia nada.
+- **Por qué no se vio antes:** una prueba lanzaba justo `quick -p 1-100`, pero solo miraba que hubiera un archivo, y nmap lo crea aunque falle. Ahora comprueba también el resultado.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `urb scan -p` con `quick`, `full` y `udp` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con nmap real (`quick` y `full`) · ⏳ Kali: `urb scan 127.0.0.1 -P quick -p 22` |
