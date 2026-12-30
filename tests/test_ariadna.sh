@@ -51,7 +51,6 @@ test_ariadna_steps_results_and_reopened_paths() {
     _scan 0 '127.0.0.1|tcp|22|open|ssh||' '127.0.0.1|tcp|80|open|http||'
     assert_contains "$(_ari paso 'subir una shell' --en 80 --resultado falla --nota 'pide sesión')" 'P-001 apuntado: no funcionó'
     assert_contains "$(_ari --texto)" '○ P-001 subir una shell'
-    sleep 1
     _URB red findings add 'Clave por defecto' >/dev/null
     assert_ok _ari paso 'admin con clave por defecto' --en 80 --acceso admin --hallazgo f-1
     local out; out="$(_ari caminos)"

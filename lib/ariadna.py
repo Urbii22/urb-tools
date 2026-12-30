@@ -131,8 +131,9 @@ class Campaign:
 
     def log(self, node, result, text, access=""):
         mark = self.data["marks"].setdefault(node, {})
+        order = 1 + sum(len(m.get("log", [])) for m in self.data["marks"].values())
         mark.setdefault("log", []).append(
-            {"at": int(time.time()), "result": result, "text": clean(text, 1000), "access": clean(access, 80)})
+            {"order": order, "at": int(time.time()), "result": result, "text": clean(text, 1000), "access": clean(access, 80)})
         mark.pop("discard", None)
 
 
@@ -399,7 +400,7 @@ def build(lab, campaign=None):
     for ident, mark in marks.items():
         for entry in mark.get("log", []):
             if entry["result"] == "ok" and entry.get("access"):
-                access.append((entry["at"], ident, entry["access"], nodes[ident].host if ident in nodes else ""))
+                access.append((entry.get("order", 0), entry["at"], ident, entry["access"], nodes[ident].host if ident in nodes else ""))
     access.sort()
     seen = set(campaign.data["seen"])
     for node in nodes.values():
@@ -420,8 +421,10 @@ def build(lab, campaign=None):
         # Regla fija: lo que falló o pedía permiso vuelve si después hubo un acceso
         blocked = node.state == "no" and node.log or not node.log and getattr(node, "denied", False)
         if blocked and node.kind != "finding":
-            for at, source, text, host in reversed(access):
-                if source != node.id and at >= max(last, node.opened) and host in ("", node.host):
+            for order, at, source, text, host in reversed(access):
+                # Con un resultado apuntado manda el orden; una página vista solo tiene hora
+                later = order > node.log[-1].get("order", 0) if node.log else at >= node.opened
+                if source != node.id and later and host in ("", node.host):
                     node.state, node.opened = "open", at
                     node.why = f"repetir: ahora tienes acceso ({text}, {source if source.startswith('P-') else 'anotado'})"
                     break
