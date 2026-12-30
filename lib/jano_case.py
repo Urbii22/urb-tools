@@ -102,7 +102,7 @@ def originals(db, path, fact, limit=40):
     import blue_pcap
     lines = []
     for events in by_source(fact_events(db, fact)):
-        first, room = events[0], limit
+        first = events[0]
         file = original(path, first)
         lines.append(f"{first['filename']}:")
         if first["kind"] != "pcap":
@@ -112,12 +112,10 @@ def originals(db, path, fact, limit=40):
                 lines.append(f"  … y {len(events) - limit} líneas más")
             continue
         streams = list({e["stream"] or e["packet"]: e for e in events}.values())
-        chosen = streams[:4]
-        for event in chosen:
-            for text in blue_pcap.packets(file, event["stream"], event["packet"], max(4, room // len(chosen)), 60):
-                lines.append("  " + text)
-        if len(streams) > len(chosen):
-            lines.append(f"  … y {len(streams) - len(chosen)} conexiones o consultas más. Con w se abren en Wireshark")
+        shown = blue_pcap.packets(file, packet_filter(streams[:4]), limit, 60)
+        lines += ["  " + text for text in shown]
+        if len(streams) > 4 or len(shown) == limit:
+            lines.append(f"  … esto es el principio de {len(streams)} conexiones o consultas. En Wireshark se ven todas: urb jano wireshark {visible('H', fact['id'])}")
     return lines
 
 

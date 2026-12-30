@@ -344,3 +344,67 @@ test_jano_capture_evidence_and_wireshark() {
     file=("$HOME"/urb-blue/caso/sources/*.source); chmod u+w "${file[0]}"; printf x >>"${file[0]}"
     assert_contains "$(_jano evidencia "$id" 2>&1)" 'no coincide con su huella'
 }
+
+# --- La pantalla, en un tmux propio ------------------------------------------------------
+_jkeys() { tmux -L "$JSOCK" send-keys "$@"; }
+_jshot() { tmux -L "$JSOCK" capture-pane -p; }
+_jwait() {
+    local n
+    for (( n = 0; n < 60; n++ )); do [[ "$(_jshot)" == *"$1"* ]] && return 0; sleep 0.1; done
+    _fail "no sale «$1» en:"$'\n'"$(_jshot)"; return 1
+}
+# _jopen ANCHO ALTO [orden]
+_jopen() {
+    JSOCK="urbjano$$"
+    LANG=C.UTF-8 LC_ALL=C.UTF-8 tmux -L "$JSOCK" -f /dev/null new-session -d -x "$1" -y "$2" "PS1='listo> ' bash --norc --noprofile"
+    _jwait 'listo>' || return 1
+    _jkeys "clear; ${3:-$URB_HOME/bin/urb jano}; echo \"fin=\$?\"" Enter
+}
+_jclose() { tmux -L "$JSOCK" kill-server 2>/dev/null; }
+
+test_jano_screen_reviews_a_case() {
+    command -v tmux >/dev/null || return 0
+    _jws; local i
+    for (( i = 0; i < 6; i++ )); do _ssh "$HOME/auth.log" $(( i * 2 )) Failed root 203.0.113.9; done
+    _ssh "$HOME/auth.log" 30 Accepted root 203.0.113.9; _ssh "$HOME/auth.log" 4000 Accepted ana 10.0.0.5
+    _URB blue ingest linux "$HOME/auth.log" >/dev/null
+    _jopen 80 24
+    _jwait '8 registros → 3 hechos'; _jwait 'q salir'
+    _jkeys Down; _jwait '2/3'; _jwait '↳ o también: la persona se equivocó'
+    _jkeys Enter; _jwait 'Originales:'; _jkeys End; _jwait '7: '; _jwait 'Accepted password for root'
+    _jkeys q; _jwait 'Wireshark'
+    # Sin caso, lo crea aquí mismo; con Esc no guarda nada
+    _jkeys m; _jwait 'Título para crear uno'; _jkeys Escape; _jwait 'Sin caso no se guarda nada'
+    _jkeys m; _jwait 'Título para crear uno'; _jkeys -l 'Acceso raro ñ'; _jkeys Enter
+    _jwait 'H-002 marcado en C-001'; _jwait 'C-001 · Acceso raro ñ'
+    _jkeys a; _jwait 'aceptada'
+    _jkeys w; _jwait 'sale de registros, no de una captura'
+    _jkeys e; _jwait 'Guardado en C-001: H-002.md'
+    _jkeys x; _jwait 'Por qué la descartas'; _jkeys -l 'era ana'; _jkeys Enter; _jwait '↳ descartada: era ana'
+    _jkeys s; _jwait 'Historia guardada en'
+    _jkeys /; _jwait 'Filtrar:'; _jkeys -l ana; _jkeys Enter; _jwait '1/1 · filtro: ana'
+    _jkeys '?'; _jwait 'Que algo no salga'; _jkeys Escape; _jwait 'filtro: ana'
+    # Al salir, la terminal queda como estaba
+    _jkeys q; _jwait 'fin=0'
+    assert_not_contains "$(_jshot)" 'JANO'
+    _jkeys 'echo hola' Enter; _jwait 'hola'
+    _jclose
+    assert_contains "$(_URB blue cases show C-001)" 'descartada: era ana'
+}
+
+test_jano_screen_interrupt_small_and_ascii() {
+    command -v tmux >/dev/null || return 0
+    _jws; _ssh "$HOME/auth.log" 0 Accepted ana 10.0.0.5
+    _jopen 80 24; _jwait 'Todavía no hay nada que mirar'
+    _jkeys C-c; _jwait 'fin=130'
+    _URB blue ingest linux "$HOME/auth.log" >/dev/null
+    _jkeys "clear; URB_ASCII=1 $URB_HOME/bin/urb --no-color jano; echo \"fin=\$?\"" Enter
+    _jwait 'ana inicia sesion en srv'; assert_not_contains "$(_jshot)" '▸'
+    # Pequeña no se rompe, y al agrandarla vuelve
+    tmux -L "$JSOCK" resize-window -x 40 -y 10; _jwait 'Agranda la terminal'
+    tmux -L "$JSOCK" resize-window -x 100 -y 30; _jwait 'ana inicia sesion'
+    pkill -TERM -f "lib/jano.py" -u "$(id -u)" --parent "$(pgrep -f "$URB_HOME/bin/urb.*jano" | head -1)"
+    _jwait 'fin=143'
+    _jkeys 'echo hola' Enter; _jwait 'hola'
+    _jclose
+}

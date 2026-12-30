@@ -361,12 +361,10 @@ def read(path, scope, seconds):
     return reader.events(), coverage, reader.names, unread
 
 
-def packets(path, stream, frame, limit, seconds):
-    """Resumen de los paquetes de una conexión, para el detalle de un hecho."""
-    kind, _, value = stream.partition(":")
-    chosen = f"{kind}.stream == {int(value)}" if kind in ("tcp", "udp") and value.isdigit() else f"frame.number == {int(frame)}"
+def packets(path, chosen, limit, seconds):
+    """Resumen de los primeros paquetes que cumplen un filtro, en una sola lectura."""
     lines = []
-    for line in run(["-r", str(path), "-Y", chosen, "-t", "ud", "-c", str(int(frame) + 200000)], seconds):
+    for line in run(["-r", str(path), "-Y", chosen, "-t", "ud"], seconds):
         if isinstance(line, tuple):
             break
         lines.append(clean(line.strip()))

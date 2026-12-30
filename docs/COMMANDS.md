@@ -185,6 +185,7 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 
 | Orden | Qué hace |
 |---|---|
+| `urb jano` | La pantalla: la línea temporal, con teclas para todo lo de abajo (`?` las enseña) |
 | `urb jano --texto` | La línea temporal de un caso en texto. `--todo` incluye el ruido y `--filtro` busca palabras |
 | `urb jano reloj` | Los relojes y el ajuste propuesto. `SRC-002 aplica` lo acepta, `SRC-002 +120` pone otro y `SRC-002 0` lo quita |
 | `urb jano nombra <IP> [nombre]` | Nombre con el que sale un equipo. Los que se ven en DHCP se ponen solos |

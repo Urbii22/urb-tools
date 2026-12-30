@@ -12,6 +12,8 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
   uno es una frase con su hora, su motivo y los registros de los que sale. Usa
   el workspace activo. No usa IA ni la red, y el original no se toca.
 
+  jano                         La pantalla: ↑↓ moverse, Enter ver los originales,
+                               ? el resto de teclas
   jano --texto [--todo]        La línea temporal en texto (--todo: también el ruido)
   jano --texto --filtro maria  Solo los hechos que contienen esas palabras
   jano H-012 [--todo]          Por qué llama la atención y de qué registros sale
@@ -41,5 +43,13 @@ jano_main() {
     local py
     case "${1:-}" in -h|--help|help|ayuda) jano_help; return 0 ;; esac
     py="$(svc_python)" || { msg_err "JANO necesita python3 (sudo apt install python3)."; return 127; }
+    # Colores del entorno BLUE, o los de tu tema si tienes otro
+    local URB_JANO_COLOR=1 line
+    [[ "${URB_COLOR_ON:-1}" == 1 ]] || URB_JANO_COLOR=0
+    while IFS= read -r line; do
+        [[ "$line" =~ ^(URB_C_[A-Z0-9]+)=([0-9]{1,3})$ ]] && export "${BASH_REMATCH[1]}=${BASH_REMATCH[2]}"
+    done < <(cat "$URB_HOME/godmode/themes/urb.theme" "$URB_HOME/godmode/themes/blue.theme" 2>/dev/null)
+    urb_appearance
+    export URB_JANO_COLOR
     URB_BLUE_ROOT="$(cfg BLUE_DIR '~/urb-blue')" "$py" -B "$URB_HOME/lib/jano.py" "$@"
 }

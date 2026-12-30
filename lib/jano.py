@@ -323,7 +323,7 @@ def show_list(db, args, zone):
     print("Que algo no salga no significa que no pasara.")
 
 
-def detail(db, row, zone):
+def detail(db, row, zone, events=True):
     """Todo sobre un hecho: por qué llama la atención y de dónde sale."""
     start, end = epoch(row["start_utc"]), epoch(row["end_utc"])
     lines = [f"{visible('H', row['id'])}  {row['text']}",
@@ -343,7 +343,9 @@ def detail(db, row, zone):
     if row["stale"]:
         lines.append("Ya no sale con los datos o los límites actuales. Se conserva porque lo habías usado.")
     total = db.execute("SELECT count(*) FROM fact_events WHERE fact_id=?", (row["id"],)).fetchone()[0]
-    lines.append(f"Sale de {count(total, 'registro', 'registros')} (JANO {row['engine']}):")
+    lines.append(f"Sale de {count(total, 'registro', 'registros')} (JANO {row['engine']})" + (":" if events else ""))
+    if not events:
+        return lines
     for event in db.execute("SELECT e.*,s.kind,s.filename FROM fact_events f JOIN events e ON e.id=f.event_id JOIN sources s ON s.id=e.source_id "
                             "WHERE f.fact_id=? ORDER BY e.timestamp_utc,e.id LIMIT 20", (row["id"],)):
         lines.append("  " + event_line(event))
@@ -426,9 +428,19 @@ def main():
     db = open_database(path / "blue.sqlite3")
     db.row_factory = sqlite3.Row
     try:
+        screen = not action and not args.text and sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("TERM", "dumb") != "dumb"
+        if screen:
+            print("Ordenando los registros…", end="\r", flush=True)
         sync(db)
+        if screen:
+            print("\r\033[K", end="", flush=True)
         if action:
             action(db, path, args, zone)
+        elif screen:
+            import locale
+            import jano_tui
+            locale.setlocale(locale.LC_ALL, "")
+            jano_tui.run(db, path, zone, pick_case(db, args.case, required=False), args.all, args.filter)
         else:
             show_list(db, args, zone)
     finally:
@@ -436,6 +448,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.modules["jano"] = sys.modules["__main__"]     # la pantalla usa este mismo módulo
     try:
         main()
     except BrokenPipeError:
@@ -443,3 +456,5 @@ if __name__ == "__main__":
     except (ValueError, OSError, sqlite3.Error, UnicodeError) as error:
         print(f"JANO: {clean(error)}", file=sys.stderr)
         sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)
