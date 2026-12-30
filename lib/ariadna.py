@@ -749,6 +749,60 @@ def cmd_scope(args):
     print("Alcance guardado.")
 
 
+def markdown(value):
+    """Texto ajeno dentro de Markdown: sin enlaces, HTML ni formato."""
+    return re.sub(r"([\\`*_\[\]<>|#~])", r"\\\1", clean(value, 600))
+
+
+def export(lab, level="#"):
+    campaign, nodes, roots = build(lab)
+    scope = campaign.scope
+    out = [f"{level} Mapa de la auditoría: {markdown(metadata(lab).get('name', lab.name))}", "",
+           f"- Generado: {when(time.time())}",
+           f"- Permitido: {markdown(', '.join(scope['allow']) or 'sin apuntar')}",
+           f"- Autoriza: {markdown(scope['by'] or 'sin apuntar')}",
+           f"- Hasta: {scope['until'] or 'sin fecha'}", "", f"{level}# Caminos abiertos", ""]
+    for node in paths(nodes):
+        out.append(f"- {markdown(node.id)}" + (f" {markdown(node.label)}" if node.kind in ("step", "finding") else "")
+                   + (f": {markdown(describe(node))}" if describe(node) else ""))
+    if not paths(nodes):
+        out.append("Ninguno.")
+    out += ["", f"{level}# Recorrido", ""]
+
+    def walk(items, depth):
+        for node in items:
+            word = "descartado" if node.discard else "ya no aparece" if node.gone else "fuera de alcance" if node.out \
+                else "visto" if node.state == "ok" and not node.log and node.kind != "finding" else WORDS[node.state]
+            label = f"{node.id} {node.label}" if node.kind == "step" else node.label
+            out.append("  " * depth + f"- {markdown(label)} — {word}"
+                       + (f" — {markdown(describe(node))}" if describe(node) else "") + f" ({node.origin})")
+            for entry in node.log:
+                text = "; ".join(filter(None, (entry["text"], entry["access"] and "acceso: " + entry["access"])))
+                out.append("  " * (depth + 1) + f"- {when(entry['at'])}: {WORDS[entry['result']]}"
+                           + (f". {markdown(text)}" if text else ""))
+            walk(node.children, depth + 1)
+
+    walk(roots, 0)
+    if not roots:
+        out.append("Mapa vacío.")
+    out += ["", "Un puerto o una página visibles no son una vulnerabilidad. Los resultados son los que apuntó la persona."]
+    return "\n".join(out) + "\n"
+
+
+def cmd_export(args):
+    content = export(args.lab)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    destination = Path(args.output) if args.output else args.lab / "reports" / f"ariadna-{stamp}.md"
+    if not args.output:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with open(destination, "x", encoding="utf-8") as output:   # nunca sobrescribe
+            output.write(content)
+    except FileExistsError:
+        raise Problem(f"Ya existe y no se ha tocado: {destination}") from None
+    print(f"Mapa guardado: {destination}")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(allow_abbrev=False)
