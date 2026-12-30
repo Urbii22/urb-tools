@@ -100,6 +100,30 @@ Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una 
 
 La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb-tools/palette/` (respeta `XDG_DATA_HOME`). No registra lo que escribes en la shell ni los resultados. Con la salida redirigida o sin terminal, solo imprime la lista filtrada.
 
+## MÍMIR — la memoria de tu terminal
+
+Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. No usa IA, no sale del equipo y necesita `python3`.
+
+**Formas de llamarlo.** `urb mimir`, `urb god recall` y `urb mim` abren lo mismo, con o sin tilde y en mayúsculas o minúsculas. Dentro de URB basta con `mimir` o `mim`, y en GOD también `recall`. Si ya tienes un comando con ese nombre, URB avisa y queda la forma con `urb`.
+
+| Orden | Qué hace |
+|---|---|
+| `mimir [texto]` | Abre la pantalla. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas |
+| `mimir --texto [texto]` | Lista en texto, para scripts. `-n N` cambia el límite de 50. Sale con código 1 si no hay resultados |
+| `mimir -- pausa` | Busca una palabra que también es una orden |
+| `mimir favorito M-12` | Marca o desmarca un favorito |
+| `mimir borra M-12` · `mimir borra --todo` | Borra un comando, o todos previa confirmación |
+| `mimir pausa` · `mimir reanuda` | Deja de apuntar comandos, o vuelve a hacerlo |
+| `mimir estado` | Si está apuntando, cuántos comandos hay y dónde se guardan |
+
+**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. Fuera de la Zsh de URB, por ejemplo desde la paleta, el comando se enseña y se copia al portapapeles si es posible.
+
+**Orden.** Primero los favoritos, después lo que funcionó y por último el resto, siempre de más a menos reciente. Un comando repetido sale una vez, con sus usos y la carpeta donde funcionó por última vez. `✔` significa que alguna vez terminó con código 0, `✘` que siempre ha fallado y `-` que se interrumpió.
+
+**Qué no se apunta.** Lo que empieza por un espacio, lo que parece llevar una clave o un token, las propias búsquedas y la salida de los comandos. El filtro de claves puede fallar en los dos sentidos: si se cuela algo, bórralo con `x`. MÍMIR tampoco importa tu historial anterior ni modifica el de Zsh.
+
+**Dónde está.** En `~/.local/share/urb-tools/mimir/`, solo legible por tu usuario. Se conservan los 20.000 comandos más recientes y todos los favoritos. `urb backup` no incluye esta base, porque puede contener datos delicados.
+
 ## URB BLUE — análisis SOC offline
 
 `urb blue` abre el perfil BLUE con su propio socket tmux; `urb blue --help`
