@@ -410,9 +410,30 @@ a { color: #00e5ff; } a:hover { color: #8af4ff; }
 .envs .orn { flex: none; }
 .envs > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
-@media (max-width: 980px) { .envs { grid-template-columns: minmax(0, 1fr); } }
+/* Flujos en pestañas */
+.flows { padding-top: 56px; }
+.flows .sec { padding: 72px 0; }
+.ftabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ftabs .mtab { min-height: 84px; padding: 16px 18px; }
+.ftabs .mtab:hover { transform: translateY(-2px); }
+.ftabs .mtab .mtname { font-size: 17px; line-height: 1.25; }
+.ftabs .mtab .mtcmd { font-size: 12px; font-weight: 700; }
+
+/* Ejemplos de terminal: versión ancha y versión para móvil */
+.om { display: none; }
+
+@media (max-width: 980px) {
+  .ftabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .envs { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
   .steps.three { grid-template-columns: minmax(0, 1fr); }
+  .od { display: none; }
+  .om { display: block; }
+  .flows { padding-top: 32px; }
+  .ftabs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ftabs .mtab { flex-direction: row; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; }
+  .ftabs .mtab .mtcmd { flex: 0 0 38px; }
   .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rost { padding: 14px; }
   .civ { gap: 56px; }

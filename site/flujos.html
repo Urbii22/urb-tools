@@ -58,18 +58,23 @@
       <div class="crumb hin"><a href="index.html">URB-Tools</a> / <b>Flujos</b></div>
       <h1 class="ph1 hin d1">Del objetivo al informe,<br><span style="background: linear-gradient(90deg, #ff4545, #ff9a5a 45%, #3b93ff); -webkit-background-clip: text; background-clip: text; color: transparent;">sin salir de la terminal.</span></h1>
       <p class="lead hin d2" style="max-width: 680px;">Cinco tareas reales, el mismo principio: todo queda guardado donde corresponde. Cierras Kali, vuelves otro día y la investigación sigue ahí.</p>
-      <div class="hin d3" style="display: flex; flex-wrap: wrap; gap: 12px;">
-        <a class="btn btn-ghost btn-sm" href="#red" style="border-color: rgba(255,69,69,.45);"><span class="ptag" style="background: #ff4545; margin-right: 0;">RED</span>Laboratorio ofensivo</a>
-        <a class="btn btn-ghost btn-sm" href="#retomar" style="border-color: rgba(255,69,69,.45);"><span class="ptag" style="background: #ff4545; margin-right: 0;">RED</span>Retomar una auditoría</a>
-        <a class="btn btn-ghost btn-sm" href="#blue" style="border-color: rgba(59,147,255,.45);"><span class="ptag" style="background: #3b93ff; margin-right: 0;">BLUE</span>Investigación SOC</a>
-        <a class="btn btn-ghost btn-sm" href="#incidente" style="border-color: rgba(59,147,255,.45);"><span class="ptag" style="background: #3b93ff; margin-right: 0;">BLUE</span>Reconstruir un incidente</a>
-        <a class="btn btn-ghost btn-sm" href="#recordar" style="border-color: rgba(255,196,0,.45);"><span class="ptag" style="background: #ffc400; margin-right: 0;">GOD</span>Encontrar un comando</a>
-      </div>
     </div>
   </section>
 
+  <!-- FLOWS -->
+  <section class="flows m-red" data-tabs="manual">
+    <div class="wrap">
+      <div class="ftabs" role="group" aria-label="Elige una tarea">
+        <button type="button" class="mtab tab-red is-on is-held" data-mode="red" aria-pressed="true"><span class="mtcmd" style="color: var(--tabc);">RED</span><span class="mtname">Resolver un laboratorio</span><span class="mtbar"></span></button>
+        <button type="button" class="mtab tab-red" data-mode="retomar" aria-pressed="false"><span class="mtcmd" style="color: var(--tabc);">RED</span><span class="mtname">Retomar una auditoría</span><span class="mtbar"></span></button>
+        <button type="button" class="mtab tab-blue" data-mode="blue" aria-pressed="false"><span class="mtcmd" style="color: var(--tabc);">BLUE</span><span class="mtname">Investigar un CSV</span><span class="mtbar"></span></button>
+        <button type="button" class="mtab tab-blue" data-mode="incidente" aria-pressed="false"><span class="mtcmd" style="color: var(--tabc);">BLUE</span><span class="mtname">Reconstruir un incidente</span><span class="mtbar"></span></button>
+        <button type="button" class="mtab tab-god" data-mode="recordar" aria-pressed="false"><span class="mtcmd" style="color: var(--tabc);">GOD</span><span class="mtname">Encontrar un comando</span><span class="mtbar"></span></button>
+      </div>
+    </div>
+  <div data-panel="red">
   <!-- RED FLOW -->
-  <section id="red" class="sec">
+  <section class="sec">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow" style="color: #ff6b6b;">URB Red · laboratorio</p>
@@ -152,9 +157,11 @@
       </div>
     </div>
   </section>
+  </div>
 
+  <div data-panel="retomar">
   <!-- ARIADNA FLOW -->
-  <section id="retomar" class="sec" style="padding-top: 40px;">
+  <section class="sec">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow" style="color: #ff6b6b;">URB Red · ARIADNA</p>
@@ -196,9 +203,11 @@
       </div>
     </div>
   </section>
+  </div>
 
+  <div data-panel="blue">
   <!-- BLUE FLOW -->
-  <section id="blue" class="sec" style="padding-top: 40px;">
+  <section class="sec">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow" style="color: #6aaeff;">URB Blue · investigación</p>
@@ -240,9 +249,11 @@
       </div>
     </div>
   </section>
+  </div>
 
+  <div data-panel="incidente">
   <!-- JANO FLOW -->
-  <section id="incidente" class="sec" style="padding-top: 40px;">
+  <section class="sec">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow" style="color: #6aaeff;">URB Blue · JANO</p>
@@ -284,9 +295,11 @@
       </div>
     </div>
   </section>
+  </div>
 
+  <div data-panel="recordar">
   <!-- GOD FLOW -->
-  <section id="recordar" class="sec" style="padding-top: 40px;">
+  <section class="sec">
     <div class="wrap" style="display: flex; flex-direction: column; gap: 64px;">
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow" style="color: #ffd666;">God Mode · ODÍN y MÍMIR</p>
@@ -315,6 +328,9 @@
         </div>
       </div>
     </div>
+  </section>
+  </div>
+
   </section>
 
   <!-- NEXT -->

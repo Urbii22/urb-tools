@@ -160,14 +160,14 @@
         hud: [['CPU', '14%'], ['RAM', '3.2G'], ['IP', '192.168.56.101'], ['VPN', 'tun0'], ['git', 'main'], ['', '10:42']],
         entries: [
           { k: 'cmd', t: 'urb doctor' },
-          { k: 'out', t: '  ✔ bash   ✔ tmux   ✔ zsh   ✔ nmap   ✔ fzf   ✔ figlet', c: 'ok', d: 160 },
+          { k: 'out', t: '  ✔ bash   ✔ tmux   ✔ zsh   ✔ nmap   ✔ fzf   ✔ figlet', m: '  ✔ bash  ✔ tmux  ✔ zsh  ✔ nmap  ✔ fzf', c: 'ok', d: 160 },
           { k: 'out', t: '  Todo listo. Ningún dotfile modificado.', c: 'dim', d: 420 },
-          { k: 'cmd', t: 'odin --texto -n 1 qué pruebas tiene F-003' },
+          { k: 'cmd', t: 'odin --texto -n 1 qué pruebas tiene F-003', m: 'odin qué pruebas tiene F-003' },
           { k: 'out', t: '  urb red findings show F-003', c: 'ok', d: 160 },
-          { k: 'out', t: '      Hallazgo de RED F-003: todo lo registrado (referencia)', c: 'dim', d: 420 },
+          { k: 'out', t: '      Hallazgo de RED F-003: todo lo registrado (referencia)', m: '    Hallazgo de RED: todo lo registrado', c: 'dim', d: 420 },
           { k: 'cmd', t: 'mimir --texto ffmpeg' },
-          { k: 'out', t: '  M-1  comando  ok   hace 3 semanas  ~/master  ffmpeg -i clase.mkv -vn audio.mp3', d: 90 },
-          { k: 'out', t: '  M-2  comando  mal  hace 3 semanas  ~/master  ffmpeg -i clase.mkv audio.mp3', c: 'dim', d: 420 },
+          { k: 'out', t: '  M-1  comando  ok   hace 3 semanas  ~/master  ffmpeg -i clase.mkv -vn audio.mp3', m: '  M-1  ok   ffmpeg -i clase.mkv -vn a.mp3', d: 90 },
+          { k: 'out', t: '  M-2  comando  mal  hace 3 semanas  ~/master  ffmpeg -i clase.mkv audio.mp3', m: '  M-2  mal  ffmpeg -i clase.mkv a.mp3', c: 'dim', d: 420 },
           { k: 'cmd', t: 'urb sessions' },
           { k: 'out', t: '  PROFILE  SESSION          STATE', c: 'head', d: 90 },
           { k: 'out', t: '  GOD      god-4121-08812   attached', d: 90 },
@@ -178,36 +178,43 @@
         hud: [['LAB', 'htb-lame'], ['TGT', '10.10.10.3'], ['VPN', 'tun0 10.10.14.7'], ['CPU', '21%'], ['RAM', '3.4G']],
         entries: [
           { k: 'cmd', t: 'recon initial' },
-          { k: 'out', t: '  lab htb-lame (directorio actual) · objetivo 10.10.10.3', c: 'dim', d: 160 },
+          { k: 'out', t: '  lab htb-lame (directorio actual) · objetivo 10.10.10.3', m: '  lab htb-lame · objetivo 10.10.10.3', c: 'dim', d: 160 },
           { k: 'prog', t: '  nmap -sV -T4 --open', d: 1950 },
           { k: 'out', t: '  ✔ S-001 complete · resultados en scans/', c: 'ok', d: 400 },
-          { k: 'cmd', t: 'ariadna resultado 21 falla "sin archivos útiles"' },
+          { k: 'cmd', t: 'ariadna resultado 21 falla "sin archivos útiles"', m: 'ariadna resultado 21 falla' },
           { k: 'cmd', t: 'ariadna --texto' },
           { k: 'out', t: '  ARIADNA · htb-lame · 3 caminos abiertos', c: 'head', d: 160 },
           { k: 'out', t: '  ● 10.10.10.3  [S-001 · nuevo]', d: 110 },
-          { k: 'out', t: '  ├─ ○ 21/tcp ftp  sin archivos útiles  [S-001]', c: 'dim', d: 110 },
-          { k: 'out', t: '  ├─ ◌ 22/tcp ssh  OpenSSH 4.7p1 Debian 8ubuntu1  [S-001 · nuevo]', d: 110 },
-          { k: 'out', t: '  ├─ ◌ 139/tcp netbios-ssn  Samba smbd 3.X - 4.X  [S-001 · nuevo]', d: 110 },
-          { k: 'out', t: '  └─ ◌ 445/tcp netbios-ssn  Samba smbd 3.0.20-Debian  [S-001 · nuevo]', d: 160 },
-          { k: 'out', t: '  ● funcionó o visto   ○ no funcionó   ◌ sin probar', c: 'dim', d: 100 }
+          { k: 'out', t: '  ├─ ○ 21/tcp ftp  sin archivos útiles  [S-001]', m: '  ├─ ○ 21/tcp ftp  sin archivos útiles', c: 'dim', d: 110 },
+          { k: 'out', t: '  ├─ ◌ 22/tcp ssh  OpenSSH 4.7p1 Debian 8ubuntu1  [S-001 · nuevo]', m: '  ├─ ◌ 22/tcp ssh  OpenSSH 4.7p1', d: 110 },
+          { k: 'out', t: '  ├─ ◌ 139/tcp netbios-ssn  Samba smbd 3.X - 4.X  [S-001 · nuevo]', m: '  ├─ ◌ 139/tcp netbios-ssn  Samba', d: 110 },
+          { k: 'out', t: '  └─ ◌ 445/tcp netbios-ssn  Samba smbd 3.0.20-Debian  [S-001 · nuevo]', m: '  └─ ◌ 445/tcp netbios-ssn  Samba 3.0.20', d: 160 },
+          { k: 'out', t: '  ● funcionó o visto   ○ no funcionó   ◌ sin probar', m: '  ○ no funcionó   ◌ sin probar', c: 'dim', d: 100 }
         ] },
       { key: 'blue', tag: 'BLUE', ctx: 'ws incidente', title: 'URB BLUE — incidente',
         hud: [['WS', 'incidente'], ['DB', 'SQLite'], ['MODE', 'offline'], ['CPU', '9%'], ['RAM', '2.9G']],
         entries: [
           { k: 'cmd', t: 'ingest linux ./auth.log' },
-          { k: 'out', t: '  Source SRC-001: imported; accepted=13, rejected=0', c: 'ok', d: 420 },
+          { k: 'out', t: '  Source SRC-001: imported; accepted=13, rejected=0', m: '  SRC-001: imported; accepted=13', c: 'ok', d: 420 },
           { k: 'cmd', t: 'cases new "Acceso a srv"' },
           { k: 'out', t: '  Created C-001', c: 'ok', d: 320 },
           { k: 'cmd', t: 'jano --texto' },
-          { k: 'out', t: '  JANO · C-001 · 13 registros → 2 hechos · horas en UTC', c: 'head', d: 160 },
-          { k: 'out', t: '  10:00:00 ! H-001  12 accesos fallidos a srv desde 203.0.113.9 (root)  [LOG]', d: 160 },
-          { k: 'out', t: '  10:00:30 ! H-002  root inicia sesión en srv desde 203.0.113.9 tras 12 fallos  [LOG]', d: 220 },
-          { k: 'out', t: '      ↳ podría ser: acceso con contraseña adivinada (3 indicios)', c: 'warn', d: 160 },
-          { k: 'out', t: '      ↳ o también: la persona se equivocó varias veces…', c: 'dim', d: 520 },
+          { k: 'out', t: '  JANO · C-001 · 13 registros → 2 hechos · horas en UTC', m: '  JANO · C-001 · 13 registros → 2 hechos', c: 'head', d: 160 },
+          { k: 'out', t: '  10:00:00 ! H-001  12 accesos fallidos a srv desde 203.0.113.9 (root)  [LOG]', m: '  10:00:00 ! 12 accesos fallidos a srv', d: 160 },
+          { k: 'out', t: '  10:00:30 ! H-002  root inicia sesión en srv desde 203.0.113.9 tras 12 fallos  [LOG]', m: '  10:00:30 ! root entra tras 12 fallos', d: 220 },
+          { k: 'out', t: '      ↳ podría ser: acceso con contraseña adivinada (3 indicios)', m: '    ↳ podría ser: contraseña adivinada', c: 'warn', d: 160 },
+          { k: 'out', t: '      ↳ o también: la persona se equivocó varias veces…', m: '    ↳ o también: se equivocó varias veces', c: 'dim', d: 520 },
           { k: 'cmd', t: 'jano marca H-002' },
           { k: 'out', t: '  H-002 marcado en C-001', c: 'ok', d: 100 }
         ] }
     ];
+
+    // En pantallas estrechas: líneas cortas (m) y prompt sin contexto, para que no se corte nada
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    if (narrow) SCRIPTS.forEach(function (sc) {
+      sc.ctx = '';
+      sc.entries.forEach(function (e) { if (e.m) e.t = e.m; });
+    });
 
     var body = document.getElementById('tbody');
     var hud = document.getElementById('thud');
@@ -226,7 +233,7 @@
     function promptLine(sc) {
       var d = line('hi');
       d.appendChild(span('ptag', sc.tag));
-      d.appendChild(span('pctx', sc.ctx + ' '));
+      if (sc.ctx) d.appendChild(span('pctx', sc.ctx + ' '));
       d.appendChild(span('parr', '❯ '));
       return d;
     }
@@ -324,7 +331,8 @@
     var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-mode]'));
     var panels = Array.prototype.slice.call(root.querySelectorAll('[data-panel]'));
     var keys = tabs.map(function (t) { return t.getAttribute('data-mode'); });
-    var cur = 0, auto = true;
+    var manual = root.getAttribute('data-tabs') === 'manual';   // sin rotación: hay que leer los pasos
+    var cur = 0, auto = !manual;
 
     function show(i, held) {
       cur = i;
@@ -338,10 +346,18 @@
       panels.forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== keys[i]; });
     }
     tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { auto = false; show(i, true); });
+      t.addEventListener('click', function () {
+        auto = false; show(i, true);
+        if (manual) { try { history.replaceState(null, '', '#' + keys[i]); } catch (e) { /* marco sin historial */ } }
+      });
     });
-    show(0, false);
-    if (!reduce) {
+    function fromHash() {
+      var i = keys.indexOf(location.hash.slice(1));
+      if (i >= 0) { show(i, true); root.scrollIntoView(); }
+    }
+    show(0, manual);
+    if (manual) { fromHash(); window.addEventListener('hashchange', fromHash); }
+    if (!reduce && !manual) {
       setInterval(function () { if (auto) show((cur + 1) % tabs.length, false); }, 7000);
     }
   }
