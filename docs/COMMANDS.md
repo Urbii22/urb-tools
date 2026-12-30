@@ -188,6 +188,20 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | `urb jano --texto` | La línea temporal de un caso en texto. `--todo` incluye el ruido y `--filtro` busca palabras |
 | `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros originales sale |
 
+**Capturas de red.** `urb blue ingest pcap captura.pcap` lee la captura con `tshark` (`sudo apt install tshark`), sin root y sin resolver nombres. Es opcional: sin él, JANO sigue con los registros. Los paquetes se agrupan en conexiones, consultas DNS y peticiones web. Nunca se guardan el contenido de los formularios ni los valores de los parámetros. Con `--ip`, `--from` y `--to` te quedas con una parte; a partir de 200 MB avisa y pregunta (`--whole` la lee entera).
+
+| Hecho de red | Cuándo llama la atención |
+|---|---|
+| Escaneo | Un origen prueba muchos puertos o muchos equipos en poco tiempo y casi ninguno contesta |
+| Conexión periódica | Mismo destino a intervalos casi iguales |
+| Envío grande | Mucho más de lo que ese equipo envía a los demás sitios |
+| Entra en otros equipos | SSH, SMB, RDP o WinRM con equipos con los que antes no hablaba |
+| Búsqueda de páginas | Muchas páginas distintas y casi todas con error |
+| Formulario repetido | Muchos envíos iguales. Si uno recibe una respuesta distinta, «parece que entra» |
+| Dominio | Si está en tu lista o si después pasa algo llamativo con él |
+
+«Primera vez» y «lo habitual» se refieren solo a lo que hay en la captura. Con tráfico cifrado se ve con quién se habla, no qué se dice.
+
 **Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
 
 **Tu lista de IP y dominios.** `urb blue iocs add lista.csv` importa un archivo de texto o CSV con una IP, red, dominio o URL por línea; el resto de columnas queda como nota. También entiende direcciones escritas como `hxxp://malo[.]example`. JANO marca lo que coincide y dice de qué lista sale y de qué fecha es. `urb blue iocs list` las enseña y `urb blue iocs remove L-001` quita una. No se consulta ningún servicio de internet.

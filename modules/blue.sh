@@ -14,6 +14,7 @@ urb blue — offline SOC workspace
   urb blue workspace new|use <name> Create/select a workspace
   urb blue workspace list|status    List or inspect workspaces
   urb blue ingest windows|linux <file> [--tz UTC|+01:00] [--year YYYY]
+  urb blue ingest pcap <file> [--ip IP] [--from TIME] [--to TIME] [--whole]
   urb blue sources                  Source hashes and import quality
   urb blue iocs add <file> | list | remove L-001   Your own IP/domain lists
   urb blue events [--id 4625] [--user name] [--ip IP] [--since ISO] [--limit N]
@@ -27,7 +28,8 @@ urb blue — offline SOC workspace
 
 Windows CSV: Timestamp,EventID,Host,User,IP,Message (UTF-8).
 Timezone-free timestamps require --tz for use in detection; legacy syslog
-also requires --year. A rule match is not a confirmed incident.
+also requires --year. Captures need tshark (sudo apt install tshark).
+A rule match is not a confirmed incident.
 EOF
 }
 

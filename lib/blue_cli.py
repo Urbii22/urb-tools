@@ -192,6 +192,40 @@ def cases(db, path, args):
             temp.unlink(missing_ok=True)
 
 
+def pcap_scope(args):
+    """Tramo o IP de una captura. Si es grande y no se ha dicho nada, pregunta."""
+    if args.kind != 'pcap':
+        if args.ip or args.since or args.until or args.whole:
+            raise ValueError('--ip, --from, --to and --whole only apply to pcap')
+        return None, 900
+    from blue_pcap import Scope, tshark
+    from blue_store import parse_timezone
+    from jano_limits import read_limits
+    tshark()
+    limits, tz = read_limits(), parse_timezone(args.tz)
+    if args.year is not None:
+        raise ValueError('--year does not apply to pcap')
+    scope = Scope(args.ip, args.since, args.until, tz)
+    size = Path(args.path).stat().st_size / 1e6
+    if size > float(limits['PCAP_AVISO_MEGAS']) and not args.whole and not str(scope):
+        notice = f'La captura ocupa {size:,.0f} MB y puede tardar varios minutos.'.replace(',', '.')
+        if not (sys.stdin.isatty() and sys.stderr.isatty()):
+            raise ValueError(notice + ' Elige --ip IP, --from/--to HORA o --whole para leerla entera')
+        print(notice + '\n  1  Leerla entera\n  2  Solo una IP\n  3  Solo un tramo\n  q  Cancelar', file=sys.stderr)
+        choice = input('Opción: ').strip().lower()
+        if choice == '2':
+            scope = Scope(input('IP: ').strip())
+            if not str(scope): raise ValueError('falta la IP')
+        elif choice == '3':
+            scope = Scope('', input('Desde (2026-11-12T10:00): ').strip(), input('Hasta: ').strip(), tz)
+            if not str(scope): raise ValueError('falta el tramo')
+        elif choice != '1':
+            raise ValueError('cancelado; no se ha importado nada')
+    # La zona solo sirve para leer --from y --to: la captura ya lleva UTC
+    args.tz = ''
+    return scope, float(limits['TSHARK_SEGUNDOS'])
+
+
 def main():
     parser = argparse.ArgumentParser(prog='urb blue')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -200,7 +234,8 @@ def main():
         a.add_parser(action).add_argument('name')
     a.add_parser('list'); a.add_parser('status')
     sub.add_parser('status'); sub.add_parser('sources')
-    p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
+    p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux', 'pcap')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
+    p.add_argument('--ip', default=''); p.add_argument('--from', dest='since', default=''); p.add_argument('--to', dest='until', default=''); p.add_argument('--whole', action='store_true')
     p = sub.add_parser('iocs'); p.add_argument('action', nargs='?', default='list', choices=('add', 'list', 'remove')); p.add_argument('value', nargs='?')
     p = sub.add_parser('events'); p.add_argument('action', nargs='?', choices=('show',)); p.add_argument('event', nargs='?'); p.add_argument('--id'); p.add_argument('--user'); p.add_argument('--ip'); p.add_argument('--since'); p.add_argument('--limit', type=int, default=50)
     p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int, default=5); p.add_argument('--window', type=int, default=600, help='window in seconds')
@@ -219,7 +254,8 @@ def main():
         elif args.command == 'ingest':
             if args.year is not None and not 1970 <= args.year <= 9999:
                 raise ValueError('year must be between 1970 and 9999')
-            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year)
+            scope, seconds = pcap_scope(args)
+            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds)
             print(f'Source {visible("SRC", sid)}: {"already imported" if duplicate else "imported"}; accepted={accepted}, rejected={rejected}')
         elif args.command == 'sources':
             print('ID | KIND | SHA-256 | FILE | EVENTS | REJECTED | TIMEZONE | NO UTC | SNAPSHOT')
@@ -302,3 +338,6 @@ if __name__ == '__main__':
     except (ValueError, OSError, sqlite3.Error, UnicodeError, csv.Error, OverflowError) as exc:
         print(f'urb blue: {clean(exc)}', file=sys.stderr)
         sys.exit(1)
+    except (KeyboardInterrupt, EOFError):
+        print('urb blue: cancelado', file=sys.stderr)
+        sys.exit(130)

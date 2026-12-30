@@ -112,3 +112,116 @@ for text, want in {"1.2.3.4": ("ip", "1.2.3.4"), "1.2.3.4:443": ("ip", "1.2.3.4"
 assert read_list(b"a.example;1.2.3.4;nota\n")[0] == {"a.example": ("domain", "1.2.3.4 \u00b7 nota")}
 P
 }
+
+# --- Capturas: las escribe tests/fixtures/capturas.py y las lee el tshark real ---------
+_tshark() { command -v tshark >/dev/null || { echo '    (sin tshark: prueba omitida)' >&2; return 1; }; }
+_captura() { python3 -B "$FIXTURES/capturas.py" "$1" "$HOME/$1.pcap" && _URB blue ingest pcap "$HOME/$1.pcap" "${@:2}"; }
+# Hechos visibles: hora, llamada de atención y frase, sin números ni cabeceras
+_hechos() { _jano --texto "$@" | sed -nE 's/^[ *]([0-9:]{8}) (.) H-[0-9]+  (.*)$/\1 \2 \3/p; s/^ +↳ (podría ser: .*)$/  \1/p'; }
+
+test_jano_capture_incident_expected_facts() {
+    _tshark || return 0
+    _jws; assert_contains "$(_captura incidente)" 'rejected=0'
+    assert_eq "$(_hechos)" "10:00:05   PC-07 navega por 11 sitios (sitio0.example, sitio1.example, sitio11.example y 8 más): recibe 2,1 MB y envía 153 KB  [PCAP]
+10:00:05   PC-08 navega por 12 sitios (sitio0.example, sitio1.example, sitio10.example y 9 más): recibe 2,8 MB y envía 200 KB  [PCAP]
+10:05:00   PC-07 conecta con 10.0.0.20:9100, 2 veces, primera vez  [PCAP]
+10:11:40   PC-08 conecta con 10.0.0.10:445, primera vez  [PCAP]
+10:14:02 ! PC-07 pregunta por actualiza-app.example, primera vez  [DNS]
+10:14:03 ! PC-07 conecta con actualiza-app.example:443 cada 60 s, 41 veces  [PCAP]
+  podría ser: un programa que llama a su servidor (3 indicios)
+10:33:20 ! PC-07 abre SMB en 3 equipos con los que antes no hablaba (10.0.0.30, 10.0.0.31, 10.0.0.32)  [PCAP]
+  podría ser: movimiento entre equipos (2 indicios)
+10:55:00 ! PC-07 envía 12 MB a actualiza-app.example  [PCAP]
+  podría ser: salida de datos (3 indicios)"
+    local id out; id="$(_jano --texto --filtro 'salida de datos' | grep -o 'H-[0-9]*')"
+    out="$(_jano "$id")"
+    assert_contains "$out" 'veces lo que envía de media a los demás sitios'
+    assert_contains "$out" 'es el mismo destino que lo repite cada 60 s'
+    assert_contains "$out" 'incidente.pcap, paquete'
+    assert_contains "$(_jano --texto)" '60 paquetes sin clasificar (arp 60)'
+    # El ruido está escondido, no borrado
+    assert_contains "$(_hechos --todo)" 'PC-07 (10.0.0.5) aparece por primera vez'
+    # Con el destino en tu lista, lo dice y suma un indicio
+    printf 'actualiza-app.example\n203.0.113.45\n' >"$HOME/lista.txt"; _URB blue iocs add "$HOME/lista.txt" >/dev/null
+    out="$(_hechos)"
+    assert_contains "$out" 'PC-07 pregunta por actualiza-app.example, en tu lista'
+    assert_contains "$out" 'llama a su servidor (4 indicios)'
+}
+
+test_jano_capture_normal_traffic_marks_nothing() {
+    _tshark || return 0
+    _jws; _captura normal >/dev/null
+    local out; out="$(_hechos)"
+    assert_eq "$(wc -l <<<"$out")" 4
+    assert_not_contains "$out" '!'
+    assert_not_contains "$out" 'podría'
+}
+
+test_jano_capture_scans() {
+    _tshark || return 0
+    _jws; _captura escaneo >/dev/null
+    local out; out="$(_hechos)"
+    assert_contains "$out" '10:00:05 ! 203.0.113.9 prueba 200 puertos de 10.0.0.5 en 4 s (2 abiertos: 22, 80)'
+    assert_contains "$out" '10:01:40 ! 10.0.0.66 busca equipos por el puerto 445: prueba 59 en 6 s y contestan 2'
+    assert_contains "$out" '10:03:20   10.0.0.7 intenta conectar, sin respuesta, con 198.51.100.7 por 90 puertos'
+    assert_contains "$(_jano "$(_jano --texto --filtro '200 puertos' | grep -o 'H-[0-9]*')")" 'después conecta con el puerto 22'
+    assert_eq "$(grep -c '!' <<<"$out")" 2
+}
+
+test_jano_capture_web_and_secrets() {
+    _tshark || return 0
+    _jws; _captura web >/dev/null
+    local out; out="$(_hechos)"
+    assert_contains "$out" '! 203.0.113.9 prueba 80 páginas de web.example en 8 s y 79 dan error'
+    assert_contains "$out" '! 203.0.113.9 envía el formulario /login de web.example 11 veces'
+    assert_contains "$out" '! 203.0.113.9 parece que entra en /login de web.example tras 11 intentos'
+    out="$(_jano "$(_jano --texto --filtro 'parece que entra' | grep -o 'H-[0-9]*')")"
+    assert_contains "$out" 'la respuesta es distinta: 302 a /panel?sid, cuando antes era 302 a /login?error'
+    # Ni contraseñas ni valores de parámetros llegan a la base
+    assert_fail grep -qE 'Secreta|secreto|abcdef|pass=' "$HOME/urb-blue/caso/blue.sqlite3"
+}
+
+test_jano_capture_range_large_and_repeat() {
+    _tshark || return 0
+    local out conf="$XDG_CONFIG_HOME/urb-tools/jano.conf"; mkdir -p "${conf%/*}"
+    _jws; _captura incidente --ip 10.0.0.6 --from 2026-11-12T11:10 --to 2026-11-12T11:20 --tz +01:00 >/dev/null
+    out="$(_jano --texto)"
+    assert_contains "$out" 'solo 10.0.0.6, desde 12/11/2026 10:10:00 hasta 12/11/2026 10:20:00 UTC'
+    assert_not_contains "$out" 'PC-07 conecta'
+    # El mismo fichero con otro tramo no se mezcla con el anterior
+    assert_contains "$(_captura incidente 2>&1)" 'different kind, range'
+    assert_contains "$(_captura incidente --from ayer 2>&1)" 'hora no válida'
+    # Misma captura y misma versión, mismos hechos
+    _URB blue workspace new a >/dev/null; _captura web >/dev/null; out="$(_jano --texto --todo)"
+    _URB blue workspace new b >/dev/null; _captura web >/dev/null
+    assert_eq "$(_jano --texto --todo)" "$out"
+    # Grande: avisa y no empieza sin que se elija
+    printf 'PCAP_AVISO_MEGAS="1"\n' >"$conf"
+    _URB blue workspace new c >/dev/null
+    assert_contains "$(_captura normal </dev/null 2>&1)" 'La captura ocupa 6 MB'
+    assert_contains "$(_captura normal --whole)" 'imported'
+}
+
+test_jano_capture_errors() {
+    local bin="$HOME/bin" out conf="$XDG_CONFIG_HOME/urb-tools/jano.conf"; mkdir -p "$bin" "${conf%/*}"
+    _jws; python3 -B "$FIXTURES/capturas.py" web "$HOME/web.pcap"
+    assert_contains "$(URB_TSHARK=/nonexistent _URB blue ingest pcap "$HOME/web.pcap" 2>&1)" 'hace falta tshark'
+    # Sin tshark, los registros siguen funcionando
+    _ssh "$HOME/auth.log" 0 Accepted ana 10.0.0.5
+    URB_TSHARK=/nonexistent _URB blue ingest linux "$HOME/auth.log" >/dev/null
+    assert_contains "$(URB_TSHARK=/nonexistent _jano --texto)" 'ana inicia sesión en srv'
+    # Un tshark que no acaba se corta y no deja nada a medias
+    printf '#!/bin/sh\n[ "$2" = --version ] || exec sleep 60\n' >"$bin/tshark"; chmod +x "$bin/tshark"
+    printf 'TSHARK_SEGUNDOS="1"\n' >"$conf"
+    out="$(URB_TSHARK="$bin/tshark" _URB blue ingest pcap "$HOME/web.pcap" 2>&1)"
+    assert_contains "$out" 'ha pasado de 1 segundos'
+    assert_not_contains "$(_URB blue sources)" 'pcap'
+    assert_fail pgrep -f "$bin/tshark"
+    _tshark || return 0
+    # Cortada a mitad: se usa lo legible y se dice
+    head -c 40000 "$HOME/web.pcap" >"$HOME/cortada.pcap"
+    assert_status 0 _URB blue ingest pcap "$HOME/cortada.pcap"
+    assert_contains "$(_jano --texto)" 'captura cortada o dañada'
+    printf 'esto no es una captura\n' >"$HOME/falsa.pcap"
+    assert_contains "$(_URB blue ingest pcap "$HOME/falsa.pcap" 2>&1)" 'no ha podido leer la captura'
+}

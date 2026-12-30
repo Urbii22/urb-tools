@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Los hechos de JANO: una función por cada tipo.
 
-Cada función recibe los eventos ya leídos y devuelve hechos: hora, frase,
+Aquí están las piezas comunes y los hechos que salen de los logs de acceso; los
+de red y web, en jano_net. Cada función recibe los eventos ya leídos y devuelve hechos: hora, frase,
 motivo y los eventos de los que sale. No abre ficheros, no usa la red ni IA:
 los mismos eventos dan siempre los mismos hechos.
 """
@@ -96,21 +97,6 @@ class Context:
         return self.names.get(ip) or ip or "un sitio sin IP"
 
 
-def bursts(items, seconds, enough):
-    """Tramos en los que `enough(ventana)` se cumple dentro de `seconds`. Une los
-    que se pisan. `items` va por hora; devuelve pares (primero, último)."""
-    found, left = [], 0
-    for right in range(len(items)):
-        while items[right].t - items[left].t > seconds:
-            left += 1
-        if enough(items[left:right + 1] if right - left < 4000 else items[right - 4000:right + 1]):
-            if found and left <= found[-1][1]:
-                found[-1] = (found[-1][0], right)
-            else:
-                found.append((left, right))
-    return found
-
-
 def split_gaps(items, seconds):
     """Parte una lista por los huecos de más de `seconds`."""
     group = []
@@ -170,11 +156,11 @@ def logins(events, ctx):
     return facts
 
 
-def guess(fact, before, success, ctx):
+def guess(fact, before, success, ctx, first=""):
     """Muchos fallos y después un acceso: ¿contraseña adivinada?"""
     fact.suggestion = "acceso con contraseña adivinada"
     fact.other = "la persona se equivocó varias veces, o un programa tenía guardada una contraseña antigua"
-    fact.clues = [f"{len(before)} fallos y después un acceso correcto desde el mismo sitio"]
+    fact.clues = [first or f"{len(before)} fallos y después un acceso correcto desde el mismo sitio"]
     users = {e.user for e in before}
     if len(users) > 1:
         fact.clues.append(f"probó {len(users)} usuarios distintos")
@@ -198,15 +184,4 @@ def watched(events, ctx):
         times = f", {count(len(items), 'vez', 'veces')}" if len(items) > 1 else ""
         facts.append(Fact(f"lista|{action}|{who}|{target}|{value}", "lista", items[0].t, items[-1].t, ctx.show(who),
                           f"{ctx.show(who)}, en tu lista, {action} {target}{times}", items, [ctx.listed(value)], about=(who, value)))
-    return facts
-
-
-RULES = (logins, watched)
-
-
-def build(events, ctx):
-    """Todos los hechos, por hora. Los eventos sin hora fiable no entran."""
-    timed = sorted((e for e in events if e.t is not None), key=lambda e: (e.t, e.id))
-    facts = [fact for rule in RULES for fact in rule(timed, ctx)]
-    facts.sort(key=lambda f: (f.start, f.kind, f.key))
     return facts

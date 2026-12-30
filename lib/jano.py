@@ -12,50 +12,21 @@ import os
 import re
 import sqlite3
 import sys
-from pathlib import Path
 
 import blue_cli
 from blue_iocs import Watch
 from blue_store import clean, open_database, parse_id, parse_timezone, visible
-from jano_facts import ENGINE, Context, build, count
+from jano_facts import ENGINE, Context, count, logins, watched
+from jano_limits import read_limits
+from jano_net import network
 
-LIMITS = Path(__file__).resolve().parent.parent / "config" / "jano.conf"
-USER_LIMITS = Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser() / "urb-tools" / "jano.conf"
 SHOWN = "noise=0"
-
-
-# --- Límites ---------------------------------------------------------------------
-def read_limits():
-    limits = {}
-    for path in (LIMITS, USER_LIMITS):
-        if path is USER_LIMITS and not path.is_file():
-            continue
-        for number, line in enumerate(path.read_text("utf-8").splitlines(), 1):
-            match = re.fullmatch(r'\s*([A-Z_]+)\s*=\s*"?([^"#]*?)"?\s*(?:#.*)?', line)
-            if not match:
-                if line.strip() and not line.lstrip().startswith("#"):
-                    raise ValueError(f"{path}:{number}: se espera CLAVE=\"valor\"")
-                continue
-            if path is USER_LIMITS and match[1] not in limits:
-                raise ValueError(f"{path}:{number}: no existe el límite {match[1]}")
-            limits[match[1]] = match[2].strip()
-    for key, value in limits.items():
-        try:
-            if key == "INTERNAS":
-                Context({"INTERNAS": value})
-            elif key.startswith("PUERTOS_") or key == "PERIODICA_IGNORA":
-                [int(p) for p in value.split()]
-            elif not float(value) >= 0:
-                raise ValueError
-        except ValueError:
-            raise ValueError(f"límite no válido en jano.conf: {key}={clean(value)}") from None
-    return limits
 
 
 # --- Eventos ----------------------------------------------------------------------
 class Event:
     __slots__ = ("id", "t", "end", "label", "host", "type", "user", "ip", "result", "proto", "port", "dst", "dport",
-                 "name", "method", "path", "status", "out", "back", "packets", "detail", "source")
+                 "name", "method", "path", "status", "out", "back", "packets", "source", "stream", "state", "agent", "location")
 
     def __init__(self, row):
         offset = row["clock_offset"]
@@ -69,7 +40,9 @@ class Event:
         self.port, self.dst, self.dport, self.name = row["src_port"], row["dst_ip"], row["dst_port"], row["name"]
         self.method, self.path, self.status = row["method"], row["path"], row["status"]
         self.out, self.back, self.packets = row["bytes_out"] or 0, row["bytes_in"] or 0, row["packets"] or 0
-        self.detail = row["detail"]
+        self.stream = row["stream"]
+        extra = json.loads(row["detail"] or "{}")
+        self.state, self.agent, self.location = extra.get("estado", ""), extra.get("agente", ""), extra.get("destino", "")
 
 
 def epoch(stamp, offset=0.0):
@@ -78,6 +51,14 @@ def epoch(stamp, offset=0.0):
 
 def iso(seconds):
     return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat(timespec="microseconds")
+
+
+def build(events, ctx):
+    """Todos los hechos, por hora. Los eventos sin hora fiable no entran."""
+    timed = sorted((e for e in events if e.t is not None), key=lambda e: (e.t, e.id))
+    facts = [fact for rule in (logins, watched, network) for fact in rule(timed, ctx)]
+    facts.sort(key=lambda f: (f.start, f.kind, f.key))
+    return facts
 
 
 # --- Hechos en la base ----------------------------------------------------------------
@@ -165,6 +146,8 @@ def coverage(db, zone):
         if extra.get("other"):
             kinds = ", ".join(f"{name} {n}" for name, n in sorted(extra["other"].items(), key=lambda x: (-x[1], x[0]))[:4])
             text += f" · {count(sum(extra['other'].values()), 'paquete', 'paquetes')} sin clasificar ({kinds})"
+        if extra.get("cut"):
+            text += f" · captura cortada o dañada: {extra['cut']}"
         if source["clock_offset"]:
             text += f" · reloj corregido {source['clock_offset']:+g} s"
         lines.append(text)
@@ -245,8 +228,8 @@ def detail(db, row, zone):
 
 
 def event_line(event):
-    where = f"{event['filename']}:{event['record']}"
-    return f"{visible('E', event['id'])}  {event['timestamp_original']}  {clean(event['message'])[:160] or event['event_type']}  ({where})"
+    where = f"{event['filename']}, paquete {event['packet']}" if event["packet"] else f"{event['filename']}:{event['record']}"
+    return f"{visible('E', event['id'])}  {event['timestamp_utc'][11:23] if event['packet'] else event['timestamp_original']}  {clean(event['message'])[:160] or event['event_type']}  ({where})"
 
 
 def fact(db, value):
