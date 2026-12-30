@@ -56,7 +56,7 @@
     <div class="scanline" aria-hidden="true"></div>
     <div class="wrap" style="position: relative; display: flex; flex-direction: column; gap: 26px; padding-top: 110px; padding-bottom: 90px;">
       <div class="crumb hin"><a href="index.html">URB-Tools</a> / <b>Herramientas</b></div>
-      <h1 class="ph1 hin d1">Siete herramientas.<br><span style="background: linear-gradient(90deg, #ffc400, #ff4545 50%, #3b93ff); -webkit-background-clip: text; background-clip: text; color: transparent;">Cada una sirve sola.</span></h1>
+      <h1 class="ph1 hin d1">Cuatro herramientas listas.<br><span style="background: linear-gradient(90deg, #ffc400, #ff4545 50%, #3b93ff); -webkit-background-clip: text; background-clip: text; color: transparent;">Tres en camino.</span></h1>
       <p class="lead hin d2" style="max-width: 700px;">Encontrar un comando, retomar una auditoría o reconstruir un incidente con tus propios datos. Las cuatro disponibles funcionan sin IA y te dicen de dónde sale cada resultado.</p>
       <nav class="roster hin d3" aria-label="Herramientas" style="margin-top: 14px;">
         <a class="rost" href="#odin" style="--c: #ffc400;"><b>ODÍN</b><span class="f">Qué comando necesitas</span><span class="stt stt-ok">● Disponible</span></a>
@@ -92,7 +92,7 @@
         <div class="tool-v rv2">
           <div class="mini">
             <div class="tbar"><span class="tdot" style="background: #ff5f57;"></span><span class="tdot" style="background: #febc2e;"></span><span class="tdot" style="background: #28c840;"></span><span class="ttitle">URB GOD MODE</span></div>
-            <pre class="tout" tabindex="0" aria-label="Ejemplo de ODÍN"><span class="p">❯</span> odin --texto comparar dos escaneos
+            <pre class="tout od" tabindex="0" aria-label="Ejemplo de ODÍN"><span class="p">❯</span> odin --texto comparar dos escaneos
 <span class="k">urb red scans diff S-001 S-003</span>
 <span class="d">    urb red scans diff S-001 S-003 compara los XML
     existentes sin escanear: muestra (manual)</span>
@@ -100,6 +100,15 @@
 <span class="p">❯</span> odin --texto -n 1 qué pruebas tiene F-003
 <span class="k">urb red findings show F-003</span>
 <span class="d">    Hallazgo de RED F-003: todo lo registrado (referencia)</span></pre>
+            <pre class="tout om" tabindex="0" aria-label="Ejemplo de ODÍN"><span class="p">❯</span> odin --texto comparar dos escaneos
+<span class="k">urb red scans diff S-001 S-003</span>
+<span class="d">  compara los XML existentes sin
+  escanear (manual)</span>
+
+<span class="p">❯</span> odin --texto qué pruebas tiene F-003
+<span class="k">urb red findings show F-003</span>
+<span class="d">  Hallazgo de RED F-003: todo lo
+  registrado (referencia)</span></pre>
           </div>
         </div>
       </article>
@@ -117,12 +126,21 @@
         <div class="tool-v rv2">
           <div class="mini">
             <div class="tbar"><span class="tdot" style="background: #ff5f57;"></span><span class="tdot" style="background: #febc2e;"></span><span class="tdot" style="background: #28c840;"></span><span class="ttitle">URB GOD MODE</span></div>
-            <pre class="tout" tabindex="0" aria-label="Ejemplo de MÍMIR"><span class="p">❯</span> mimir --texto ffmpeg
+            <pre class="tout od" tabindex="0" aria-label="Ejemplo de MÍMIR"><span class="p">❯</span> mimir --texto ffmpeg
 M-1  comando  <span class="k">ok </span>  hace 3 semanas  ~/master  ffmpeg -i clase.mkv -vn audio.mp3
 M-2  comando  <span class="w">mal</span>  hace 3 semanas  ~/master  ffmpeg -i clase.mkv audio.mp3
 
 <span class="p">❯</span> mimir pausa
 MÍMIR en pausa: no apunta comandos. Sigue con: mimir reanuda</pre>
+            <pre class="tout om" tabindex="0" aria-label="Ejemplo de MÍMIR"><span class="p">❯</span> mimir --texto ffmpeg
+M-1  <span class="k">ok </span>  hace 3 semanas  ~/master
+     ffmpeg -i clase.mkv -vn audio.mp3
+M-2  <span class="w">mal</span>  hace 3 semanas  ~/master
+     ffmpeg -i clase.mkv audio.mp3
+
+<span class="p">❯</span> mimir pausa
+MÍMIR en pausa: no apunta comandos.
+Sigue con: mimir reanuda</pre>
           </div>
         </div>
       </article>
@@ -147,7 +165,7 @@ MÍMIR en pausa: no apunta comandos. Sigue con: mimir reanuda</pre>
         <div class="tool-v rv2">
           <div class="mini">
             <div class="tbar"><span class="tdot" style="background: #ff5f57;"></span><span class="tdot" style="background: #febc2e;"></span><span class="tdot" style="background: #28c840;"></span><span class="ttitle">URB RED — demo</span></div>
-            <pre class="tout" tabindex="0" aria-label="Ejemplo de ARIADNA"><span class="p">❯</span> ariadna --texto
+            <pre class="tout od" tabindex="0" aria-label="Ejemplo de ARIADNA"><span class="p">❯</span> ariadna --texto
 ARIADNA · demo · 2 caminos abiertos
 
 <span class="k">●</span> 127.0.0.1  localhost  <span class="d">[S-001 · nuevo]</span>
@@ -158,6 +176,19 @@ ARIADNA · demo · 2 caminos abiertos
    └─ ○ P-001 probar el formulario  <span class="d">[a mano]</span>
 
 <span class="d">● funcionó o visto   ○ no funcionó   ◌ sin probar</span></pre>
+            <pre class="tout om" tabindex="0" aria-label="Ejemplo de ARIADNA"><span class="p">❯</span> ariadna --texto
+ARIADNA · demo · 2 caminos abiertos
+
+<span class="k">●</span> 127.0.0.1  <span class="d">[S-001 · nuevo]</span>
+└─ <span class="k">●</span> 8080/tcp http  <span class="d">[S-001 W-001]</span>
+   ├─ <span class="w">◌</span> /  formulario  <span class="d">[W-001]</span>
+   ├─ <span class="w">◌</span> /upload.html  formulario  <span class="d">[W-001]</span>
+   ├─ <span class="k">●</span> /admin/  <span class="d">[W-001]</span>
+   └─ ○ P-001 probar formulario  <span class="d">[a mano]</span>
+
+<span class="d">● funcionó o visto
+○ no funcionó
+◌ sin probar</span></pre>
           </div>
         </div>
       </article>
@@ -188,7 +219,7 @@ ARIADNA · demo · 2 caminos abiertos
         <div class="tool-v rv2">
           <div class="mini">
             <div class="tbar"><span class="tdot" style="background: #ff5f57;"></span><span class="tdot" style="background: #febc2e;"></span><span class="tdot" style="background: #28c840;"></span><span class="ttitle">URB BLUE — incidente</span></div>
-            <pre class="tout" tabindex="0" aria-label="Ejemplo de JANO"><span class="p">❯</span> jano --texto
+            <pre class="tout od" tabindex="0" aria-label="Ejemplo de JANO"><span class="p">❯</span> jano --texto
 JANO · C-001 · 13 registros → 2 hechos · horas en UTC
 
 <span class="d">── 12/11/2026</span>
@@ -203,6 +234,23 @@ JANO · C-001 · 13 registros → 2 hechos · horas en UTC
 Cubre:
   SRC-001 auth.log (linux) 10:00:00 – 10:00:30 · 13 líneas
 Que algo no salga no significa que no pasara.</pre>
+            <pre class="tout om" tabindex="0" aria-label="Ejemplo de JANO"><span class="p">❯</span> jano --texto
+JANO · C-001 · 13 registros → 2 hechos
+
+10:00:00 <span class="w">!</span> H-001  <span class="d">[LOG]</span>
+  12 accesos fallidos a srv desde
+  203.0.113.9 (root)
+10:00:30 <span class="w">!</span> H-002  <span class="d">[LOG]</span>
+  root inicia sesión en srv desde
+  203.0.113.9 tras 12 fallos
+  <span class="w">↳ podría ser: acceso con contraseña
+    adivinada (3 indicios)</span>
+  <span class="d">↳ o también: la persona se equivocó
+    varias veces, o un programa tenía
+    guardada una contraseña antigua</span>
+
+Que algo no salga no significa que no
+pasara.</pre>
           </div>
         </div>
       </article>
@@ -227,20 +275,9 @@ Que algo no salga no significa que no pasara.</pre>
       <div class="rv" style="display: flex; flex-direction: column; gap: 18px;">
         <p class="eyebrow">Nombres</p>
         <h2 class="h2">Tres formas de llamarlas.<br>Todas abren lo mismo.</h2>
-        <p class="sub">Usa la que recuerdes. Dentro de URB sobra el prefijo: basta con <span class="kbd">jano</span> u <span class="kbd">odin</span>. Si ya tienes un comando con ese nombre, URB no lo pisa.</p>
+        <p class="sub">Por su nombre, <span class="kbd">urb jano</span>; por lo que hace, <span class="kbd">urb blue timeline</span>; o en corto, <span class="kbd">urb jan</span>. Dentro de URB sobra el prefijo. Si ya tienes un comando con ese nombre, URB no lo pisa.</p>
       </div>
-      <div class="tblbox rv2">
-        <table class="tbl">
-          <thead><tr><th>Herramienta</th><th>Por su nombre</th><th>Por lo que hace</th><th>Corto</th></tr></thead>
-          <tbody>
-            <tr><td><a href="#odin">ODÍN</a></td><td><code>urb odin</code></td><td><code>urb god ask</code></td><td><code>urb odi</code></td></tr>
-            <tr><td><a href="#mimir">MÍMIR</a></td><td><code>urb mimir</code></td><td><code>urb god recall</code></td><td><code>urb mim</code></td></tr>
-            <tr><td><a href="#ariadna">ARIADNA</a></td><td><code>urb ariadna</code></td><td><code>urb red campaign</code></td><td><code>urb ari</code></td></tr>
-            <tr><td><a href="#jano">JANO</a></td><td><code>urb jano</code></td><td><code>urb blue timeline</code></td><td><code>urb jan</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note" style="margin: -40px 0 0;">Los ejemplos de esta página son salidas reales con datos inventados, ajustadas al ancho.</p>
+      <p class="note">Los ejemplos de esta página son salidas reales con datos inventados, ajustadas al ancho.</p>
     </div>
   </section>
 
