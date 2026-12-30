@@ -58,6 +58,9 @@ ${C_BOLD}RECON${C_RESET}
   urb red recon <modifier>... [--target <ip|host>] [--sudo] [--dry-run]
                                   Command Engine: combine modifiers in any order
                                   (quick versions = versions quick). Details: urb help red recon
+  urb red recon web [--port N] [--pages 50] [--rate 5] [--dry-run]
+                                  Pages and forms linked from the target's web services.
+                                  GET only, same host and port; forms are never sent.
 EOF
         ;;
         scans) cat <<EOF
@@ -303,6 +306,7 @@ red_recon() {
     (( $# > 0 )) && shift
     case "$kind" in
         initial) ;;
+        web) red_recon_web "$@"; return $? ;;
         ""|-h|--help|help) eng_help red-recon; return $? ;;
         *) red_recon_engine "$kind" "$@"; return $? ;;   # modificadores (Command Engine)
     esac

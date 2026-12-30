@@ -22,6 +22,7 @@ option=dry-run|flag|||Show the exact nmap command, target and output path; run n
 note=Without modifiers, 'urb red recon' shows this help. 'urb red recon initial' keeps working as before (profile 'default').
 note=Base options come from RECON_BASE (default "-T4 --open"); each modifier adds RECON_MOD_<name>. 'slow' replaces the base -T value.
 note=Results are saved in <lab>/scans/ with the modifiers in the name (e.g. 10.10.10.3_quick-versions_...) and get an S-NNN ID.
+note='urb red recon web' is separate: it lists the pages and forms linked from the target's web services (no nmap). See: urb help red
 example=urb red recon quick versions
 example=urb red recon versions quick              (same command as above)
 example=urb red recon full versions scripts

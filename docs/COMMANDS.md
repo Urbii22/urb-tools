@@ -555,6 +555,17 @@ Escaneo nmap con perfiles, progreso **real** (el que informa nmap) y resultados 
 - **`--target`** se usa solo en esa ejecución: no cambia el objetivo guardado.
 - **Errores:** sin laboratorio o sin objetivo → `1`; objetivo inválido → `2`.
 
+### `urb red recon web [--port N] [--pages N] [--rate N] [--dry-run]`
+Abre la portada de los servicios web del objetivo y sigue sus enlaces. Apunta páginas, formularios y tecnología para el mapa de [ARIADNA](#ariadna--el-mapa-de-la-auditoría).
+
+- **Solo mira.** Hace peticiones `GET` al objetivo del laboratorio, en el mismo equipo y puerto. No envía formularios, no inicia sesión y no prueba rutas que no estén enlazadas. Lo que parece cerrar la sesión o borrar algo se apunta sin abrirlo.
+- **Topes.** 50 páginas por servicio (`--pages`, hasta 200), 5 peticiones por segundo (`--rate`, hasta 20) y 2 minutos.
+- **Qué servicios.** Los que nmap vio como web. `--port N` elige uno, aunque nmap no lo haya visto. `--dry-run` enseña qué haría sin enviar nada.
+- **Alcance.** Se niega si el permiso terminó o si la IP queda fuera. Para una dirección pública hay que apuntar antes quién lo autoriza.
+- **Dónde.** `<lab>/scans/web/W-001.json`. Guarda los nombres de los parámetros, nunca sus valores.
+- **Límites.** No ejecuta JavaScript y acepta certificados sin validar, como los de un laboratorio.
+- **Errores:** sin web, fuera del alcance o sin respuesta → `1`; opción inválida → `2`; Ctrl+C → `130`, y conserva lo visto.
+
 ### `urb red recon <modificador>... [--target <ip|host>] [--sudo] [--dry-run]`
 Reconocimiento con el **Command Engine**: los modificadores se combinan en cualquier orden. Detalle completo en la [§13](#13-command-engine).
 

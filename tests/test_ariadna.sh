@@ -113,6 +113,64 @@ test_ariadna_parallel_steps_are_all_kept() {
     assert_eq "$(_ari --texto | grep -o 'P-00[0-9]' | sort -u | wc -l)" 6
 }
 
+test_recon_web_only_gets_linked_pages() {
+    _newlab; _web
+    _scan 0 "127.0.0.1|tcp|${WEB_PORT}|open|http|Server|"
+    assert_contains "$(_URB red recon web --dry-run)" 'no se ha enviado nada'
+    assert_fail test -e "$HOME/hits"
+    local out; out="$(_URB red recon web --rate 20)"
+    _web_stop
+    assert_contains "$out" 'W-001'
+    # Solo GET, cada página una vez, sin cerrar sesión ni pedir ficheros
+    assert_eq "$(sort "$HOME/hits" | tr '\n' ' ')" 'GET / GET /admin GET /ayuda GET /login GET /no-existe GET /upload?id=7 '
+    out="$(_ari --texto)"
+    assert_contains "$out" 'PHP/8.1'
+    assert_contains "$out" '/login  formulario'
+    assert_contains "$out" '/upload?id  formulario, parámetros'
+    assert_contains "$out" '/admin  pide permiso (403)'
+    assert_contains "$out" '/logout  sin visitar'
+    assert_contains "$out" '● /ayuda'
+    assert_contains "$out" 'otro.example  otro sitio enlazado  [W-001 · fuera de alcance · nuevo]'
+    assert_not_contains "$out" 'no-existe'
+    assert_not_contains "$out" $'\e'
+    assert_contains "$(_ari /login)" 'Formulario POST → /entrar: usuario, clave'
+    # El valor de un parámetro puede ser una clave: no se guarda
+    assert_not_contains "$(cat "$(_LAB)"/scans/web/W-001.json)" 'id=7'
+    assert_ok _ari paso entra --en /login --acceso admin
+    assert_contains "$(_ari --texto)" '● /login'
+    assert_contains "$(_ari caminos)" '/admin  repetir: ahora tienes acceso (admin, P-001)'
+}
+
+test_recon_web_limits_and_refusals() {
+    _newlab
+    assert_status 1 _URB red recon web
+    assert_status 2 _URB red recon web --pages 201
+    _web '<a href="/fuera">x</a><a href="/muchas">x</a>'
+    local out; out="$(_URB red recon web --port "$WEB_PORT" --pages 6 --rate 20)"
+    assert_contains "$out" 'tope de páginas'
+    assert_eq "$(wc -l <"$HOME/hits")" 6
+    out="$(_ari --texto)"
+    assert_contains "$out" '169.254.169.254  otro sitio enlazado'
+    # Velocidad: 4 peticiones a 4 por segundo tardan al menos 0,7 s
+    local t0; t0="$(date +%s%N)"
+    _URB red recon web --port "$WEB_PORT" --pages 4 --rate 4 >/dev/null
+    assert_ok test $(( ($(date +%s%N) - t0) / 1000000 )) -ge 700
+    # Permiso terminado, fuera del alcance o dirección pública: no sale nada
+    : >"$HOME/hits"
+    _ari alcance --hasta 2020-01-01 >/dev/null
+    assert_status 1 _URB red recon web --port "$WEB_PORT"
+    _ari alcance --hasta '' --permitir 10.0.0.0/8 >/dev/null
+    assert_status 1 _URB red recon web --port "$WEB_PORT"
+    assert_eq "$(<"$HOME/hits")" ''
+    _web_stop
+    _URB red lab new otro --target 8.8.8.8 >/dev/null
+    assert_contains "$(_URB red recon web --port 80 2>&1)" 'dirección pública'
+    # Un puerto cerrado se cuenta como error, no como web
+    _URB red lab use demo >/dev/null
+    _ari alcance --permitir 127.0.0.1 >/dev/null
+    assert_status 1 _URB red recon web --port "$WEB_PORT"
+}
+
 test_ariadna_screen() {
     command -v zsh >/dev/null && command -v tmux >/dev/null || return 0
     source "$URB_HOME/tests/test_mimir.sh"
