@@ -1,0 +1,25 @@
+# pregunta | expresión que debe cumplir el comando correcto
+quiero ver qué ha cambiado desde el último escaneo|^urb red scans diff
+cómo creo un laboratorio nuevo|^urb red lab new
+qué puertos abiertos tiene la máquina|^urb red services
+cambiar el objetivo del laboratorio|^urb red target set
+escanear rápido los puertos con versiones|^urb red recon .*(quick|versions)
+registrar un hallazgo|^urb red findings add
+adjuntar una prueba a un hallazgo|^urb red findings evidence
+marcar un hallazgo como confirmado|^urb red findings status
+generar el informe del laboratorio|^urb red report
+apuntar una nota del laboratorio|^urb red notes add
+importar logs de windows|^urb blue ingest windows
+ver las alertas pendientes|^urb blue alerts
+abrir un caso con una alerta|^urb blue cases (new|link)
+detectar fuerza bruta en los accesos|^urb blue detect
+compartir archivos por http|^urb serve
+volver a una sesión que dejé abierta|^urb sessions attach
+añadir una tarea|^urb tasks add
+hacer una copia de seguridad|^urb backup create
+cambiar los colores|^urb theme
+ver los intentos fallidos de ssh|^urb logs (ssh|auth)
+comprobar si faltan dependencias|^urb doctor
+ver el uso de memoria y cpu|^urb monitor
+abrir cuatro paneles|^urb layout
+actualizar urb|^urb update

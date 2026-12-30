@@ -1,0 +1,48 @@
+# Palabras equivalentes para el buscador de ODÍN (urb odin). Son datos.
+# Un grupo por línea. Con ~ delante, verbos comunes: ayudan, pero pesan poco.
+cambios cambiado diferencias diferencia diff comparar compara
+escaneo escaneos escanear escanea scan scans recon reconocimiento
+rapido rapida quick
+puerto puertos servicio servicios services abiertos
+hallazgo hallazgos finding findings
+prueba pruebas evidencia evidencias evidence adjuntar adjunta
+laboratorio laboratorios lab maquina
+objetivo objetivos target victima
+informe informes report reporte
+nota notas notes apunte apuntes
+tarea tareas tasks
+pendiente pendientes pending
+estado status marcar marca
+tema temas theme color colores
+copia copias backup respaldo seguridad
+restaurar recuperar restore
+sesion sesiones sessions
+panel paneles layout
+workspace workspaces espacio espacios
+actualizar actualiza update actualizacion actualizaciones
+memoria ram cpu rendimiento monitor procesos
+registro registros logs log
+acceso accesos login autenticacion auth
+fallidos fallido fallos fuerza bruta intentos
+importar importa ingest cargar
+regla reglas rules detectar deteccion detect
+alerta alertas alerts
+caso casos cases incidente incidentes
+evento eventos events
+dependencias dependencia doctor diagnostico
+configuracion config ajustes settings preferencias
+servidor serve http compartir comparte
+interfaces interfaz tarjeta
+ruta rutas routes gateway
+conexion conexiones connections sockets
+volver retomar reconectar attach
+atajo atajos teclas teclado
+comando comandos orden ordenes
+~ crear crea nuevo nueva new abrir abre
+~ anadir anade registrar registra apuntar apunta agregar add
+~ ver ve mostrar muestra consultar show list lista listar
+~ cambiar cambia poner pon fijar elegir set use
+~ comprobar comprueba revisar check
+~ cerrar terminar matar kill
+~ borrar borra eliminar delete
+~ generar genera generate
