@@ -306,7 +306,7 @@ test_docs_cover_every_command_option_and_config_key() {
 
 test_examples_use_only_real_commands() {
     local ex="$URB_HOME/docs/EXAMPLES.md" line cmd sub n=0
-    local top=" scan network monitor logs ctf config doctor god red sessions serve manual help version "
+    local top=" scan network monitor logs ctf config doctor god red blue sessions serve manual help version "
     # Las herramientas con nombre salen de su registro
     top+="$(grep -v '^#' "$URB_HOME/commands/tools.names" | cut -d'|' -f1 | tr '\n' ' ')"
     local redsub=" lab target status recon findings notes scans services report --kill --session --no-anim "

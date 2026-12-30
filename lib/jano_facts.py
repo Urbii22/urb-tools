@@ -29,6 +29,7 @@ class Fact:
     suggestion: str = ""
     clues: list = field(default_factory=list)
     other: str = ""
+    group: tuple = ()                            # conexiones: (origen, destino, protocolo, puerto)
     about: tuple = ()                            # IP y nombres para cruzar hechos
 
     @property

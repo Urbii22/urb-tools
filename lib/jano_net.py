@@ -421,14 +421,17 @@ def forms(net, who, site, items):
 # --- El resto de conexiones, los dominios y los equipos --------------------------------------------------
 def connections(net):
     ctx, facts = net.ctx, []
-    surf, clients = defaultdict(list), defaultdict(set)
+    surf, clients, inbound = defaultdict(list), defaultdict(set), defaultdict(list)
     for (who, target, dport, proto), items in net.groups.items():
         if net.outside(who):
             clients[(items[0].dst, dport)].add(who)
+            inbound[(items[0].dst, dport)] += items
     for (who, target, dport, proto), items in sorted(net.groups.items(), key=lambda kv: (kv[1][0].t, kv[1][0].id)):
         first, left = items[0], [e for e in items if e.id not in net.used]
+        if not left:
+            continue            # todas están ya dentro de un hecho que las explica mejor
         good = [e for e in left if alive(e)] or left
-        noise = not left or special(first.dst) or special(who) or dport in INFRA or all((e.source, e.stream) in net.streams for e in left)
+        noise = special(first.dst) or special(who) or dport in INFRA or all((e.source, e.stream) in net.streams for e in left)
         if not noise and net.outside(first.dst) and ctx.internal(who) and dport in WEB and any(map(alive, left)):
             surf[who] += left
             noise = True
@@ -442,12 +445,12 @@ def connections(net):
             text += f": envía {amount(out)} y recibe {amount(back)}"
         if net.new(target) and not special(first.dst):
             text += ", primera vez"
-        facts.append(Fact(f"conexion|{who}|{target}|{proto}|{dport}", "conexion", (left or items)[0].t if not noise else first.t, max(e.end for e in items),
-                          ctx.show(who), text, good if not noise else items, noise=noise, about=(who, target)))
+        facts.append(Fact(f"conexion|{who}|{target}|{proto}|{dport}", "conexion", left[0].t if not noise else first.t, max(e.end for e in items),
+                          ctx.show(who), text, good if not noise else items, noise=noise, group=(who, target, proto, dport), about=(who, target)))
     facts += gather(net, facts)
     for (dst, dport), who in sorted(clients.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
-        items = [e for e in net.conns if e.dst == dst and e.dport == dport and e.ip in who and e.id not in net.used]
-        if len(who) > 5 and items:
+        items = sorted((e for e in inbound[(dst, dport)] if e.id not in net.used), key=lambda e: (e.t, e.id)) if len(who) > 5 else []
+        if items:
             facts.append(Fact(f"recibe|{dst}|{dport}", "conexion", items[0].t, items[-1].t, ctx.show(dst),
                               f"{ctx.show(dst)}{port(items[0])} recibe conexiones de {len(who)} direcciones de fuera, {len(items)} en total", items, about=(dst,)))
     for who, items in sorted(surf.items()):
@@ -466,16 +469,16 @@ def gather(net, facts, limit=5):
     for kind in ("puertos", "equipos"):
         groups = defaultdict(list)
         for fact in facts:
-            if not fact.noise and fact.key.startswith("conexion|"):
-                _, who, target, proto, dport = fact.key.split("|")
+            if not fact.noise and fact.group:
+                who, target, proto, dport = fact.group
                 groups[(who, target if kind == "puertos" else dport, proto)].append(fact)
-        for (who, same, proto), parts in sorted(groups.items()):
+        for (who, same, proto), parts in sorted(groups.items(), key=lambda kv: str(kv[0])):
             if len(parts) <= limit:
                 continue
             items = sorted((e for f in parts for e in f.events), key=lambda e: (e.t, e.id))
             verb = "conecta con" if any(map(alive, items)) else "intenta conectar, sin respuesta, con"
             text = f"{net.shown(items[0])} por {len(parts)} puertos" if kind == "puertos" else \
-                f"{len(parts)} equipos" + (f" por el puerto {same}" if same != "None" else "") + f" ({some(net.shown(e) for e in items)})"
+                f"{len(parts)} equipos" + (f" por el puerto {same}" if same is not None else "") + f" ({some(net.shown(e) for e in items)})"
             extra.append(Fact(f"varias|{kind}|{who}|{same}|{proto}", "conexion", items[0].t, max(f.end for f in parts), ctx.show(who),
                               f"{ctx.show(who)} {verb} {text}, {count(len(items), 'vez', 'veces')}", items, about=(who,)))
             for fact in parts:

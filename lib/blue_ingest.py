@@ -113,7 +113,7 @@ def linux_rows(path, timezone, year):
 
 
 # Apache y Nginx, formatos «common» y «combined», con el servidor delante o sin él
-_WEB = re.compile(r'^(?:(?P<vhost>[A-Za-z0-9._-]+)(?::\d+)? )?(?P<ip>[0-9A-Fa-f.:]+) \S+ (?P<user>.*?) \[(?P<stamp>[^\]]+)\] '
+_WEB = re.compile(r'^(?:(?P<vhost>[A-Za-z0-9._-]+)(?::\d+)? )?(?P<ip>[0-9A-Fa-f.:]+) \S+ (?P<user>.{0,200}?) \[(?P<stamp>[^\]]{1,40})\] '
                   r'"(?P<request>(?:[^"\\]|\\.)*)" (?P<status>\d{3}) (?P<size>\d+|-)(?: "(?:[^"\\]|\\.)*" "(?P<agent>(?:[^"\\]|\\.)*)")?')
 _WEB_TIME = re.compile(r'(\d{2})/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})')
 
