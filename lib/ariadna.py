@@ -237,3 +237,251 @@ def read_findings(lab):
         if re.fullmatch(r"F-\d{1,6}", path.stem):
             found.append((path.stem, fields))
     return found
+
+
+# --- Mapa -----------------------------------------------------------------------------
+class Node:
+    def __init__(self, ident, parent, kind, label, note="", origin="", state="open", opened=0, host="", why=""):
+        self.id, self.parent, self.kind, self.label, self.note = ident, parent, kind, label, note
+        self.origin, self.state, self.opened, self.host, self.why = origin, state, opened, host, why
+        self.children, self.details = [], []
+        self.gone = self.out = self.new = False
+        self.discard = ""
+        self.log = []
+
+
+def page_id(port_id, page):
+    return port_id + page["path"] + ("?" + "&".join(page["params"]) if page["params"] else "")
+
+
+def build(lab, campaign=None):
+    campaign = campaign or Campaign(lab)
+    scope, marks = campaign.scope, campaign.data["marks"]
+    scans, seen_hosts, services = read_nmap(lab)
+    nodes, roots = {}, []
+
+    def add(node):
+        nodes[node.id] = node
+        parent = nodes.get(node.parent)
+        (parent.children if parent else roots).append(node)
+        return node
+
+    def host_node(host, origin, hostname=""):
+        if host not in nodes:
+            node = add(Node(host, "", "host", clean(host, 80), origin=origin, state="ok", host=host))
+            node.out = not in_scope(scope, host, hostname)
+        node = nodes[host]
+        if hostname and hostname != host and not node.note:
+            node.note = clean(hostname, 80)
+        return node
+
+    names = {s["host"]: s["hostname"] for s in services if s["hostname"]}
+    for host, sid in seen_hosts.items():
+        host_node(host, sid, names.get(host, ""))
+    covered = {}
+    order = sorted(scans, key=lambda s: (scans[s]["epoch"], int(s[2:])))
+    for service in services:
+        history = [h.split(":", 1) for h in service["history"].split()]
+        if not any(state in OPEN_STATES for _, state in history):
+            continue
+        parent = host_node(service["host"], service["first"], service["hostname"])
+        version = " ".join(filter(None, (service["product"], service["version"], service["extra"])))
+        node = add(Node(f"{service['host']}:{service['port']}/{service['proto']}", parent.id, "port",
+                        f"{service['port']}/{service['proto']} {clean(service['service'], 30) or '¿?'}",
+                        clean(version, 120), service["last"], opened=int(service["first_epoch"] or 0), host=parent.id))
+        node.port, node.proto = service["port"], service["proto"]
+        node.details.append("Visto en: " + ", ".join(f"{sid} ({state})" for sid, state in history))
+        if service["state"] not in OPEN_STATES:
+            node.gone, node.why = True, f"{service['state']} en {service['last']}"
+        elif service["last"] in order:
+            # Solo se da por desaparecido si otro escaneo completo volvió a mirarlo
+            for sid in order[order.index(service["last"]) + 1:]:
+                scan = scans[sid]
+                xml = lab / "scans" / (scan["base"] + ".xml")
+                alone = scan["base"].startswith(service["host"] + "_") or \
+                    service["hostname"] and scan["base"].startswith(service["hostname"] + "_")
+                if scan["quality"] != "ok" or not (service["host"] in scan["hosts"] or alone and all_up(xml)):
+                    continue
+                if sid not in covered:
+                    covered[sid] = coverage(xml)
+                if any(a <= int(service["port"]) <= b for a, b in covered[sid].get(service["proto"], [])):
+                    node.gone, node.why = True, f"ya no aparece en {sid}"
+
+    latest = {}
+    for run in read_web(lab):
+        latest[(run["host"], str(run["port"]))] = run["id"]
+    for run in read_web(lab):
+        parent = host_node(clean(run["host"], 80), run["id"])
+        ident = f"{run['host']}:{run['port']}/tcp"
+        port = nodes.get(ident)
+        if port is None:
+            port = add(Node(ident, parent.id, "port", f"{run['port']}/tcp http", origin=run["id"],
+                            opened=run["started"], host=parent.id))
+            port.port, port.proto = str(run["port"]), "tcp"
+        if run["status"] == "error":
+            port.details.append(f"{run['id']}: {clean(run.get('error', ''))}")
+            continue
+        current = latest[(run["host"], str(run["port"]))] == run["id"]
+        port.state = "ok"
+        if current:
+            port.note = " · ".join(filter(None, [port.note] + [clean(t, 60) for t in run.get("tech", [])[:4]]))
+            port.origin = " ".join(filter(None, (port.origin, run["id"]))) if port.origin != run["id"] else run["id"]
+            if run.get("title"):
+                port.details.append("Título: " + clean(run["title"]))
+            port.details.append(f"{run['id']}: {len(run['pages'])} páginas, {clean(run['status'])}, {when(run['started'])}")
+            for name in run.get("names", [])[:10]:
+                name = clean(name, 120)
+                other = add(Node(f"{ident}>{name}", ident, "name", name, "otro sitio enlazado", run["id"],
+                                 opened=run["started"], host=parent.id))
+                bare = name.rsplit(":", 1)[0] if re.search(r":\d+$", name) else name
+                other.out, other.state = not in_scope(scope, bare.strip("[]")), "ok"
+        for page in run["pages"]:
+            page_key = page_id(ident, page)
+            forms, notes = page.get("forms", []), []
+            if forms:
+                notes.append("formulario" if len(forms) == 1 else f"{len(forms)} formularios")
+            if page["params"]:
+                notes.append("parámetros")
+            denied = page.get("code") in (401, 403)
+            if denied:
+                notes.append(f"pide permiso ({page['code']})")
+            if not page.get("visited"):
+                notes.append("sin visitar")
+            if page_key in nodes:
+                node = nodes[page_key]
+                node.children, node.details = [], []
+            else:
+                node = add(Node(page_key, ident, "page", page_key[len(ident):], opened=run["started"], host=parent.id))
+            node.note, node.origin = ", ".join(notes), run["id"]
+            node.denied = denied
+            # Una página sin entradas solo informa: no es un camino por probar
+            node.state = "open" if notes else "ok"
+            if page.get("title"):
+                node.details.append("Título: " + clean(page["title"]))
+            for form in forms:
+                node.details.append(clean(f"Formulario {form.get('method', 'GET')} → {form.get('action', '')}: "
+                                          + ", ".join(form.get("fields", []))))
+            node.run = run["id"]
+    complete = {r["id"] for r in read_web(lab) if r["status"] == "completo"}
+    for node in nodes.values():
+        if node.kind == "page":
+            newest = latest[(nodes[node.parent].parent, nodes[node.parent].port)]
+            if newest != node.run and newest in complete:
+                node.gone, node.why = True, f"ya no aparece en {newest}"
+
+    # Pasos a mano, en el orden en que se apuntaron
+    for step in campaign.data["steps"]:
+        parent = nodes.get(step["parent"])
+        node = add(Node(step["id"], step["parent"] if parent else "", "step", clean(step["text"], 200),
+                        origin="a mano", host=parent.host if parent else ""))
+        if step["parent"] and not parent:
+            node.details.append("Colgaba de " + clean(step["parent"]) + ", que ya no está en el mapa.")
+    by_step = {s["finding"]: s["id"] for s in campaign.data["steps"] if s.get("finding")}
+    for ident, fields in read_findings(lab):
+        links = fields.get("service_link", [])
+        parent = by_step.get(ident) or next((k for k in links if k in nodes), "")
+        status = fields.get("status", [""])[0]
+        title = clean(fields.get("title", [""])[0], 120)
+        node = add(Node(ident, parent, "finding", f"{ident} {title or 'fichero dañado'}", clean(status, 30), "hallazgo",
+                        FINDING.get(status, "open"), host=nodes[parent].host if parent else ""))
+        created = fields.get("created", [""])[0]
+        try:
+            node.opened = int(time.mktime(time.strptime(created, "%Y-%m-%d %H:%M:%S")))
+        except (ValueError, OverflowError):
+            pass
+        if not parent:
+            node.note += ", sin situar"
+        node.evidence = fields.get("evidence", [])
+        node.details.append(f"Evidencias: {len(node.evidence)}" if node.evidence else "Sin ninguna evidencia adjunta.")
+
+    # Resultados apuntados y accesos conseguidos
+    access = []
+    for ident, mark in marks.items():
+        for entry in mark.get("log", []):
+            if entry["result"] == "ok" and entry.get("access"):
+                access.append((entry["at"], ident, entry["access"], nodes[ident].host if ident in nodes else ""))
+    access.sort()
+    seen = set(campaign.data["seen"])
+    for node in nodes.values():
+        parent = nodes.get(node.parent)
+        node.out = node.out or bool(parent and parent.out)
+        node.gone = node.gone or bool(parent and parent.gone)
+        node.new = node.id not in seen and node.kind in ("host", "port", "page", "name")
+        mark = marks.get(node.id, {})
+        node.log = mark.get("log", [])
+        last = 0
+        if node.log:
+            node.state, last = node.log[-1]["result"], node.log[-1]["at"]
+            node.opened = last
+            if node.log[-1]["text"] and node.kind != "step":
+                node.note = node.log[-1]["text"]
+        if mark.get("discard"):
+            node.discard = mark["discard"]["reason"]
+        # Regla fija: lo que falló o pedía permiso vuelve si después hubo un acceso
+        blocked = node.state == "no" and node.log or not node.log and getattr(node, "denied", False)
+        if blocked and node.kind != "finding":
+            for at, source, text, host in reversed(access):
+                if source != node.id and at >= max(last, node.opened) and host in ("", node.host):
+                    node.state, node.opened = "open", at
+                    node.why = f"repetir: ahora tienes acceso ({text}, {source if source.startswith('P-') else 'anotado'})"
+                    break
+    for node in nodes.values():
+        node.children.sort(key=lambda c: c.kind == "name")      # otros sitios, al final
+        # Sin nada apuntado encima, cuenta lo que ya se ha hecho dentro
+        tried = [c.state for c in node.children if c.kind in ("step", "finding") and not c.discard]
+        if node.state == "open" and not node.log and tried and "open" not in tried:
+            node.state = "ok" if "ok" in tried else "no"
+    return campaign, nodes, roots
+
+
+def dead(node, nodes):
+    """Ni él ni nada por encima cuenta como camino."""
+    while node:
+        if node.discard or node.gone or node.out:
+            return True
+        node = nodes.get(node.parent)
+    return False
+
+
+def paths(nodes):
+    """Caminos abiertos: primero lo que se acaba de abrir."""
+    found = [n for n in nodes.values() if n.state == "open" and not dead(n, nodes)
+             and not any(c.kind in ("step", "finding") and not c.discard for c in n.children)]
+    position = {ident: i for i, ident in enumerate(nodes)}
+    return sorted(found, key=lambda n: (-n.opened, position[n.id]))
+
+
+def resolve(ref, nodes, campaign):
+    """Admite 80, 80/udp, 80/login, /login, un equipo, P-1 o F-3."""
+    ref = ref.strip()
+    match = re.fullmatch(r"([PFpf])-(\d{1,6})", ref)
+    if match:
+        ident = f"{match[1].upper()}-{int(match[2]):03d}"
+        if ident[0] == "F":
+            for step in campaign.data["steps"]:
+                if step.get("finding") == ident:
+                    return nodes[step["id"]]
+        if ident in nodes:
+            return nodes[ident]
+        raise Problem(f"{ident} no está en el mapa de este laboratorio.")
+    if ref in nodes:
+        return nodes[ref]
+    hits = []
+    for node in nodes.values():
+        if node.kind == "port" and ref in (node.port, f"{node.port}/{node.proto}", f"{node.host}:{node.port}"):
+            hits.append(node)
+        elif node.kind == "page":
+            port = nodes[node.parent]
+            for path in {node.label, node.label.split("?")[0]}:
+                if ref in (path, port.port + path, f"{port.host}:{port.port}{path}"):
+                    hits.append(node)
+        elif node.kind == "host" and node.note and ref == node.note:
+            hits.append(node)
+    exact = [n for n in hits if n.kind == "page" and "?" not in n.label]
+    if len(hits) > 1 and len(exact) == 1:
+        hits = exact
+    if len(hits) == 1:
+        return hits[0]
+    if hits:
+        raise Problem("Hay varios: " + ", ".join(clean(n.id, 80) for n in hits[:6]) + ". Escribe uno entero.")
+    raise Problem(f"No encuentro «{clean(ref, 60)}» en el mapa. Mira los nombres con: urb ariadna --texto")
