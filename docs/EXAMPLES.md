@@ -279,3 +279,22 @@ urb red report generate --map                        # informe con el mapa dentr
 ```
 
 Usa puertos y páginas que estén en tu mapa. ARIADNA no lanza pruebas: apunta lo que haces tú.
+
+---
+
+## 11. Reconstruir un incidente
+
+```bash
+urb blue workspace new incidente
+urb blue ingest pcap captura.pcap                    # necesita tshark
+urb blue ingest web access.log --host web.example    # Apache o Nginx
+urb blue ingest linux auth.log --tz +01:00 --year 2026
+urb blue iocs add lista.csv                          # tus IP y dominios
+urb blue cases new "PC-07 se comporta raro"
+urb jano                                             # la pantalla; ? enseña las teclas
+urb jano reloj                                       # ¿iba adelantado algún servidor?
+urb jano --texto --filtro PC-07                      # lo mismo, en texto
+urb jano exporta                                     # la historia del caso en Markdown
+```
+
+JANO dice qué pasó y cuándo, no quién tiene la culpa. Lo que sugiere es una hipótesis hasta que la compruebes.

@@ -408,3 +408,13 @@ test_jano_screen_interrupt_small_and_ascii() {
     _jkeys 'echo hola' Enter; _jwait 'hola'
     _jclose
 }
+
+test_jano_completion_and_context() {
+    command -v zsh >/dev/null || return 0
+    _jws; _ssh "$HOME/auth.log" 0 Accepted ana 10.0.0.5; _URB blue ingest linux "$HOME/auth.log" >/dev/null
+    # La función real del .zshrc, con compadd sustituido
+    sed -n '/^    _urb_jano_words() {/,/^    }/p' "$URB_HOME/godmode/zsh/.zshrc" >"$HOME/f.zsh"
+    assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(urb jano marca ""); CURRENT=4; _urb_jano_words 3')" '-- H-001'
+    assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(urb blue jano reloj ""); CURRENT=5; _urb_jano_words 4')" '-- SRC-001'
+    assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(jano ""); CURRENT=2; _urb_jano_words 2')" 'marca acepta'
+}

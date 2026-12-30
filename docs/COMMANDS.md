@@ -236,7 +236,7 @@ La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en u
 `urb blue` abre el perfil BLUE con su propio socket tmux; `urb blue --help`
 enumera los comandos. `urb sessions` y `urb config set START_MODE blue` también
 admiten este perfil. Dentro de BLUE se pueden usar `workspace`, `ingest`,
-`sources`, `events`, `detect`, `alerts`, `cases` y `status` sin prefijo, salvo
+`sources`, `iocs`, `events`, `detect`, `alerts`, `cases` y `status` sin prefijo, salvo
 conflictos con comandos personales, que se conservan y se anuncian.
 
 Cada workspace se crea en `~/urb-blue` (configurable con `BLUE_DIR`) con una
@@ -265,6 +265,16 @@ evidencias a `evidence/`; los directorios son privados y las copias de solo lect
 `events` acepta `--id`, `--user`, `--ip`, `--since` y `--limit`; `--since`
 requiere zona, por ejemplo `2026-11-12T10:00+01:00`. `events show E-001`
 presenta detalle y procedencia. `sources` muestra las fuentes y los rechazos.
+
+`ingest web <access.log> [--host web.example]` lee registros de Apache y Nginx e
+`ingest pcap <captura> [--ip IP] [--from HORA] [--to HORA] [--whole]` lee capturas
+de red con `tshark`. Los dos se analizan con [JANO](#jano--la-línea-temporal-de-un-caso)
+(`urb jano`), igual que los de Windows y Linux. `iocs add|list|remove` gestiona tus
+listas de IP y dominios.
+
+Al abrir un workspace creado con la 1.0 se actualiza su base. Antes se guarda una
+copia completa al lado, `blue.sqlite3.v1-<fecha>.bak`; puedes borrarla cuando
+compruebes que todo sigue en su sitio.
 
 `detect run [--threshold 5] [--window 600]` agrupa fallos Windows 4625 por IP
 en ventanas móviles de diez minutos por defecto. Los intervalos de coincidencia

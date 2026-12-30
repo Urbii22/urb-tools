@@ -264,6 +264,7 @@ def main():
             scope, seconds = pcap_scope(args)
             sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds, clean(args.host)[:100])
             print(f'Source {visible("SRC", sid)}: {"already imported" if duplicate else "imported"}; accepted={accepted}, rejected={rejected}')
+            if args.kind in ('pcap', 'web') and sys.stdout.isatty(): print('Míralo con: urb jano')
         elif args.command == 'sources':
             print('ID | KIND | SHA-256 | FILE | EVENTS | REJECTED | TIMEZONE | NO UTC | SNAPSHOT')
             for r in db.execute('SELECT s.*, (SELECT count(*) FROM events e WHERE e.source_id=s.id AND e.timestamp_utc IS NULL) AS no_utc FROM sources s ORDER BY s.id'):

@@ -30,6 +30,10 @@ alerta alertas alerts
 caso casos cases incidente incidentes
 evento eventos events
 dependencias dependencia doctor diagnostico
+captura capturas pcap pcapng paquetes wireshark tshark
+linea temporal cronologia timeline hechos hecho
+sospechosos sospechosas sospechoso sospechosa iocs ioc indicadores
+reloj relojes desfase adelantado atrasado
 configuracion config ajustes settings preferencias
 servidor serve http compartir comparte
 interfaces interfaz tarjeta

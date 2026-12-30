@@ -272,6 +272,22 @@ if (( $+functions[compdef] )); then
         [[ "$r" == /* && -f "$r/.urb-lab" ]] || return 1
         REPLY="$r"
     }
+    # Órdenes de JANO; $1 es la posición de la primera
+    _urb_jano_words() {
+        local -a lines
+        if (( CURRENT == $1 )); then
+            compadd -- reloj nombra historial marca acepta descarta evidencia wireshark exporta --texto --todo --filtro --caso --tz --help
+        elif (( CURRENT == $1 + 1 )); then
+            case "${words[CURRENT-1]}" in
+                marca|acepta|descarta|evidencia|wireshark)
+                    lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano --texto 2>/dev/null)}")
+                    compadd -- ${(M)${=lines}:#H-[0-9]*} ;;
+                reloj)
+                    lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano reloj 2>/dev/null)}")
+                    compadd -- ${(M)${=lines}:#SRC-[0-9]*} ;;
+            esac
+        fi
+    }
     _urb_complete() {
         local -a ids lines
         local REPLY line
@@ -294,6 +310,7 @@ if (( $+functions[compdef] )); then
                                 compadd -- "${ids[@]}"
                             else compadd -- show --id --user --ip --since --limit; fi ;;
                         iocs) if (( CURRENT == 4 )); then compadd -- add list remove; else _files; fi ;;
+                        timeline|jano|jan) _urb_jano_words 4 ;;
                         detect) compadd -- rules run --threshold --window ;;
                         alerts)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == (show|status) ]]; then
@@ -435,6 +452,7 @@ if (( $+functions[compdef] )); then
                 if (( CURRENT == 3 )); then compadd -- --no-anim --status --kill --check --help recall "${_urb_tool_ids[@]}"
                 elif [[ "${words[3]}" == (recall|mim*) ]]; then compadd -- pausa reanuda estado favorito borra --texto --help; fi ;;
             ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta --texto --todo --help ;;
+            jano|jan) _urb_jano_words 3 ;;
             mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra --texto --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;
             monitor) compadd -- --once --history --interval --procs procs ;;
@@ -455,6 +473,10 @@ if (( $+functions[compdef] )); then
     if (( $+functions[_urb_mimir] )); then
         _urb_mimir_complete() { (( CURRENT == 2 )) && compadd -- pausa reanuda estado favorito borra --texto --help; }
         compdef _urb_mimir_complete _urb_mimir
+    fi
+    if (( $+functions[_urb_jano] )); then
+        _urb_jano_complete() { _urb_jano_words 2; }
+        compdef _urb_jano_complete _urb_jano
     fi
     if (( $+functions[_urb_ariadna] )); then
         _urb_ariadna_complete() { (( CURRENT == 2 )) && compadd -- caminos paso resultado descarta recupera alcance exporta --texto --todo --help; }
@@ -477,7 +499,7 @@ if [[ -z "${URB_GOD_GREETED:-}" ]]; then
     if [[ "$_urb_tag" == RED ]]; then
         print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} go to lab · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     elif [[ "$_urb_tag" == BLUE ]]; then
-        print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
+        print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}jano%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     else
         print -P "%F{$URB_C_PRIMARY}◆ URB GOD MODE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave · %F{$URB_C_WHITE}Ctrl+B d%F{$URB_C_DIM} detach · %F{$URB_C_WHITE}urb god --help%f"
     fi

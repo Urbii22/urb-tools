@@ -28,3 +28,9 @@ dejar de apuntar lo que escribo|^urb mimir pausa
 volver a apuntar los comandos|^urb mimir reanuda
 marcar un comando como favorito|^urb mimir favorito
 buscar un comando que ya lancé|^urb mimir
+importar una captura de red|^urb blue ingest pcap
+línea temporal de un incidente|^urb (jano|blue timeline)
+añadir una lista de ip sospechosas|^urb blue iocs
+abrir la captura en wireshark|^urb jano wireshark
+corregir el reloj del servidor|^urb jano reloj
+importar el registro de apache|^urb blue ingest web

@@ -506,6 +506,10 @@ En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta 
 
 Un árbol con los equipos y puertos de nmap, las páginas de `urb red recon web`, los hallazgos y los pasos que apuntas a mano. Enseña qué funcionó, qué no y qué queda por probar, dentro del alcance autorizado. No ataca nada. [Manual de ARIADNA](docs/COMMANDS.md#ariadna--el-mapa-de-la-auditoría).
 
+### JANO: la línea temporal de un caso (`urb jano`)
+
+Convierte los registros y capturas que importas en BLUE en hechos que se entienden: «PC-07 conecta con actualiza-app.example:443 cada 60 s, 41 veces». Lo llamativo dice siempre por qué, las sugerencias dan otra explicación normal y todo vuelve al paquete o la línea original. Marcas lo importante y exportas la historia del caso. Sin IA y sin red; las capturas necesitan `tshark`. [Manual de JANO](docs/COMMANDS.md#jano--la-línea-temporal-de-un-caso).
+
 ### MÍMIR: la memoria de tu terminal (`urb mimir`)
 
 `mimir ffmpeg` busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. Enseña cuál funcionó, cuándo y en qué carpeta. `Enter` lo deja escrito sin lanzarlo e `i` te lleva a la carpeta. Todo se queda en tu equipo y `mimir pausa` deja de apuntar. [Manual de MÍMIR](docs/COMMANDS.md#mímir--la-memoria-de-tu-terminal).
