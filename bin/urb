@@ -26,7 +26,7 @@ for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/fi
           modules/scan.sh modules/network.sh modules/monitor.sh \
           modules/logs.sh modules/ctf.sh modules/settings.sh modules/red.sh modules/findings.sh modules/inventory.sh \
           modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/workspace.sh \
-          modules/tasks.sh modules/productivity.sh modules/mimir.sh modules/odin.sh modules/ariadna.sh modules/jano.sh modules/update.sh modules/backup.sh modules/palette.sh; do
+          modules/tasks.sh modules/productivity.sh modules/mimir.sh modules/odin.sh modules/ariadna.sh modules/jano.sh modules/demo.sh modules/update.sh modules/backup.sh modules/palette.sh; do
     # shellcheck source=/dev/null
     source "${URB_HOME}/${_f}" || { echo "urb: failed to load ${_f}" >&2; exit 1; }
 done
@@ -57,6 +57,7 @@ urb_help() {
         theme)            theme_main list; echo 'urb theme set NAME (or SETTINGS > Themes)'; return 0 ;;
         update)           update_help; return 0 ;;
         backup)           backup_help; return 0 ;;
+        demo)             demo_help; return 0 ;;
         about)            echo 'urb about — show the running copy, Git revision, launcher and data paths (offline)'; return 0 ;;
         guide)            guide_print; return 0 ;;
         serve)            eng_help serve; return $? ;;
@@ -65,7 +66,7 @@ urb_help() {
         *) if names_resolve "$topic"; then "${NAME_ID}_help"; return 0; fi
            if (( ${#NAME_HITS[@]} > 1 )); then names_ambiguous "$topic"; return 2; fi
            msg_err "No help topic '${topic}'."
-           msg_dim "    Topics: guide scan network monitor logs ctf config god red blue sessions layout workspace palette productivity tasks theme update about backup serve manual ${NAME_IDS[*]}"
+           msg_dim "    Topics: guide scan network monitor logs ctf config god red blue sessions layout workspace palette productivity tasks theme update about backup demo serve manual ${NAME_IDS[*]}"
            return 2 ;;
     esac
     ui_print_logo
@@ -99,6 +100,7 @@ ${C_BOLD}COMMANDS${C_RESET}
   ${T_KEY}guide${C_RESET}               Guía interactiva en español (dashboard ?)
   ${T_KEY}backup${C_RESET} [action]     Save or restore personal URB files
 $(names_help)
+  ${T_KEY}demo${C_RESET} [tool]          Comprueba las herramientas nuevas con datos inventados
   ${T_KEY}serve${C_RESET} [options]      Local HTTP server for the current directory (python3)
   ${T_KEY}doctor${C_RESET}               Check dependencies and environment
   ${T_KEY}manual${C_RESET} [which]       Manual: (none) commands · examples · atajos (keyboard shortcuts)
@@ -249,6 +251,7 @@ main() {
         ctf|lab)             ctf_main "$@" ;;
         config|settings)     settings_main "$@" ;;
         doctor)              urb_doctor ;;
+        demo)                demo_main "$@" ;;
         god|godmode)         urb_god "$@" ;;
         red)                 red_main "$@" ;;
         blue)                blue_main "$@" ;;

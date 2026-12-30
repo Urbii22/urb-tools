@@ -25,6 +25,7 @@ urb ariadna — ARIADNA · Campaña (también: urb red campaign, urb ari)
   ariadna alcance              Qué está permitido, quién autoriza y hasta cuándo
   ariadna alcance --permitir "10.0.0.0/24, app.local" --autoriza "…" --hasta 2027-01-31
   ariadna exporta [--output f.md]  Guarda el mapa en Markdown
+  ariadna demo                 Compruébala con datos inventados, sin tu laboratorio
 
 En pantalla: ↑↓ mover · ←→ plegar · Enter ver y apuntar · n paso · x descartar
              c solo caminos · t todo · v visto · a alcance · e exportar · q salir
@@ -282,7 +283,7 @@ _ari_result_word() {
 ariadna_main() {
     local action="${1:-}" text=0 paths=0 ref="" ARI_RESULT
     local -a opt=()
-    case "$action" in -h|--help|help|ayuda) ariadna_help; return 0 ;; esac
+    case "$action" in -h|--help|help|ayuda) ariadna_help; return 0 ;; demo) shift; demo_main ariadna "$@"; return $? ;; esac
     _red_require_lab || return 1
     case "$action" in
         paso|step)

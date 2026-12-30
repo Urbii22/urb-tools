@@ -15,6 +15,7 @@ urb odin <pregunta> — ODÍN · Asistente (también: urb god ask, urb odi)
   odin cómo lancé ffmpeg la otra vez   Te lleva a MÍMIR
   odin                            Pregunta tras pregunta (Enter vacío sale)
   odin --texto <pregunta>         Solo texto, para scripts (-n N: cuántas)
+  odin demo                       Comprueba ODÍN y te deja probarlo
 
   1-5 dejar escrito · Enter el primero · m abrir el manual · q salir
 
@@ -80,6 +81,8 @@ _odin_choose() {
 odin_main() {
     local text=0 max=5 question
     local -a ODIN_CMD ODIN_WRITE ODIN_TEXT ODIN_FROM
+    # Sola o con opciones; dentro de una pregunta es una palabra más
+    if [[ "${1:-}" == demo ]] && { (( $# == 1 )) || [[ "$2" == -* ]]; }; then shift; demo_main odin "$@"; return $?; fi
     while (( $# )); do
         case "$1" in
             -h|--help|help|ayuda) odin_help; return 0 ;;

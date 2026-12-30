@@ -35,13 +35,15 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
 
 ! llama la atención, siempre con su motivo     * marcado en un caso
 «Podría ser» es una sugerencia: cuenta indicios y da otra explicación normal.
+  jano demo                    Comprueba JANO con datos inventados y te deja probarlo
+
 Los límites están en config/jano.conf y se cambian en ~/.config/urb-tools/jano.conf
 EOF
 }
 
 jano_main() {
     local py
-    case "${1:-}" in -h|--help|help|ayuda) jano_help; return 0 ;; esac
+    case "${1:-}" in -h|--help|help|ayuda) jano_help; return 0 ;; demo) shift; demo_main jano "$@"; return $? ;; esac
     py="$(svc_python)" || { msg_err "JANO necesita python3 (sudo apt install python3)."; return 127; }
     # Colores del entorno BLUE, o los de tu tema si tienes otro
     local URB_JANO_COLOR=1 line

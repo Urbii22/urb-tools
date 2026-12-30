@@ -20,6 +20,7 @@ urb mimir [texto] — MÍMIR · Memoria (también: urb god recall, urb mim)
   mimir borra --todo      Vacía la memoria de comandos (pide confirmación)
   mimir pausa | reanuda   Deja de apuntar, o vuelve a hacerlo
   mimir estado            Si está apuntando, cuántos comandos hay y dónde
+  mimir demo              Comprueba MÍMIR con datos inventados y te deja probarlo
 
 En pantalla: ↑↓ mover · Enter dejar escrito · i ir a la carpeta · f favorito
              x borrar · / buscar · ? ayuda · q salir
@@ -202,6 +203,8 @@ mimir_main() {
     local text=0 limit=50
     case "${1:-}" in
         -h|--help|help|ayuda) mimir_help; return 0 ;;
+        # Sola o con opciones; para buscar la palabra: mimir -- demo
+        demo) if (( $# == 1 )) || [[ "$2" == -* ]]; then shift; demo_main mimir "$@"; return $?; fi ;;
         pausa|pause|reanuda|resume|estado|status)
             (( $# == 1 )) || { msg_err "'$1' no lleva más texto. Para buscarlo: mimir -- $*"; return 2; }
             case "$1" in pausa|pause) _mim_py pause ;; reanuda|resume) _mim_py resume ;; *) _mim_py status ;; esac
