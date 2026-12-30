@@ -741,59 +741,7 @@ Resultado (WSL): 262 tests, 2 de ellos nuevos · `shellcheck -S warning` sin avi
 
 Resultado (WSL, con tshark 4.6.4): 285 tests, 23 de ellos nuevos · `shellcheck -S warning` sin avisos.
 
-### Guía de revisión en Kali
-
-`feat/jano` contiene las cuatro piezas. Desde la carpeta del repositorio:
-
-```bash
-git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
-git fetch origin
-git switch feat/jano && git pull
-./install.sh
-bash tests/run.sh                        # todo en verde antes de probar a mano
-urb red
-```
-
-Dentro de RED, contra tu propia máquina. El servidor sirve una carpeta nueva y vacía de `/tmp`, para no enseñar tus archivos:
-
-```bash
-lab new revision --target 127.0.0.1
-mkdir -p /tmp/urb-web && cd /tmp/urb-web && echo '<form action=/entrar><input name=usuario></form>' > index.html
-python3 -m http.server 8080 --bind 127.0.0.1 &
-urb scan 127.0.0.1 -p 8080 -o ~/urb-labs/revision/scans
-recon web
-ariadna                                  # Enter tres veces: alcance. Luego Enter en un puerto
-ariadna paso "probar el formulario" --en 8080 --resultado falla
-ariadna caminos
-report preview --map
-kill %1
-odin comparar dos escaneos               # Enter deja el comando escrito
-mimir ariadna                            # busca lo que acabas de lanzar
-urb palette                              # escribe mimir, Enter, Enter y elige: queda escrito
-odin borrar un comando de la memoria     # propone urb mimir borra
-recon quick --target 192.0.2.1 --dry-run # avisa de que está fuera del alcance; no escanea
-```
-
-Para JANO, desde la carpeta del repositorio y con capturas inventadas:
-
-```bash
-command -v tshark || sudo apt install tshark
-python3 tests/fixtures/capturas.py incidente /tmp/incidente.pcap
-python3 tests/fixtures/capturas.py web /tmp/web.pcap
-python3 tests/fixtures/capturas.py registro /tmp/access.log 90
-urb blue workspace new revision-jano
-urb blue ingest pcap /tmp/incidente.pcap
-urb blue cases new "PC-07 se comporta raro"
-urb jano                                 # Enter, m, a, x, e y s; w abre Wireshark
-urb blue workspace new revision-web
-urb blue ingest pcap /tmp/web.pcap
-urb blue ingest web /tmp/access.log
-urb jano                                 # r corrige los 90 s; después sale WEB+PCAP
-urb blue workspace use <uno de la 1.0>   # si tienes alguno: se migra solo
-urb blue status && ls ~/urb-blue/*/*.bak # mismos datos y la copia al lado
-```
-
-Qué mirar en QTerminal: que no se corte nada a 80×24, que `q` y `Ctrl+C` devuelvan la terminal intacta y que `Enter` en ODÍN y MÍMIR escriba sin lanzar.
+La revisión en Kali se hace ahora con `urb demo`: ver la última entrada.
 
 ## 2026-12-30 · Web preparada para la 2.0 (rama `feat/web-2.0`, encima de `feat/jano`)
 
@@ -880,3 +828,46 @@ Fallos de la 1.0 vistos al grabar, sin corregir:
 
 - `urb monitor`: a 80 columnas la fila de RAM se sale del recuadro y pisa la siguiente. `modules/monitor.sh` no recorta esa línea.
 - `urb scan`: con menos de 64 columnas, la línea de progreso ocupa dos filas y se repite en cada fotograma.
+
+## 2026-12-30 · `urb demo` y todo en una rama (rama `feat/demo`)
+
+`feat/demo` reúne MÍMIR, ODÍN, ARIADNA, JANO, la web nueva y lo último de `main`. Instalando esta rama se prueba todo, y a `main` se llega con un solo merge, sin conflictos.
+
+- **Creado:** `urb demo` y `urb <herramienta> demo`. Comprueban cada pieza con los comandos normales de URB y abren una terminal con datos inventados para probarla a mano. Petición del autor, añadida al alcance de la 2.0.
+- **Decisión:** la demo tiene su propio inicio en una carpeta temporal, con las variables justas. No ve los datos del usuario ni su `~/.zshrc`. Las pruebas comparan el contenido del inicio antes y después.
+- **Modificado:** las capturas inventadas pasan de `tests/fixtures/` a `lib/demo_captures.py`, porque ahora las usan las pruebas y la demo.
+- **Web:** la portada enseña como disponibles ODÍN, MÍMIR, ARIADNA y JANO y conserva la demostración de la 1.0. `viene.html` se queda con AQUILES, VULCANO y TÁRTARO. Se publicará al llegar a `main`.
+- **Visto al preparar la demo, sin tocar:** `urb scan -P quick -p 80` falla, porque el perfil `quick` lleva `-F` y nmap no lo admite junto a `-p`. Ya pasaba en la 1.0.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `urb demo` y sus cuatro demos | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Web unida con `main` | ✅ | ✅ enlaces y anclas, y Chrome headless a 1280 y 500 px sin desbordes | — | ⏳ al llegar a `main` |
+
+Resultado (WSL, con tshark 4.6.4): 293 tests, 8 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+### Guía de revisión en Kali
+
+```bash
+git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
+git fetch origin
+git switch feat/demo && git pull
+sudo apt install tshark wireshark        # para las capturas de JANO
+./install.sh
+bash tests/run.sh
+urb demo                                 # comprueba las cuatro; luego elige 1, 2, 3 y 4
+```
+
+En cada una, `Enter` lanza la primera orden y `guia` recuerda qué probar. Lo que la demo no puede mirar por ti:
+
+- En QTerminal no se corta nada a 80×24, y `q` y `Ctrl+C` devuelven la terminal intacta.
+- `Enter` en ODÍN y MÍMIR deja el comando escrito sin lanzarlo.
+- En JANO, `w` sobre un hecho `[PCAP]` abre Wireshark en ese punto.
+- `○` y `◌` se distinguen bien en ARIADNA.
+
+Con tus datos, solo si tienes un workspace de BLUE de la 1.0. Se migra solo y deja una copia `.bak` al lado:
+
+```bash
+urb blue workspace use <nombre>
+urb blue status
+```

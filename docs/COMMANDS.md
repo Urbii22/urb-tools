@@ -100,6 +100,24 @@ Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una 
 
 La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb-tools/palette/` (respeta `XDG_DATA_HOME`). No registra lo que escribes en la shell ni los resultados. Con la salida redirigida o sin terminal, solo imprime la lista filtrada.
 
+## Demo — probar las herramientas nuevas
+
+`urb demo` comprueba MÍMIR, ODÍN, ARIADNA y JANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
+
+| Orden | Qué hace |
+|---|---|
+| `urb demo` | Comprueba las cuatro, da el resumen y te deja elegir cuál abrir |
+| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo` y `urb ariadna demo` |
+| `urb demo --comprobar` | Solo las comprobaciones, sin abrir nada. Sale con código 1 si algo falla |
+
+**Qué significa cada línea.** `✔` va bien. `✘` falla, y debajo sale el comando y su respuesta. `-` no se ha podido comprobar y dice qué falta: `tshark` para las capturas o `wireshark` para abrirlas.
+
+**A mano.** Se abre una terminal de URB con los datos cargados y la primera orden escrita: pulsa `Enter`. `guia` repite qué probar y `exit` vuelve.
+
+**Tus datos.** La demo trabaja en una carpeta temporal con su propio inicio y la borra al salir. No lee ni cambia tus casos, laboratorios, notas o historial; solo copia tu tema de colores. Para ARIADNA abre una web de prueba que solo escucha en `127.0.0.1` y la escanea con tu `nmap`, si lo tienes.
+
+Para buscar la palabra en MÍMIR usa `mimir -- demo`.
+
 ## ODÍN — qué comando necesito
 
 Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De momento funciona **sin IA**: busca y ordena, no redacta. No usa la red, no lanza nada y necesita `python3`.

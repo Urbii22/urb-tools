@@ -511,6 +511,10 @@ Pulsa **T**, elige **General** o un workspace y entra en **Notes**, **Tasks** o 
 
 En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
 
+### Probar las herramientas nuevas (`urb demo`)
+
+`urb demo` comprueba ODÍN, MÍMIR, ARIADNA y JANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
+
 ### ODÍN: qué comando necesito (`urb odin`)
 
 `odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. Sin IA y sin red. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
