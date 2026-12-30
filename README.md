@@ -1,17 +1,15 @@
-# URB-Tools — URB Terminal
+# URB-Tools
 
-```
-██╗   ██╗██████╗ ██████╗
-██║   ██║██╔══██╗██╔══██╗
-██║   ██║██████╔╝██████╔╝
-██║   ██║██╔══██╗██╔══██╗
-╚██████╔╝██║  ██║██████╔╝
- ╚═════╝ ╚═╝  ╚═╝╚═════╝   CYBERSECURITY TOOLKIT
-```
+[![Dioses en tu terminal: Odín, el laberinto de Creta y Jano](site/img/og.png)](https://urbii22.github.io/urb-tools/)
+
+**[Web](https://urbii22.github.io/urb-tools/)** · **[Instalar](https://urbii22.github.io/urb-tools/instalar.html)** · **[Manual](docs/COMMANDS.md)** · **[Flujos completos](docs/EXAMPLES.md)** · **[Atajos](docs/ATAJOS.md)**
 
 Suite modular de ciberseguridad para **Kali Linux** escrita en **Bash**, con un
 dashboard TUI propio (**URB Terminal**). No sustituye a Zsh, Bash ni a tu emulador
 de terminal: es una aplicación independiente que se abre con `urb`.
+
+Tiene tres entornos: **GOD** para tu terminal de cada día, **RED** para laboratorios y
+auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los datos de tu equipo.
 
 > Úsala solo contra sistemas propios o con autorización explícita por escrito.
 
@@ -29,9 +27,27 @@ de terminal: es una aplicación independiente que se abre con `urb`.
 | **CTF** (`urb ctf`) | ✅ operativo | Crea laboratorios `scans/ exploits/ evidence/ notes/ report.md`. Si ejecutas `urb scan` dentro de un laboratorio, los resultados van a su `scans/`. |
 | **URB Red** (`urb red`) | ✅ operativo | Perfil para laboratorios sobre God Mode: tema rojo; HUD y prompt con laboratorio, objetivo y VPN; objetivo persistente; `recon initial` con diagnóstico de errores; registro de hallazgos y notas. Ver [URB Red](#urb-red-urb-red) y [Hallazgos](#hallazgos-y-notas-urb-red-findings--urb-red-notes). |
 | **God Mode** (`urb god`) | ✅ operativo | Zsh real dentro de un tmux aislado en la misma ventana, con HUD (CPU, RAM, IP, VPN, Git), prompt URB y animaciones de entrada y salida. Ver [God Mode](#god-mode-urb-god). |
+| **URB BLUE** (`urb blue`) | ✅ operativo | Investigación de incidentes sin conexión: importa CSV de Windows y `auth.log`, detecta fuerza bruta y organiza alertas y casos con historial. Ver [URB BLUE](#urb-blue-urb-blue). |
+| **Sesiones** (`urb sessions`) | ✅ operativo | Árbol con las sesiones de GOD, RED y BLUE. Ver [Sesiones](#sesiones-urb-sessions). |
+| **Workspaces y paneles** (`urb ws`, `urb layout`) | ✅ operativo | Montan varios paneles en una pestaña de QTerminal, cada uno con su comando. Ver [Workspaces](#workspaces-urb-ws). |
+| **Paleta** (`urb palette`) | ✅ operativo | Busca cualquier acción del dashboard mientras escribes, con favoritos y recientes. |
+| **Notas y tareas** (`urb tasks`) | ✅ operativo | Notas, tareas y fragmentos, generales o de cada workspace. |
 | **SETTINGS** (`urb config`) | ✅ operativo | Ver/editar configuración, activar/desactivar animaciones, motor de menús (propio o `fzf`), `urb doctor`. |
 
 Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`, `ip`, `ss`, `df`, `ps`, nmap o los logs reales.
+
+### Próximamente
+
+Ya funcionan en sus ramas y están en pruebas. **Todavía no vienen al instalar desde `main`:**
+
+| Herramienta | Entorno | Qué hará |
+|---|---|---|
+| **ODÍN** | GOD | Dices qué quieres hacer y te da el comando del manual. |
+| **MÍMIR** | GOD | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. |
+| **ARIADNA** | RED | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
+| **JANO** | BLUE | Convierte registros y capturas en una línea temporal que se entiende. |
+
+En desarrollo: **AQUILES** (prácticas en un laboratorio aislado), **VULCANO** (reglas de detección) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
 
 ---
 
@@ -39,19 +55,11 @@ Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`
 
 - Kali Linux (o cualquier Debian/Ubuntu) con **Bash ≥ 4.4**.
 - Obligatorios (vienen en Kali): `iproute2` (`ip`, `ss`), `procps`, `coreutils`, `awk`, `ncurses-bin` (`tput`).
-- Opcionales: `nmap` (RECON y descubrimiento), `fzf`, `figlet`, `curl`, `iputils-ping`, `less`. Para God Mode: `tmux` (≥ 3.0) y `zsh`.
+- Opcionales: `nmap` (RECON y descubrimiento), `fzf`, `figlet`, `curl`, `iputils-ping`, `less`. Para GOD, RED y BLUE: `tmux` (≥ 3.0) y `zsh`. BLUE y el inventario de servicios necesitan además `python3`.
 
 `urb doctor` te dice qué tienes y qué falta.
 
 ## Instalación
-
-### URB BLUE: investigación SOC offline
-
-`urb blue` abre una Zsh azul con sesión tmux independiente. BLUE organiza
-fuentes, eventos, alertas y casos en workspaces propios, separados de los
-laboratorios RED. Utiliza Python 3 y SQLite de la biblioteca estándar, sin
-servicios externos. Consulta `urb help blue` y el manual para el formato CSV,
-la procedencia y el tratamiento temporal.
 
 ```bash
 git clone https://github.com/Urbii22/urb-tools.git
@@ -328,6 +336,18 @@ El diagnóstico no lanza pings, consultas ni reintentos: solo lee lo que ya prod
 
 ---
 
+## URB BLUE (`urb blue`)
+
+Investigación SOC offline.
+
+`urb blue` abre una Zsh azul con sesión tmux independiente. BLUE organiza
+fuentes, eventos, alertas y casos en workspaces propios, separados de los
+laboratorios RED. Utiliza Python 3 y SQLite de la biblioteca estándar, sin
+servicios externos. Consulta `urb help blue` y el manual para el formato CSV,
+la procedencia y el tratamiento temporal.
+
+---
+
 ## Hallazgos y notas (`urb red findings` / `urb red notes`)
 
 Un registro de investigación por laboratorio: qué has comprobado, qué sospechas, qué has confirmado y qué has descartado, con notas fechadas y referencias a evidencias. Todo queda dentro del laboratorio, así que al cerrar Kali y volver otro día (o al desconectarte y reconectarte con tmux) sigue ahí. Funciona dentro y fuera de `urb red`: no necesita tmux ni el HUD.
@@ -558,12 +578,13 @@ urb-tools/
 │   ├── god.sh            # activación, sesión tmux aislada, salida, --status/--kill/--attach-only
 │   ├── session.sh        # perfiles y consultas de sesión de solo lectura (compartido)
 │   ├── tmux.conf         # configuración tmux propia (nunca usa ~/.tmux.conf)
-│   ├── profiles/         # perfiles visuales: god.profile, red.profile (datos)
+│   ├── profiles/         # perfiles visuales: god, red y blue (datos)
 │   ├── zsh/              # ZDOTDIR temporal: carga tu ~/.zshrc + prompt URB/RED + urblab
 │   ├── hud/status.sh     # HUD de la barra de estado (datos reales)
 │   ├── animations/fx.sh  # animaciones de entrada y salida
 │   └── themes/           # urb.theme (base) y red.theme (datos: Bash, Zsh y tmux)
 ├── config/default.conf
+├── site/                 # web del proyecto (GitHub Pages)
 ├── tests/                # runner en Bash puro + fixtures
 ├── install.sh / uninstall.sh
 ```
@@ -578,7 +599,7 @@ Decisiones técnicas:
 - **Sin `set -e`:** los errores esperables (herramienta ausente, permisos, entradas inválidas) se comprueban y se informan con códigos de salida (`2` = uso incorrecto, `127` = falta una herramienta, `130` = cancelado).
 - **Seguridad:** sin `eval`, entradas validadas (IP/CIDR/hostname/puertos/nombres), nada que empiece por `-` llega a nmap como objetivo, `sudo` solo para el comando que lo necesita y tras avisar.
 
-Para añadir un módulo, crea `modules/<nombre>.sh` con `<nombre>_main` (CLI) y `<nombre>_menu` (interactivo). Después cárgalo en `bin/urb` y añádelo a `DASH_ITEMS` en `lib/dashboard.sh` (sección `TOOLS`). Un entorno nuevo (p. ej. DEV o BLUE) es una línea `env` en `DASH_ITEMS` (estado `soon` hasta que exista) más su `godmode/profiles/<nombre>.profile`.
+Para añadir un módulo, crea `modules/<nombre>.sh` con `<nombre>_main` (CLI) y `<nombre>_menu` (interactivo). Después cárgalo en `bin/urb` y añádelo a `DASH_ITEMS` en `lib/dashboard.sh` (sección `TOOLS`). Un entorno nuevo (p. ej. DEV) es una línea `env` en `DASH_ITEMS` (estado `soon` hasta que exista) más su `godmode/profiles/<nombre>.profile`.
 
 ## Tests
 
