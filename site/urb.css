@@ -9,7 +9,7 @@
   --out: cubic-bezier(.22, 1, .36, 1); --expo: cubic-bezier(.16, 1, .3, 1);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4rem; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--body)/1.5 Archivo, "Arial Nova", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, h3, p, ul, ol, dl, dd, pre, figure, table { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -37,7 +37,7 @@ p { max-width: 62ch; text-wrap: pretty; }
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2.25rem); min-height: 4rem; padding-inline: var(--m); background: var(--paper); font-size: 1rem; font-weight: 600; }
 .bar a { text-decoration: none; padding-block: .6rem; }
 .bar .mark { font-weight: 900; font-stretch: 125%; font-size: 1.2rem; letter-spacing: -.03em; margin-right: auto; }
-.bar a:not(.mark):not(.btn):hover, .bar [aria-current] { text-decoration: underline; text-decoration-thickness: .2em; text-underline-offset: .35em; }
+.bar a:not(.mark):not(.btn):hover, .bar [aria-current]:not(.mark):not(.btn) { text-decoration: underline; text-decoration-thickness: .2em; text-underline-offset: .35em; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: 0 1.3rem; background: var(--ink); color: #fff; border: 0; font-weight: 700; text-decoration: none; white-space: nowrap; transition: transform .14s var(--out), background-color .18s, color .18s; }
 .bar .btn { padding-block: 0; min-height: 2.75rem; }
 .btn:hover { background: var(--god); color: var(--ink); } .god .btn:hover { background: #fff; } .btn:active { transform: scale(.97); }
@@ -150,9 +150,46 @@ p { max-width: 62ch; text-wrap: pretty; }
 .cmdline { background: var(--ink); color: #fff; padding: clamp(1.25rem, 3vw, 3rem) var(--m); display: grid; gap: 1.6rem; }
 .cmdline pre { font-size: clamp(.95rem, 2.7vw, 2.7rem); line-height: 1.5; font-weight: 700; letter-spacing: -.03em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cmdline .btn { justify-self: start; background: var(--god); color: var(--ink); } .cmdline .btn:hover { background: #fff; }
+.cmdline.sun { background: var(--god); color: var(--ink); } .sun .btn { background: var(--ink); color: #fff; } .sun .btn:hover { background: #fff; color: var(--ink); }
 
 .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: clamp(9rem, 27vw, 24rem); }
 .strip div { overflow: hidden; background: var(--ground); } .strip img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Demo: la terminal grabada */
+.paper { --ground: #fff; --fg: var(--ink); background: var(--ground); color: var(--fg); }
+.hero .get { display: grid; gap: .55rem; justify-items: end; } .hero .say .get p { font-size: 1rem; white-space: nowrap; }
+.demo { padding: clamp(2.5rem, 4vw, 4.5rem) var(--m) clamp(3rem, 5vw, 5rem); }
+.demo .head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--g); align-items: end; margin-bottom: clamp(1.5rem, 2.4vw, 2.5rem); }
+.demo .head .lead { justify-self: end; }
+.demo .head h2 { white-space: nowrap; font-size: clamp(2.3rem, 6.4vw, 7.5rem); line-height: .88; font-weight: 900; font-stretch: 100%; letter-spacing: -.05em; }
+.scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.scenes button { border: 0; text-align: left; padding: .9rem 1.1rem 1rem; background: #242424; color: #fff; transition: background-color .18s, color .18s; }
+.scenes b { display: block; font-size: clamp(1.4rem, 2.6vw, 2.6rem); line-height: 1; font-weight: 900; font-stretch: 115%; letter-spacing: -.04em; } .scenes span { display: block; margin-top: .3rem; font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.scenes button:hover { background: #3a3a3a; } .scenes [aria-pressed=true], .scenes [aria-pressed=true]:hover { background: var(--ground); color: var(--ink); }
+.stage { display: grid; grid-template-columns: minmax(0, max(34rem, calc((100svh - 23rem) * 1.49))) minmax(15rem, 1fr); background: var(--edge, #fff); color: var(--ink); --fg: var(--ink); padding: clamp(.5rem, .8vw, .8rem); transition: background-color .25s; }
+.screen { background: #0c0c0c; padding: clamp(.35rem, .8vw, .8rem); }
+[data-scene=god] { --edge: var(--god); } [data-scene=red] { --edge: var(--red); } [data-scene=blue] { --edge: var(--blue); }
+.screen canvas { display: block; width: 100%; height: auto; } html:not(.js) .screen canvas { display: none; }
+.ctrl { display: flex; flex-direction: column; align-items: start; gap: .9rem; padding: 1.2rem clamp(.6rem, 1vw, 1rem) .4rem clamp(1.2rem, 2vw, 2rem); }
+.ctrl .now { font-size: clamp(1.4rem, 2.15vw, 2.4rem); line-height: 1.12; font-weight: 800; letter-spacing: -.025em; margin-bottom: auto; }
+.ctrl .btn { min-width: 9rem; } .ctrl .btn:hover { background: #fff; color: var(--ink); } [data-scene=panel] .ctrl .btn:hover { background: var(--god); }
+.ctrl input { width: 100%; height: 2.75rem; margin: 0; background: none; accent-color: var(--ink); cursor: pointer; }
+.demo > .quiet { margin-top: 1.1rem; }
+html:not(.js) :is(.scenes, .ctrl) { display: none; } html:not(.js) .stage { grid-template-columns: minmax(0, 1fr); }
+
+/* Lo que ya funciona */
+.have { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.6rem, 2.6vw, 2.6rem) var(--g); }
+.have dt { font-size: clamp(1.15rem, 1.75vw, 1.75rem); line-height: 1.2; letter-spacing: -.04em; margin-bottom: .35rem; } .have code { font-size: 1em; font-weight: 700; }
+.proof { display: grid; grid-template-columns: 5fr 7fr; gap: var(--g); align-items: center; padding: 0 var(--m) clamp(3.5rem, 7vw, 7rem); }
+.proof > * { min-width: 0; } .proof p { margin-top: .6rem; }
+
+/* Lo que viene */
+.next { padding: clamp(4rem, 8vw, 8rem) var(--m) clamp(3rem, 5vw, 5rem); }
+.next :is(h1, h2) { font-size: clamp(3.2rem, 14.6vw, 17rem); line-height: .84; font-weight: 900; font-stretch: 100%; letter-spacing: -.06em; margin-left: -.03em; }
+.next .lead { margin: 1.6rem 0 2.4rem; max-width: 44ch; }
+.next nav { display: grid; grid-template-columns: repeat(7, auto); }
+.next nav a { color: var(--ink); padding: .9rem 1rem; min-height: 3.6rem; display: flex; align-items: end; font-weight: 900; font-size: clamp(1rem, 1.6vw, 1.6rem); letter-spacing: -.03em; text-decoration: none; transition: padding .3s var(--out); } .next nav a:hover { padding-bottom: 1.6rem; }
+.next .btn { margin-top: 1.6rem; background: #fff; color: var(--ink); } .next .btn:hover { background: var(--god); }
 
 /* Cierre */
 .foot { background: var(--ink); color: #fff; overflow: hidden; --fg: #fff; }
@@ -183,6 +220,11 @@ p { max-width: 62ch; text-wrap: pretty; }
   html { scroll-padding-top: 7rem; }
   .hero h1 { font-size: 13.6vw; white-space: normal; padding-top: 1rem; }
   .hero .say { display: block; } .hero .say .btn { margin-top: 1.1rem; width: 100%; }
+  .hero .get { justify-items: stretch; } .hero .say .get p { margin-top: 0; }
+  .demo .head, .proof { grid-template-columns: minmax(0, 1fr); } .demo .head .lead { justify-self: start; } .proof { gap: 1.4rem; }
+  .scenes { grid-template-columns: 1fr 1fr; } .stage { grid-template-columns: minmax(0, 1fr); margin-inline: calc(var(--m) * -1); padding: .5rem 0; } .stage .screen { padding: .35rem .25rem; }
+  .ctrl { padding: 1rem var(--m) .6rem; } .ctrl .now { min-height: 3.4em; margin: 0; } .proof .term { font-size: .75rem; padding-inline: .8rem; }
+  .have { grid-template-columns: minmax(0, 1fr); } .next nav { grid-template-columns: 1fr 1fr; } .next nav a:last-child { grid-column: 1 / -1; }
   .trio { flex-direction: column; } .trio a { min-height: 23rem; flex: none; }
   .trio .t { margin-top: auto; }
   .mode, .janus, .tool, .split, .duo, .trioc, .foot .in { grid-template-columns: minmax(0, 1fr); }
@@ -198,5 +240,6 @@ p { max-width: 62ch; text-wrap: pretty; }
   .words.two { columns: 1; } .quad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 861px) { .thread .v { display: none; } }
-@media (max-width: 460px) { .quad { grid-template-columns: minmax(0, 1fr); } .quad img { aspect-ratio: 4/3; object-position: 50% 20%; } }
+@media (max-width: 460px) { .bar { column-gap: 1rem; } .bar a:not(.mark):not(.btn) { font-size: clamp(.875rem, 4.1vw, 1rem); } .demo .head h2 { font-size: 10.4vw; } .quad { grid-template-columns: minmax(0, 1fr); } .quad img { aspect-ratio: 4/3; object-position: 50% 20%; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 350px) { .bar { column-gap: .7rem; } }

@@ -19,23 +19,49 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');if(/^#(aquiles|vulcano|tartaro)$/.test(location.hash))location.replace('viene.html'+location.hash)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="urb.css">
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<header class="bar"><a class="mark" href="index.html">URB-Tools</a><a href="index.html" aria-current="page">Herramientas</a><a href="manual.html">Manual</a><a href="seguridad.html">Seguridad</a><a class="btn" href="instalar.html">Instalar</a></header>
+<header class="bar"><a class="mark" href="index.html" aria-current="page">URB-Tools</a><a href="viene.html">Lo que viene</a><a href="manual.html">Manual</a><a href="seguridad.html">Seguridad</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a><a class="btn" href="instalar.html">Instalar</a></header>
 <main id="contenido">
 <section class="hero">
   <h1>Dioses en tu terminal</h1>
-  <div class="say"><p>URB-Tools es una suite de ciberseguridad para Kali Linux. ODÍN encuentra el comando, ARIADNA guarda el mapa de tu auditoría y JANO reconstruye un incidente.</p><a class="btn" href="instalar.html">Instalar URB-Tools</a></div>
+  <div class="say"><p>URB-Tools es una suite de ciberseguridad para Kali Linux. ODÍN encuentra el comando, ARIADNA guarda el mapa de tu auditoría y JANO reconstruye un incidente.</p><div class="get"><a class="btn" href="instalar.html">Instalar URB-Tools</a><p>Versión <a href="https://github.com/Urbii22/urb-tools/tree/v1.0">1.0</a>. Gratis y de código abierto.</p></div></div>
   <div class="trio">
-    <a class="god" href="#god"><img src="img/odin.png" width="1260" height="1818" alt="Odín con sombrero de ala, barba larga y lanza" class="hi" fetchpriority="high"><div class="t"><b>GOD</b><span>Tu Zsh de siempre, con memoria</span></div></a>
+    <a class="god" href="#god"><img src="img/odin.png" width="1260" height="1818" alt="Odín con sombrero de ala, barba larga y lanza" class="hi" fetchpriority="high"><div class="t"><b>GOD</b><span>Tu Zsh, siempre en marcha</span></div></a>
     <a class="red" href="#red"><img src="img/ariadna.png" width="1560" height="987" alt="Ariadna y Teseo ante el laberinto de Creta" class="cen"><div class="t"><b>RED</b><span>Laboratorios y auditorías</span></div></a>
     <a class="blue" href="#blue"><img src="img/jano.png" width="1260" height="1266" alt="Moneda romana con las dos caras de Jano" class="coin"><div class="t"><b>BLUE</b><span>Investigación de incidentes</span></div></a>
   </div>
+</section>
+
+<section class="black demo" id="demo">
+  <div class="head"><h2>Míralo funcionar</h2><p class="lead">Es la versión 1.0, grabada tal cual. Elige qué quieres ver.</p></div>
+  <div class="scenes"><button type="button" class="paper" data-scene="panel" aria-pressed="true"><b>Panel</b><span>Todo a una tecla</span></button><button type="button" class="god" data-scene="god" aria-pressed="false"><b>GOD</b><span>Sales y todo sigue</span></button><button type="button" class="red" data-scene="red" aria-pressed="false"><b>RED</b><span>Del escaneo al informe</span></button><button type="button" class="blue" data-scene="blue" aria-pressed="false"><b>BLUE</b><span>De un registro a un caso</span></button></div>
+  <div class="stage">
+    <div class="screen" data-ui><canvas width="1600" height="858" role="img" aria-label="Grabación de URB-Tools en la terminal. El texto de debajo cuenta lo que ocurre."></canvas><noscript><img src="img/demo.png" width="2460" height="1656" alt="El panel de URB-Tools 1.0 en la terminal"></noscript></div>
+    <div class="ctrl"><p class="now">Escribes urb y se abre el panel. Todo está a una tecla.</p><button class="btn play" type="button">Reproducir</button><label class="sr" for="demo-t">Momento de la grabación</label><input id="demo-t" type="range" min="0" max="1000" value="0"></div>
+  </div>
+  <p class="quiet">Grabado en una terminal de Ubuntu, con usuario, red y datos inventados. La interfaz de la app está en inglés y el manual, en español.</p>
+</section>
+
+<section class="pad" id="ya">
+  <div class="split"><div><h2>Todo esto ya funciona</h2><p class="lead">Viene en la versión 1.0, la que instalas hoy.</p><a class="btn" href="manual.html">Ver el manual</a></div>
+  <dl class="have">
+    <div><dt><code>urb scan</code></dt><dd>Escanea con nmap y ves los puertos según aparecen.</dd></div>
+    <div><dt><code>urb network</code></dt><dd>Interfaces, rutas, conexiones y equipos de tu red.</dd></div>
+    <div><dt><code>urb monitor</code></dt><dd>CPU, memoria, discos y procesos en directo.</dd></div>
+    <div><dt><code>urb logs</code></dt><dd>Quién ha entrado por SSH y quién lo ha intentado.</dd></div>
+    <div><dt><code>urb ctf</code></dt><dd>Un laboratorio ordenado para cada reto.</dd></div>
+    <div><dt><code>urb sessions</code></dt><dd>Todas tus sesiones abiertas, para volver a cualquiera.</dd></div>
+    <div><dt><code>urb ws</code></dt><dd>Hasta nueve paneles que se abren juntos en QTerminal.</dd></div>
+    <div><dt><code>urb palette</code></dt><dd>Busca cualquier acción mientras escribes.</dd></div>
+    <div><dt><code>urb tasks</code></dt><dd>Notas, tareas y fragmentos de comandos.</dd></div>
+    <div><dt><code>urb doctor</code></dt><dd>Qué tienes instalado y qué te falta.</dd></div>
+  </dl></div>
 </section>
 
 <section class="god" id="god">
@@ -46,6 +72,14 @@
       <ul class="facts"><li>Alias, historial y autocompletado siguen siendo los tuyos. Carga tu <code>.zshrc</code> sin modificarlo.</li><li>Usa su propio tmux y nunca tu <code>~/.tmux.conf</code>.</li><li>Una barra con CPU, RAM, IP, VPN, rama de Git y hora, cada 2 segundos.</li></ul>
       <p><code>urb god</code> lo abre. <kbd>Ctrl+B</kbd> <kbd>d</kbd> te saca y tus programas siguen en marcha.</p>
     </div>
+  </div>
+  <div class="proof">
+    <div><h3>Sales y todo sigue</h3><p>Lo que dejas en marcha no se para. Este es el mensaje que ves al salir, con el comando para volver.</p></div>
+    <pre class="term" data-ui tabindex="0" aria-label="Salida al salir de GOD"><b>$</b> urb god
+[*] Detached from God Mode
+    (god-203-30468): your programs
+    keep running.
+    <span class="y">urb sessions attach god god-203-30468</span></pre>
   </div>
   <div class="tool" id="odin">
     <div class="in">
@@ -90,6 +124,16 @@ M-2  mal  hace 3 semanas  ~/master
       <ul class="facts"><li>Se abre con <code>urb red</code>. El objetivo se queda guardado y los comandos cortos lo usan solos.</li><li>Cada escaneo tiene su número, y puedes comparar dos.</li><li>Hallazgos, notas, evidencias e informes en Markdown.</li><li>Si nmap falla, te dice qué sabe y qué solo sospecha.</li></ul>
     </div>
   </div>
+  <div class="proof">
+    <div><h3>Un escaneo, un número</h3><p>Cada escaneo queda guardado en su laboratorio. S-001 te sirve para volver a verlo o compararlo con otro.</p></div>
+    <pre class="term" data-ui tabindex="0" aria-label="Salida de un escaneo en RED"><b>$</b> urb red recon initial
+━━ HOST 192.168.56.20 ━━━━━━━━━━━━━━━━━━━━
+  PORT       STATE   SERVICE   VERSION
+  80/tcp     open    http      SimpleHTTPServer 0.6
+  8080/tcp   open    http      SimpleHTTPServer 0.6
+[+] 2 open port(s) found.
+<span class="y">[*] Scan ID: S-001</span></pre>
+  </div>
   <div class="wide" id="ariadna">
     <div style="padding:0 var(--m)"><h2 class="name">ARIADNA</h2></div>
     <div class="tool">
@@ -126,16 +170,6 @@ ARIADNA · demo · 2 caminos abiertos
       </ol>
     </div>
   </div>
-  <div class="tool" id="aquiles">
-    <div class="in">
-      <h2 class="name">AQUILES</h2>
-      <p class="lead" data-r>Servirá para practicar ataques en un laboratorio privado y autorizado.</p>
-      <p>Guardará cada acción para comparar sesiones. Si no puede comprobar que el laboratorio está aislado, no empezará.</p>
-      <p><span class="state dev"><span>En desarrollo</span></span></p>
-      <p class="quiet">Falta elegir y validar el motor que ejecuta los ejercicios.</p>
-    </div>
-    <div class="pic" style="display:grid;place-items:center;padding:clamp(1.5rem,4vw,4rem)"><img src="img/aquiles.png" width="1560" height="1560" alt="El escudo de Aquiles, con sus escenas en círculo" class="spin" style="height:auto;object-fit:contain"></div>
-  </div>
 </section>
 
 <section class="blue" id="blue">
@@ -146,6 +180,16 @@ ARIADNA · demo · 2 caminos abiertos
       <ul class="facts"><li>Importa eventos de Windows en CSV, <code>auth.log</code>, registros web y capturas de red.</li><li>Cada fuente guarda su SHA-256: importarla dos veces no duplica nada.</li><li>Detecta fuerza bruta, y ordena alertas y casos con su historial.</li></ul>
       <p><code>urb blue</code> lo abre. Usa Python 3 y SQLite, sin servicios externos.</p>
     </div>
+  </div>
+  <div class="proof">
+    <div><h3>Una alerta con pruebas</h3><p>Dice de qué IP viene, entre qué horas y en qué eventos se basa. Y avisa: que salte una regla no confirma un incidente.</p></div>
+    <pre class="term" data-ui tabindex="0" aria-label="Salida de una alerta en BLUE"><b>$</b> urb blue alerts show A-001
+rule: windows_4625
+ip: 203.0.113.9
+first_time: 2026-12-29T09:14:00
+last_time:  2026-12-29T09:15:17
+Events: E-001, E-002, E-003 <i>… E-012</i>
+<span class="y">rule matched; not a confirmed incident</span></pre>
   </div>
   <div class="wide" id="jano" style="padding:0 var(--m) clamp(4rem,8vw,8rem)">
     <div class="janus"><h2 class="name">JANO</h2><div>
@@ -181,27 +225,13 @@ ARIADNA · demo · 2 caminos abiertos
     <p style="margin-top:2.5rem"><span class="state">Disponible</span></p>
     <p class="calls" style="margin-top:1rem">Se abre con <code>urb jano</code>, <code>urb blue timeline</code> o <code>urb jan</code>.</p>
   </div>
-  <div class="tool" id="vulcano">
-    <div class="pic" data-w><img src="img/vulcano.png" width="1560" height="1293" alt="Apolo visita a Vulcano en su fragua" ></div>
-    <div class="in">
-      <h2 class="name">VULCANO</h2>
-      <p class="lead" data-r>Forjará una regla a partir de lo que viste en JANO.</p>
-      <p>La probarás contra casos malos y tráfico normal antes de activarla, y podrás exportarla en formato Sigma.</p>
-      <p><span class="state dev"><span>En desarrollo</span></span></p>
-      <p class="quiet">Hoy BLUE ya detecta fuerza bruta en Windows con <code>urb blue detect run</code>.</p>
-    </div>
-  </div>
 </section>
 
-<section class="black wide" id="tartaro">
-  <div class="pic" data-w style="background:#fff"><img src="img/tartaro.png" width="2100" height="1320" alt="Cerbero, el perro de tres cabezas que guarda el inframundo" style="width:100%;max-height:88vh;object-fit:cover;object-position:50% 60%"></div>
-  <div class="pad" style="padding-top:clamp(2.5rem,5vw,5rem)">
-    <h2 class="name">TÁRTARO</h2>
-    <div class="split" style="margin-top:2.5rem">
-      <div><p class="lead" data-r>Lo que entre aquí no podrá salir.</p><p><span class="state dev"><span>En desarrollo</span></span></p></div>
-      <div class="in" style="padding:0"><p>Será una sesión desechable para probar un script o revisar un archivo desde GOD, RED o BLUE. Tendrá copias de solo lectura, sin red por defecto y sin acceso a tu carpeta personal. Si no puede aplicar el aislamiento que pides, no arrancará.</p><p>Habrá dos perfiles: contenedor Docker y microVM. El motor de la microVM está por elegir.</p></div>
-    </div>
-  </div>
+<section class="black next" id="viene">
+  <h2>Lo que viene</h2>
+  <p class="lead">Tres herramientas más, camino de la 2.0. Todavía no están en la versión que instalas.</p>
+  <nav aria-label="Herramientas que vienen"><a class="red" href="viene.html#aquiles">AQUILES</a><a class="blue" href="viene.html#vulcano">VULCANO</a><a class="paper" href="viene.html#tartaro">TÁRTARO</a></nav>
+  <a class="btn" href="viene.html">Ver cómo serán</a>
 </section>
 
 <section class="pad">
@@ -213,7 +243,7 @@ ARIADNA · demo · 2 caminos abiertos
   </div>
   <p style="margin-top:2rem">Todas abren lo mismo. Dentro de URB sobra el prefijo, y si ya tienes un comando con ese nombre, URB no lo pisa. Los ejemplos usan datos inventados y están ajustados al ancho.</p>
 </section>
-<section class="cmdline"><h2>Tres comandos y a trabajar</h2>
+<section class="cmdline sun"><h2>Tres comandos y a trabajar</h2>
 <pre id="cmd">$ git clone https://github.com/Urbii22/urb-tools.git
 $ cd urb-tools &amp;&amp; ./install.sh
 $ urb</pre><button class="btn" type="button" data-copy="cmd">Copiar comandos</button></section>
@@ -221,11 +251,12 @@ $ urb</pre><button class="btn" type="button" data-copy="cmd">Copiar comandos</bu
 <footer class="foot">
   <div class="in">
     <div><h2>Código abierto, licencia MIT</h2><p style="margin-top:1.2rem">Úsala solo contra sistemas propios o con autorización explícita por escrito.</p></div>
-    <nav aria-label="Pie"><a href="index.html#god">GOD: ODÍN y MÍMIR</a><a href="manual.html">Manual</a><a href="index.html#red">RED: ARIADNA y AQUILES</a><a href="seguridad.html">Seguridad y datos</a><a href="index.html#blue">BLUE: JANO y VULCANO</a><a href="instalar.html">Instalar</a><a href="index.html#tartaro">TÁRTARO</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a></nav>
+    <nav aria-label="Pie"><a href="index.html#demo">Míralo funcionar</a><a href="manual.html">Manual</a><a href="index.html#god">GOD</a><a href="instalar.html">Instalar</a><a href="index.html#red">RED</a><a href="seguridad.html">Seguridad y datos</a><a href="index.html#blue">BLUE</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a><a href="viene.html">Lo que viene</a></nav>
   </div>
   <p class="cred">Imágenes de dominio público, pasadas a mapa de bits: <a href="https://commons.wikimedia.org/wiki/File:Georg_von_Rosen_-_Oden_som_vandringsman,_1886_(Odin,_the_Wanderer).jpg">Odín, el caminante</a>, Georg von Rosen, 1886 · <a href="https://commons.wikimedia.org/wiki/File:Odin_am_Brunnen_der_Weisheit.jpg">Odín en el pozo de la sabiduría</a>, Robert Engels · <a href="https://commons.wikimedia.org/w/index.php?curid=150000978">Teseo y Ariadna ante el laberinto</a>, Rijksmuseum · <a href="https://commons.wikimedia.org/wiki/File:Schild_van_Achilles,_RP-P-OB-42.824.jpg">Escudo de Aquiles</a>, Rijksmuseum · <a href="https://www.rawpixel.com/image/8958284/didrachm-coin-depicting-the-god-janus-ancient-roman">Didracma con Jano</a>, Art Institute of Chicago · <a href="https://commons.wikimedia.org/w/index.php?curid=150828778">Apolo en la fragua de Vulcano</a>, Rijksmuseum · <a href="https://commons.wikimedia.org/wiki/File:Inferno_Canto_6_-_Cerberus_(148618330)_(cropped).jpg">Cerbero</a>, Gustave Doré · <a href="https://commons.wikimedia.org/wiki/File:Fenrir_and_Odin_by_Fr%C3%B8lich.jpg">Fenrir y Odín</a>, Lorenz Frølich.</p>
   <p class="huge" aria-hidden="true">URB-Tools</p>
 </footer>
 <script src="urb.js"></script>
+<script src="demo.js"></script>
 </body>
 </html>
