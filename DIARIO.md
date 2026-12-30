@@ -864,15 +864,15 @@ python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
 - Comprobado: los 22 archivos publicados son idénticos a los de `main`. Tests de `main` en WSL: 232 en verde; ShellCheck, 0 avisos.
 - Pendiente: probar los botones de copiar con un clic y ver la imagen al compartir el enlace.
 
-## 2026-12-30 · Web: demo real y más protagonismo para la 1.0 (propuesta)
+## 2026-12-30 · Web: demo real y más protagonismo para la 1.0
 
-Rama `feat/web-portada`, sin publicar. Responde a una revisión externa: la portada daba más peso a lo pendiente que a lo que ya funciona.
+Rama `feat/web-portada`, publicada en `main` (`78db2f5`). Responde a una revisión externa: la portada daba más peso a lo pendiente que a lo que ya funciona.
 
 | Pieza | Código | Comprobado | Publicado |
 |---|---|---|---|
-| Demo de Panel, GOD, RED y BLUE (`site/demo.js`, `site/demo/`) | ✅ | ✅ Chrome a 320, 390, 1280 y 1920 px; teclado, sin animaciones y sin JavaScript | ⏳ Vista previa privada |
-| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 213 enlaces, sin errores | ⏳ Vista previa privada |
-| Página «Lo que viene» (`site/viene.html`): la portada baja de 16,6 a 7,4 pantallas a 1440 px | ✅ | ✅ 320, 390 y 1440 px; los enlaces antiguos a cada herramienta llevan a ella | ⏳ Vista previa privada |
+| Demo de Panel, GOD, RED y BLUE (`site/demo.js`, `site/demo/`) | ✅ | ✅ Chrome a 320, 390, 1280 y 1920 px; teclado, sin animaciones y sin JavaScript | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 213 enlaces, sin errores | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+| Página «Lo que viene» (`site/viene.html`): la portada baja de 16,6 a 7,4 pantallas a 1440 px | ✅ | ✅ 320, 390 y 1440 px; los enlaces antiguos a cada herramienta llevan a ella | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
 
 Las grabaciones son sesiones reales de la 1.0 en WSL, con usuario, equipo, red y accesos inventados. Falta repetirlas en Kali.
 

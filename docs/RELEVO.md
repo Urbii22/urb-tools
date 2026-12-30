@@ -10,7 +10,7 @@ Encima está `feat/web-2.0`, que solo cambia la web (`site/`) y queda sustituida
 
 `feat/web-rediseno`, encima de la anterior, sustituye `site/` por el rediseño que ha elegido el autor. La web está publicada desde `main` con las cuatro herramientas como «Próximamente»; esta rama guarda la versión con «Disponible». Integrar esta rama, y no `feat/jano`, para que la web quede al día.
 
-`feat/web-portada` sale de `main` y es una propuesta sin publicar: demo grabada de la 1.0, primero lo que ya funciona y las siete herramientas en su propia página, `site/viene.html`. Si el autor la aprueba, va a `main` y después se trae a esta rama, donde ODÍN, MÍMIR, ARIADNA y JANO vuelven a la portada, cada una en su entorno. Al subir `URB_VERSION`, cambiar la versión en `site/index.html` y `site/instalar.html`.
+La web publicada en `main` (`78db2f5`) sale de `feat/web-portada`: demo grabada de la 1.0, primero lo que ya funciona y las siete herramientas en `site/viene.html`. **Falta traerla a esta rama antes de integrarla:** `site/` tendrá conflictos. Hay que partir de la versión de `main` y devolver ODÍN, MÍMIR, ARIADNA y JANO a la portada, cada una en su entorno, como disponibles. Al subir `URB_VERSION`, cambiar la versión en `site/index.html` y `site/instalar.html`.
 
 | Campo | MÍMIR y nombres | ODÍN sin IA | ARIADNA y `recon web` | JANO |
 |---|---|---|---|---|
