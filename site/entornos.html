@@ -9,7 +9,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="URB-Tools — Entornos">
 <meta property="og:description" content="GOD, RED y BLUE: tu Zsh real dentro de un tmux aislado, con tema, HUD y prompt propios para cada forma de trabajar.">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://urbii22.github.io/urb-tools/entornos.html">
+<meta property="og:image" content="https://urbii22.github.io/urb-tools/assets/og.png">
+<meta property="og:image:alt" content="URB-Tools: tu terminal, convertida en centro de operaciones">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +33,7 @@
       <div class="navlinks" style="display: flex; align-items: center; gap: 28px;">
         <a class="navlink" href="index.html">Inicio</a>
         <a class="navlink on" href="entornos.html" aria-current="page">Entornos</a>
+        <a class="navlink" href="herramientas.html">Herramientas</a>
         <a class="navlink" href="modulos.html">Módulos</a>
         <a class="navlink" href="flujos.html">Flujos</a>
         <a class="navlink" href="seguridad.html">Seguridad</a>
@@ -81,7 +85,7 @@
       </div>
       <div style="flex: 999 1 520px; min-width: 0;">
         <div class="mpanel" data-panel="god" style="display: flex; flex-direction: column; gap: 22px;">
-          <span class="mchip" style="align-self: flex-start;">GOD MODE</span>
+          <div class="ornrow"><span class="mchip">GOD MODE</span><span class="orn orn-god" aria-hidden="true"></span></div>
           <h2 class="mtitle">Tu Zsh de siempre, con superpoderes.</h2>
           <p class="sub" style="max-width: 680px;">Convierte la ventana en la que estás en un espacio de trabajo con HUD, prompt URB y sesiones que sobreviven al cierre. Alias, historial y autocompletado siguen siendo los tuyos.</p>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 28px;">
@@ -105,7 +109,7 @@
           </div>
         </div>
         <div class="mpanel" data-panel="red" style="display: flex; flex-direction: column; gap: 22px;" hidden>
-          <span class="mchip" style="align-self: flex-start;">URB RED</span>
+          <div class="ornrow"><span class="mchip">URB RED</span><span class="orn orn-red" aria-hidden="true"></span></div>
           <h2 class="mtitle">Laboratorios con memoria.</h2>
           <p class="sub" style="max-width: 680px;">El perfil para HTB, THM, VulnHub o tus propios laboratorios: objetivo persistente, reconocimiento con diagnóstico y un registro de investigación que sigue ahí cuando vuelves.</p>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 28px;">
@@ -128,7 +132,7 @@
           </div>
         </div>
         <div class="mpanel" data-panel="blue" style="display: flex; flex-direction: column; gap: 22px;" hidden>
-          <span class="mchip" style="align-self: flex-start;">URB BLUE</span>
+          <div class="ornrow"><span class="mchip">URB BLUE</span><span class="orn orn-blue" aria-hidden="true"></span></div>
           <h2 class="mtitle">Investigación SOC, sin salir de tu máquina.</h2>
           <p class="sub" style="max-width: 680px;">Workspaces con fuentes, eventos, alertas y casos, separados de tus laboratorios RED. Python 3 y SQLite de la biblioteca estándar: sin servicios externos ni nada que desplegar.</p>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 28px;">
@@ -207,10 +211,10 @@
 
   <!-- NEXT -->
   <section class="wrap" style="padding-bottom: 120px;">
-    <a class="nextp rv" href="modulos.html">
+    <a class="nextp rv" href="herramientas.html">
       <div style="display: flex; flex-direction: column; gap: 8px;">
         <span class="nl">Siguiente</span>
-        <span class="nt">Los módulos: todo a una tecla</span>
+        <span class="nt">Las herramientas: cada una sirve sola</span>
       </div>
       <span class="narrow"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
@@ -226,6 +230,7 @@
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 22px;">
         <a class="flink" href="index.html">Inicio</a>
+        <a class="flink" href="herramientas.html">Herramientas</a>
         <a class="flink" href="modulos.html">Módulos</a>
         <a class="flink" href="flujos.html">Flujos</a>
         <a class="flink" href="seguridad.html">Seguridad</a>
