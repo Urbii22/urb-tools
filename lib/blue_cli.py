@@ -201,6 +201,7 @@ def main():
     a.add_parser('list'); a.add_parser('status')
     sub.add_parser('status'); sub.add_parser('sources')
     p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
+    p = sub.add_parser('iocs'); p.add_argument('action', nargs='?', default='list', choices=('add', 'list', 'remove')); p.add_argument('value', nargs='?')
     p = sub.add_parser('events'); p.add_argument('action', nargs='?', choices=('show',)); p.add_argument('event', nargs='?'); p.add_argument('--id'); p.add_argument('--user'); p.add_argument('--ip'); p.add_argument('--since'); p.add_argument('--limit', type=int, default=50)
     p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int, default=5); p.add_argument('--window', type=int, default=600, help='window in seconds')
     p = sub.add_parser('alerts'); p.add_argument('action', nargs='?', default='list', choices=('list','show','status')); p.add_argument('alert', nargs='?'); p.add_argument('value', nargs='?')
@@ -226,6 +227,19 @@ def main():
                 snapshot_path = path / 'sources' / r['snapshot']
                 snapshot_state = 'present' if re.fullmatch(r'[0-9a-f]{64}\.source', r['snapshot']) and snapshot_path.is_file() and not snapshot_path.is_symlink() else 'missing/unsafe'
                 print(f'{visible("SRC",r["id"])} | {r["kind"]} | {r["sha256"]} | {r["filename"]} | {r["records"]} | {r["rejected"]} | {r["timezone"] or "unknown"} | {r["no_utc"]} | {snapshot_state}')
+        elif args.command == 'iocs':
+            import blue_iocs
+            if args.action == 'list':
+                for r in db.execute('SELECT * FROM ioc_lists ORDER BY id'):
+                    print(f'{visible("L",r["id"])} | {r["filename"]} | {r["entries"]} entries | {r["rejected"]} skipped | imported {r["imported_at"]}')
+            elif args.action == 'add':
+                if not args.value: raise ValueError('usage: iocs add <file>')
+                ident, entries, rejected = blue_iocs.add(db, args.value)
+                print('List already imported' if ident is None else f'List {visible("L",ident)} imported: {entries} entries, {rejected} skipped')
+            else:
+                ident = ref(db, 'ioc_lists', args.value or '', 'L')
+                with db: db.execute('DELETE FROM ioc_lists WHERE id=?', (ident,))
+                print(f'List {visible("L",ident)} removed')
         elif args.command == 'events':
             if args.action == 'show':
                 eid = ref(db, 'events', args.event or '', 'E')

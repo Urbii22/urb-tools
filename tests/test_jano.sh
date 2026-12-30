@@ -76,3 +76,39 @@ test_jano_strips_terminal_controls() {
     _URB blue ingest windows "$HOME/w.csv" >/dev/null
     assert_not_contains "$(_jano --texto; _jano H-001)" $'\033'
 }
+
+test_jano_own_lists() {
+    _jws
+    local log="$HOME/auth.log" list="$HOME/lista.csv" i out
+    for (( i = 0; i < 6; i++ )); do _ssh "$log" $(( i * 2 )) Failed root 203.0.113.9; done
+    _ssh "$log" 60 Accepted ana 198.51.100.40
+    _ssh "$log" 90 Accepted eva 10.0.0.7
+    _URB blue ingest linux "$log" >/dev/null
+    printf '%s\n' '# mi lista' 'indicador,nota' '203.0.113.9,visto en marzo' '198.51.100.32/27,red alquilada' \
+        'hxxps://malo[.]example/ruta,phishing' '*.otro.example,' 'esto no vale,' >"$list"
+    assert_contains "$(_URB blue iocs add "$list")" 'L-001 imported: 4 entries, 2 skipped'
+    assert_contains "$(_URB blue iocs add "$list")" 'already imported'
+    out="$(_jano --texto)"
+    assert_contains "$out" '203.0.113.9, en tu lista, intenta entrar en srv, 6 veces'
+    assert_contains "$out" '198.51.100.40, en tu lista, entra en srv'
+    assert_not_contains "$out" '10.0.0.7, en tu lista'
+    assert_contains "$(_jano "$(grep -o 'H-[0-9]*  198' <<<"$out" | cut -c1-5)")" 'es de 198.51.100.32/27, que está en lista.csv, importada el'
+    # Sin la lista, sus hechos desaparecen
+    assert_status 0 _URB blue iocs remove L-001
+    assert_not_contains "$(_jano --texto)" 'en tu lista'
+    printf 'nada\n' >"$HOME/vacia.txt"; assert_status 1 _URB blue iocs add "$HOME/vacia.txt"
+}
+
+test_jano_list_formats() {
+    python3 -B - "$URB_HOME" <<'P' || _fail 'list formats'
+import sys
+sys.path.insert(0, sys.argv[1] + "/lib")
+from blue_iocs import classify, read_list
+for text, want in {"1.2.3.4": ("ip", "1.2.3.4"), "1.2.3.4:443": ("ip", "1.2.3.4"), "http://1.2.3.4/x": ("ip", "1.2.3.4"),
+                   "10.0.0.0/8": ("net", "10.0.0.0/8"), "1.2.3.4/32": ("ip", "1.2.3.4"), "2001:db8::1": ("ip", "2001:db8::1"),
+                   "[2001:db8::1]": ("ip", "2001:db8::1"), "Malo[.]Example": ("domain", "malo.example"),
+                   "españa.example": ("domain", "xn--espaa-rta.example"), "indicador": None, "a b.com": None, "": None, "..": None}.items():
+    assert classify(text) == want, (text, classify(text))
+assert read_list(b"a.example;1.2.3.4;nota\n")[0] == {"a.example": ("domain", "1.2.3.4 \u00b7 nota")}
+P
+}

@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import blue_cli
+from blue_iocs import Watch
 from blue_store import clean, open_database, parse_id, parse_timezone, visible
 from jano_facts import ENGINE, Context, build, count
 
@@ -101,7 +102,7 @@ def sync(db):
         events = [Event(r) for r in db.execute(
             "SELECT e.*,s.kind,s.clock_offset FROM events e JOIN sources s ON s.id=e.source_id ORDER BY e.id")]
         names = dict(tuple(r) for r in db.execute("SELECT ip,name FROM host_names"))
-        facts = build(events, Context(limits, names))
+        facts = build(events, Context(limits, names, Watch(db)))
         # Lo que ya no sale se borra, salvo que la persona lo haya usado
         db.execute("UPDATE facts SET stale=1")
         for fact in facts:

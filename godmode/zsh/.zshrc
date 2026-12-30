@@ -164,7 +164,7 @@ if [[ "${URB_PROFILE:-}" == red ]]; then
     unset _urb_context_name
 fi
 if [[ "${URB_PROFILE:-}" == blue ]]; then
-    for _urb_context_name in workspace ingest sources events detect alerts cases status; do
+    for _urb_context_name in workspace ingest sources iocs events detect alerts cases status; do
         _urb_register_context_command "$_urb_context_name" "$_urb_context_name"
     done
     unset _urb_context_name
@@ -282,7 +282,7 @@ if (( $+functions[compdef] )); then
         case "${words[2]}" in
             blue)
                 if (( CURRENT == 3 )); then
-                    compadd -- workspace ingest sources events detect alerts cases status --help --no-anim --kill --check --session
+                    compadd -- workspace ingest sources iocs timeline jano events detect alerts cases status --help --no-anim --kill --check --session
                 else
                     case "${words[3]}" in
                         workspace) (( CURRENT == 4 )) && compadd -- new use list status ;;
@@ -293,6 +293,7 @@ if (( $+functions[compdef] )); then
                                 for line in "${lines[@]}"; do [[ "$line" == E-[0-9]* ]] && ids+=("${line%% *}"); done
                                 compadd -- "${ids[@]}"
                             else compadd -- show --id --user --ip --since --limit; fi ;;
+                        iocs) if (( CURRENT == 4 )); then compadd -- add list remove; else _files; fi ;;
                         detect) compadd -- rules run --threshold --window ;;
                         alerts)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == (show|status) ]]; then

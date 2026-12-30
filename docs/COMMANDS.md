@@ -190,6 +190,8 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 
 **Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
 
+**Tu lista de IP y dominios.** `urb blue iocs add lista.csv` importa un archivo de texto o CSV con una IP, red, dominio o URL por línea; el resto de columnas queda como nota. También entiende direcciones escritas como `hxxp://malo[.]example`. JANO marca lo que coincide y dice de qué lista sale y de qué fecha es. `urb blue iocs list` las enseña y `urb blue iocs remove L-001` quita una. No se consulta ningún servicio de internet.
+
 **Qué cubre.** Al final se ve el tramo de cada fuente, los huecos y lo que no se ha podido leer, situar en el tiempo o clasificar. Que algo no salga no significa que no pasara.
 
 **Límites.** Cuántos fallos son muchos o cuánto dura una ventana está en `config/jano.conf`. Se cambia copiando la clave a `~/.config/urb-tools/jano.conf`. Los hechos se recalculan solos y conservan su número.

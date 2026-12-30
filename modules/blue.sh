@@ -15,6 +15,7 @@ urb blue — offline SOC workspace
   urb blue workspace list|status    List or inspect workspaces
   urb blue ingest windows|linux <file> [--tz UTC|+01:00] [--year YYYY]
   urb blue sources                  Source hashes and import quality
+  urb blue iocs add <file> | list | remove L-001   Your own IP/domain lists
   urb blue events [--id 4625] [--user name] [--ip IP] [--since ISO] [--limit N]
   urb blue events show E-001        Full event and provenance
   urb blue detect rules|run [--threshold N] [--window seconds]

@@ -71,8 +71,9 @@ def some(values, limit=3):
 class Context:
     """Límites, redes internas y nombres de equipo."""
 
-    def __init__(self, limits, names=None):
+    def __init__(self, limits, names=None, watch=None):
         self.limits, self.names = limits, names or {}
+        self.listed = watch.find if watch else lambda value: ""
         self.networks = [ipaddress.ip_network(n) for n in limits["INTERNAS"].split()]
         self._internal = {}
 
@@ -180,11 +181,27 @@ def guess(fact, before, success, ctx):
     gaps = [b.t - a.t for a, b in zip(before, before[1:])]
     if gaps and statistics.median(gaps) < 3:
         fact.clues.append(f"un intento cada {lapse(statistics.median(gaps))}, más rápido de lo que se teclea")
+    if ctx.listed(success.ip):
+        fact.clues.append(ctx.listed(success.ip))
     if success.ip and not ctx.internal(success.ip):
         fact.clues.append("viene de fuera de la red interna")
 
 
-RULES = (logins,)
+# --- Tu lista de IP y dominios -----------------------------------------------------
+def watched(events, ctx):
+    groups = defaultdict(list)
+    for event in events:
+        if event.label == "LOG" and event.result and ctx.listed(event.ip):
+            groups[("entra en" if event.result == "success" else "intenta entrar en", event.ip, event.host, event.ip)].append(event)
+    facts = []
+    for (action, who, target, value), items in sorted(groups.items()):
+        times = f", {count(len(items), 'vez', 'veces')}" if len(items) > 1 else ""
+        facts.append(Fact(f"lista|{action}|{who}|{target}|{value}", "lista", items[0].t, items[-1].t, ctx.show(who),
+                          f"{ctx.show(who)}, en tu lista, {action} {target}{times}", items, [ctx.listed(value)], about=(who, value)))
+    return facts
+
+
+RULES = (logins, watched)
 
 
 def build(events, ctx):
