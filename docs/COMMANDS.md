@@ -118,6 +118,40 @@ Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de UR
 
 **Límite.** Si tu pregunta usa palabras que no están en el manual, puede fallar. Prueba con otras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
 
+## ARIADNA — el mapa de la auditoría
+
+Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. No ataca nada: anota y ordena. Usa el laboratorio activo, funciona sin IA y necesita `python3`.
+
+`urb ariadna`, `urb red campaign` y `urb ari` abren lo mismo. Dentro de URB basta con `ariadna` o `ari`, y en RED también `campaign`.
+
+| Marca | Significado |
+|---|---|
+| `●` | Funcionó, o solo hay contenido que ver |
+| `○` | No funcionó |
+| `◌` | Camino abierto: sin probar |
+
+**De dónde sale.** Los equipos y puertos vienen de nmap, las páginas de `urb red recon web`, los hallazgos de `urb red findings` y el resto lo añades tú. Cada línea dice su origen: `S-002`, `W-001`, `hallazgo` o `a mano`. Volver a escanear actualiza, no duplica. Un puerto se atenúa solo si otro escaneo completo lo miró y no lo encontró.
+
+| Orden | Qué hace |
+|---|---|
+| `ariadna` | Abre el mapa. La primera vez pregunta el alcance |
+| `ariadna F-003` | Va al paso que dio ese hallazgo. También vale `80`, `80/login` o `P-002` |
+| `ariadna --texto` | El mapa en texto. `--todo` incluye lo descartado |
+| `ariadna caminos` | Caminos abiertos que quedan por probar, lo último primero |
+| `ariadna paso "subir una shell" --en 80/upload --resultado falla` | Añade un paso a mano. Admite `--nota`, `--hallazgo F-003` y `--acceso "admin"` |
+| `ariadna resultado 22 falla "pide clave"` | Apunta el resultado de algo que ya está en el mapa |
+| `ariadna descarta 22 "motivo"` | Quita un camino y guarda por qué. `ariadna recupera 22` lo devuelve |
+| `ariadna alcance` | Qué está permitido, quién autoriza y hasta cuándo. Se cambia con `--permitir`, `--autoriza` y `--hasta AAAA-MM-DD` |
+| `ariadna exporta` | Guarda el mapa en Markdown en `reports/`. `--output` elige el fichero, sin sobrescribir |
+
+**En pantalla.** `↑↓` mover, `←→` plegar, `Enter` ver y apuntar el resultado, `n` paso, `x` descartar o recuperar, `c` solo caminos, `t` todo, `v` marcar como visto, `a` alcance, `e` exportar, `q` salir. Se refresca al terminar un escaneo.
+
+**Caminos que vuelven.** Si apuntas un acceso nuevo, lo que falló antes en ese equipo y las páginas que pedían permiso se proponen otra vez, con el motivo. Es una regla fija, no una predicción.
+
+**Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`; **no** limita `urb red recon` ni `urb scan`.
+
+**Dónde.** `<lab>/ariadna/campaign.json` guarda solo lo que añades tú. Si se daña, URB avisa y no lo toca.
+
 ## MÍMIR — la memoria de tu terminal
 
 Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. No usa IA, no sale del equipo y necesita `python3`.

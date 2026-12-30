@@ -479,7 +479,9 @@ red_main() {
         notes|note)         shift; red_notes "$@" ;;
         report)             shift; red_report "$@" ;;
         -h|--help|help)     red_help ;;
-        *) msg_err "Unknown red command: $1"; msg_dim "    See: urb red --help"; return 2 ;;
+        *)  # urb red campaign | ariadna | ari → la herramienta de RED
+            if declare -F names_resolve >/dev/null && names_resolve "$1" red; then shift; "${NAME_ID}_main" "$@"; return $?; fi
+            msg_err "Unknown red command: $1"; msg_dim "    See: urb red --help"; return 2 ;;
     esac
 }
 
