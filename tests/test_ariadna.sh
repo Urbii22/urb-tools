@@ -112,3 +112,32 @@ test_ariadna_parallel_steps_are_all_kept() {
     local i; for i in 1 2 3 4 5 6; do _ari paso "paso $i" >/dev/null & done; wait
     assert_eq "$(_ari --texto | grep -o 'P-00[0-9]' | sort -u | wc -l)" 6
 }
+
+test_ariadna_screen() {
+    command -v zsh >/dev/null && command -v tmux >/dev/null || return 0
+    source "$URB_HOME/tests/test_mimir.sh"
+    _newlab
+    _scan 0 '127.0.0.1|tcp|22|open|ssh||' '127.0.0.1|tcp|80|open|http||'
+    _mstart 80 24
+    _mkeys 'ariadna' Enter
+    _mwait 'redes o dominios'; _mkeys Enter
+    _mwait 'autoriza'; _mkeys Enter
+    _mwait 'Hasta cu'; _mkeys Enter
+    _mwait '2 caminos abiertos'
+    assert_eq "$(_mscreen | awk 'length($0) > 80')" ''
+    _mkeys Down Enter; _mwait 'Origen:  S-001'
+    _mkeys 2; _mwait 'Nota'; _mkeys 'pide clave' Enter
+    _mwait '1 camino abierto'; _mwait '○ 22/tcp ssh  pide clave'
+    _mkeys n; _mwait 'Paso nuevo'; _mkeys 'mirar versiones' Enter; _mwait '3 sin probar'
+    _mkeys 3; _mwait 'hallazgo'; _mkeys Enter; _mwait 'P-001 mirar versiones'
+    _mkeys Down Down x; _mwait 'Por qué'; _mkeys 'no toca' Enter; _mwait '1 descartado'
+    # Se refresca sola cuando termina otro escaneo
+    _scan 1 '127.0.0.1|tcp|8443|open|https||'; _URB red scans >/dev/null
+    _mwait '8443/tcp https'
+    _mkeys c; _mwait 'Caminos abiertos ─'
+    _mkeys q; sleep 0.5
+    _mkeys 'echo eco-$((40+2))' Enter; _mwait 'eco-42'
+    _mkeys 'ariadna p-1' Enter; _mwait 'P-001 mirar versiones'
+    _mkeys C-c; sleep 0.5; _mkeys 'echo eco-$((40+3))' Enter; _mwait 'eco-43'
+    _mstop
+}
