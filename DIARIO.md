@@ -855,4 +855,11 @@ python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
 
 - `entornos`, `herramientas`, `flujos` y `modulos` redirigen a las páginas nuevas y conservan el destino (`flujos.html#incidente` abre esa tarea). Comprobado en Chrome headless.
 - Imagen para compartir nueva, `site/img/og.png`. Falta verla en un enlace real.
-- **Pendiente antes de publicar:** `main` no contiene ODÍN, MÍMIR, ARIADNA ni JANO, y la web los da como «Disponible».
+
+**Publicada el mismo día** en https://urbii22.github.io/urb-tools/ (`main`, `b9ad94c`), por decisión del autor solo con `site/` y el README.
+
+- `main` no tiene ODÍN, MÍMIR, ARIADNA ni JANO, así que allí la web los marca como «Próximamente» y la muestra de ODÍN usa 18 comandos que sí existen en la 1.0.
+- **Esta rama conserva la versión completa, con «Disponible».** Al integrarla en `main`, `site/` y el README quedan correctos sin tocar nada.
+- README: imagen y enlaces a la web, BLUE y los módulos que faltaban en la tabla, y la sección de BLUE fuera de «Instalación», donde partía las instrucciones.
+- Comprobado: los 22 archivos publicados son idénticos a los de `main`. Tests de `main` en WSL: 232 en verde; ShellCheck, 0 avisos.
+- Pendiente: probar los botones de copiar con un clic y ver la imagen al compartir el enlace.

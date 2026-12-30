@@ -4,11 +4,11 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **Base de la práctica:** `v1.0` (`fdb1463c4fef1d0a63cc49c10f0e6e795b04c9dd`).
 
-Cuatro ramas, cada una encima de la anterior: `feat/mimir` → `feat/odin` → `feat/ariadna` → `feat/jano`. La última las contiene todas. `main` no ha cambiado y `URB_VERSION` sigue en 1.0.
+Cuatro ramas, cada una encima de la anterior: `feat/mimir` → `feat/odin` → `feat/ariadna` → `feat/jano`. La última las contiene todas. En `main` solo han cambiado `site/` y el README, y `URB_VERSION` sigue en 1.0.
 
-Encima está `feat/web-2.0`, que solo cambia la web (`site/`) y está comprobada en Chrome, sin publicar. Se integra después de `feat/jano`, porque Pages publica lo que llega a `main`. Al terminar AQUILES, VULCANO o TÁRTARO, cambiar su etiqueta `state dev` en `site/`.
+Encima está `feat/web-2.0`, que solo cambia la web (`site/`) y queda sustituida por la siguiente. Al terminar AQUILES, VULCANO o TÁRTARO, cambiar su etiqueta `state dev` en `site/`.
 
-`feat/web-rediseno`, encima de la anterior, sustituye `site/` por el rediseño que ha elegido el autor. Sin publicar: `main` no contiene las cuatro herramientas que la web da como disponibles.
+`feat/web-rediseno`, encima de la anterior, sustituye `site/` por el rediseño que ha elegido el autor. La web está publicada desde `main` con las cuatro herramientas como «Próximamente»; esta rama guarda la versión con «Disponible». Integrar esta rama, y no `feat/jano`, para que la web quede al día.
 
 | Campo | MÍMIR y nombres | ODÍN sin IA | ARIADNA y `recon web` | JANO |
 |---|---|---|---|---|
