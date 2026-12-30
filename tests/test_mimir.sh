@@ -90,6 +90,7 @@ test_names_in_zsh_respect_existing_commands() {
     assert_contains "$out" "URB GOD: 'mim' already exists; use 'urb mimir' instead."
     assert_contains "$out" 'mim: function'
     assert_contains "$out" "recall='noglob _urb_mimir'"
+    assert_contains "$out" 'comp=_urb_mimir_complete'
     # La forma por lo que hace solo existe en su entorno
     out="$(_mzsh 'whence -w recall; whence -w mimir' red RED)"
     assert_contains "$out" 'recall: none'

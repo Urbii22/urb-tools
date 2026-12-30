@@ -386,7 +386,10 @@ if (( $+functions[compdef] )); then
                         show|edit|reset) compadd -- {2..9} ;;
                     esac
                 fi ;;
-            god)     compadd -- --no-anim --status --kill --check --help ;;
+            god)
+                if (( CURRENT == 3 )); then compadd -- --no-anim --status --kill --check --help recall "${_urb_tool_ids[@]}"
+                elif [[ "${words[3]}" == (recall|mim*) ]]; then compadd -- pausa reanuda estado favorito borra --texto --help; fi ;;
+            mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra --texto --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;
             monitor) compadd -- --once --history --interval --procs procs ;;
             logs)    (( CURRENT == 3 )) && compadd -- summary auth ssh errors search ;;
@@ -403,6 +406,10 @@ if (( $+functions[compdef] )); then
         esac
     }
     compdef _urb_complete urb
+    if (( $+functions[_urb_mimir] )); then
+        _urb_mimir_complete() { (( CURRENT == 2 )) && compadd -- pausa reanuda estado favorito borra --texto --help; }
+        compdef _urb_mimir_complete _urb_mimir
+    fi
     # Present the short command as `urb red <subcommand>` to the same completer.
     _urb_context_complete() {
         local -a words=(urb "${URB_PROFILE}" "${words[1]}" "${words[@]:1}")
