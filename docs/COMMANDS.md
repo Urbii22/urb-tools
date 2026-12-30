@@ -160,13 +160,14 @@ Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿d
 
 | Orden | Qué hace |
 |---|---|
-| `mimir [texto]` | Abre la pantalla. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas |
-| `mimir --texto [texto]` | Lista en texto, para scripts. `-n N` cambia el límite de 50. Sale con código 1 si no hay resultados |
-| `mimir -- pausa` | Busca una palabra que también es una orden |
-| `mimir favorito M-12` | Marca o desmarca un favorito |
-| `mimir borra M-12` · `mimir borra --todo` | Borra un comando, o todos previa confirmación |
-| `mimir pausa` · `mimir reanuda` | Deja de apuntar comandos, o vuelve a hacerlo |
-| `mimir estado` | Si está apuntando, cuántos comandos hay y dónde se guardan |
+| `urb mimir [texto]` | Busca en tus comandos, notas y tareas. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas |
+| `urb mimir --texto [texto]` | Lista en texto, para scripts. `-n N` cambia el límite de 50. Sale con código 1 si no hay resultados |
+| `urb mimir -- pausa` | Busca una palabra que también es una orden |
+| `urb mimir favorito <M-12>` | Marca o desmarca un comando guardado como favorito |
+| `urb mimir borra <M-12>` · `urb mimir borra --todo` | Borra de la memoria un comando guardado, o todos previa confirmación |
+| `urb mimir pausa` | Deja de apuntar los comandos que lanzas |
+| `urb mimir reanuda` | Vuelve a apuntar los comandos que lanzas |
+| `urb mimir estado` | Si la memoria está apuntando, cuántos comandos hay y dónde se guardan |
 
 **En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
 

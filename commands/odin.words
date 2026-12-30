@@ -44,5 +44,9 @@ comando comandos orden ordenes
 ~ cambiar cambia poner pon fijar elegir set use
 ~ comprobar comprueba revisar check
 ~ cerrar terminar matar kill
-~ borrar borra eliminar delete
+~ borrar borra eliminar delete olvidar vaciar
 ~ generar genera generate
+pausar pausa
+reanudar reanuda
+~ dejar deja parar pausa
+~ volver vuelve retomar reanuda
