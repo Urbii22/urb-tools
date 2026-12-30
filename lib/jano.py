@@ -15,10 +15,10 @@ import sys
 
 import blue_cli
 from blue_iocs import Watch
-from blue_store import clean, open_database, parse_id, parse_timezone, visible
+from blue_store import clean, normalize_ip, now, open_database, parse_id, parse_timezone, visible
 from jano_facts import ENGINE, Context, count, logins, watched
 from jano_limits import read_limits
-from jano_net import network
+from jano_net import clock, network
 
 SHOWN = "noise=0"
 
@@ -35,7 +35,7 @@ class Event:
         self.id, self.type, self.source = row["id"], row["event_type"], row["source_id"]
         kind = row["kind"]
         self.label = "WEB" if kind == "web" else "LOG" if kind != "pcap" else "DNS" if self.type == "dns" else "PCAP"
-        self.host = clean(row["host"]) or f"equipo de {visible('SRC', self.source)}"
+        self.host = clean(row["host"]) or ("la web" if kind == "web" else "el equipo") + f" de {visible('SRC', self.source)}"
         self.user, self.ip, self.result, self.proto = clean(row["username"]), row["ip"], row["result"], row["proto"]
         self.port, self.dst, self.dport, self.name = row["src_port"], row["dst_ip"], row["dst_port"], row["name"]
         self.method, self.path, self.status = row["method"], row["path"], row["status"]
@@ -70,6 +70,11 @@ def signature(db, limits):
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
+def load(db):
+    return [Event(r) for r in db.execute(
+        "SELECT e.*,s.kind,s.clock_offset FROM events e JOIN sources s ON s.id=e.source_id ORDER BY e.id")]
+
+
 def sync(db):
     """Recalcula los hechos solo si ha cambiado algo de lo que dependen."""
     limits = read_limits()
@@ -80,8 +85,7 @@ def sync(db):
     db.execute("BEGIN IMMEDIATE")
     try:
         mark = signature(db, limits)
-        events = [Event(r) for r in db.execute(
-            "SELECT e.*,s.kind,s.clock_offset FROM events e JOIN sources s ON s.id=e.source_id ORDER BY e.id")]
+        events = load(db)
         names = dict(tuple(r) for r in db.execute("SELECT ip,name FROM host_names"))
         facts = build(events, Context(limits, names, Watch(db)))
         # Lo que ya no sale se borra, salvo que la persona lo haya usado
@@ -100,12 +104,92 @@ def sync(db):
                                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (*values, fact.key)).lastrowid
             db.executemany("INSERT OR IGNORE INTO fact_events VALUES(?,?)", ((ident, e.id) for e in fact.events))
         db.execute("DELETE FROM facts WHERE stale=1 AND decision='' AND id NOT IN (SELECT fact_id FROM case_facts)")
+        db.execute("INSERT OR REPLACE INTO jano_state VALUES('clocks',?)", (json.dumps(clocks(db, events, float(limits["MARGEN_RELOJ"]))),))
         db.execute("INSERT OR REPLACE INTO jano_state VALUES('signature',?)", (mark,))
         db.commit()
         return True
     except BaseException:
         db.rollback()
         raise
+
+
+# --- Relojes y nombres ---------------------------------------------------------------
+def clocks(db, events, margin):
+    """Ajuste que se propone para cada registro web: {fuente: [desfase, coinciden, total]}."""
+    if not any(e.type == "http" for e in events):
+        return {}
+    found = {}
+    for (source,) in db.execute("SELECT id FROM sources WHERE kind='web' ORDER BY id"):
+        guess = clock([e for e in events if e.t is not None], source)
+        if guess and abs(guess[0]) > margin:
+            found[source] = guess
+    return found
+
+
+def proposals(db):
+    row = db.execute("SELECT value FROM jano_state WHERE key='clocks'").fetchone()
+    return {int(k): v for k, v in json.loads(row[0]).items()} if row else {}
+
+
+def clock_text(ident, guess):
+    shift, same, total = guess
+    way = "atrasado" if shift > 0 else "adelantado"
+    return f"el reloj de {visible('SRC', ident)} parece ir {abs(shift):g} s {way}: así coinciden {same} de {total} peticiones con la captura"
+
+
+def do_clock(db, path, args, zone):
+    if not args.words:
+        offers = proposals(db)
+        for row in db.execute("SELECT id,filename,clock_offset FROM sources ORDER BY id"):
+            print(f"{visible('SRC', row['id'])}  {row['filename']}  ajuste {row['clock_offset']:+g} s")
+            if row["id"] in offers:
+                print(f"  {clock_text(row['id'], offers[row['id']])}\n  Para aceptarlo: urb jano reloj {visible('SRC', row['id'])} aplica")
+        return
+    ident = blue_cli.ref(db, "sources", args.words[0], "SRC")
+    current = db.execute("SELECT clock_offset FROM sources WHERE id=?", (ident,)).fetchone()[0]
+    if len(args.words) < 2:
+        raise ValueError(f"di cuántos segundos o «aplica»: urb jano reloj {visible('SRC', ident)} +120 (0 lo quita)")
+    if fold(args.words[1]) == "aplica":
+        if ident not in proposals(db):
+            raise ValueError("no hay ningún ajuste que proponer: hacen falta al menos 3 peticiones iguales en la captura y en el registro")
+        shift = current + proposals(db)[ident][0]
+    elif re.fullmatch(r"[+-]?\d{1,9}(?:\.\d+)?", args.words[1]):
+        shift = float(args.words[1])
+    else:
+        raise ValueError(f"no entiendo el ajuste: {clean(args.words[1])}")
+    with db:
+        db.execute("UPDATE sources SET clock_offset=? WHERE id=?", (round(shift, 3), ident))
+        record(db, f"reloj de {visible('SRC', ident)}: de {current:+g} a {shift:+g} s")
+    sync(db)
+    print(f"Reloj de {visible('SRC', ident)} ajustado a {shift:+g} s. La hora original no cambia.")
+
+
+def do_name(db, path, args, zone):
+    if not args.words:
+        for row in db.execute("SELECT * FROM host_names ORDER BY ip"):
+            print(f"{row['ip']}  {row['name']}  ({row['origin']})")
+        return
+    ip = normalize_ip(args.words[0])
+    if not ip:
+        raise ValueError(f"IP no válida: {clean(args.words[0])}")
+    name = clean(args.words[1]).strip()[:60] if len(args.words) > 1 else ""
+    with db:
+        if name:
+            db.execute("INSERT OR REPLACE INTO host_names VALUES(?,?,'puesto a mano')", (ip, name))
+        else:
+            db.execute("DELETE FROM host_names WHERE ip=?", (ip,))
+        record(db, f"nombre de {ip}: {name or 'quitado'}")
+    print(f"{ip} se llama ahora {name}" if name else f"{ip} vuelve a salir como IP")
+
+
+def do_log(db, path, args, zone):
+    for row in db.execute("SELECT * FROM jano_log ORDER BY id"):
+        print(f"{row['created']}  {row['action']}")
+
+
+def record(db, action):
+    """Lo que cambia la persona y afecta a los hechos queda anotado."""
+    db.execute("INSERT INTO jano_log(created,action) VALUES(?,?)", (now(), clean(action)))
 
 
 def listed(db, everything=False, words="", case=None):
@@ -124,7 +208,7 @@ def fold(text):
 # --- Qué cubren los datos ------------------------------------------------------------
 def coverage(db, zone):
     """Una línea por fuente: tramo, cantidad, y lo que no se ha podido leer o situar."""
-    lines, gap = [], float(read_limits()["HUECO_SEGUNDOS"])
+    lines, gap, offers = [], float(read_limits()["HUECO_SEGUNDOS"]), proposals(db)
     for source in db.execute("SELECT * FROM sources ORDER BY id"):
         times = [epoch(r[0], source["clock_offset"]) for r in db.execute(
             "SELECT timestamp_utc FROM events WHERE source_id=? AND timestamp_utc IS NOT NULL ORDER BY timestamp_utc", (source["id"],))]
@@ -151,6 +235,8 @@ def coverage(db, zone):
         if source["clock_offset"]:
             text += f" · reloj corregido {source['clock_offset']:+g} s"
         lines.append(text)
+        if source["id"] in offers:
+            lines.append(f"  {clock_text(source['id'], offers[source['id']])}. Para corregirlo: urb jano reloj {visible('SRC', source['id'])} aplica")
         holes = [(a, b) for a, b in zip(times, times[1:]) if b - a > gap]
         if holes:
             lines.append(f"  {count(len(holes), 'hueco', 'huecos')} sin nada, el mayor {moment(max(holes, key=lambda h: h[1] - h[0])[0], zone)} – "
@@ -192,6 +278,9 @@ def show_list(db, args, zone):
             state = "aceptada como hipótesis" if row["decision"] == "accepted" else count(clues, "indicio", "indicios")
             print(f"               ↳ podría ser: {row['suggestion']} ({state})")
             print(f"               ↳ o también: {row['other']}")
+    named = db.execute("SELECT count(*) FROM jano_log").fetchone()[0]
+    if named:
+        print(f"\n{count(named, 'ajuste tuyo', 'ajustes tuyos')} de relojes o nombres, con su fecha: urb jano historial")
     print("\nCubre:")
     for line in coverage(db, zone):
         print("  " + line)
@@ -261,7 +350,7 @@ def do_show(db, path, args, zone):
 
 
 # orden → (función, cuántas palabras lleva como mínimo y como máximo)
-COMMANDS = {}
+COMMANDS = {"reloj": (do_clock, 0, 2), "nombra": (do_name, 0, 2), "historial": (do_log, 0, 0)}
 
 
 def main():

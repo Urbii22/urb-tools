@@ -16,6 +16,10 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
   jano --texto --filtro maria  Solo los hechos que contienen esas palabras
   jano H-012                   Por qué llama la atención y de qué registros sale
 
+  jano reloj [SRC-002 aplica|+120|0]   Corrige el reloj de una fuente (0 lo quita)
+  jano nombra 10.0.0.5 PC-07   Pon nombre a una IP; sin nombre, lo quita
+  jano historial               Los relojes y nombres que has cambiado, con fecha
+
   --tz +01:00                  Enseña las horas en esa zona (por defecto, UTC)
 
 ! llama la atención, siempre con su motivo     * marcado en un caso

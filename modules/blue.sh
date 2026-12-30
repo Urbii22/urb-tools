@@ -14,6 +14,7 @@ urb blue — offline SOC workspace
   urb blue workspace new|use <name> Create/select a workspace
   urb blue workspace list|status    List or inspect workspaces
   urb blue ingest windows|linux <file> [--tz UTC|+01:00] [--year YYYY]
+  urb blue ingest web <access.log> [--host NAME]   Apache or Nginx
   urb blue ingest pcap <file> [--ip IP] [--from TIME] [--to TIME] [--whole]
   urb blue sources                  Source hashes and import quality
   urb blue iocs add <file> | list | remove L-001   Your own IP/domain lists

@@ -286,7 +286,7 @@ if (( $+functions[compdef] )); then
                 else
                     case "${words[3]}" in
                         workspace) (( CURRENT == 4 )) && compadd -- new use list status ;;
-                        ingest) if (( CURRENT == 4 )); then compadd -- windows linux; else compadd -- --tz --year; _files; fi ;;
+                        ingest) if (( CURRENT == 4 )); then compadd -- windows linux web pcap; else compadd -- --tz --year --host --ip --from --to --whole; _files; fi ;;
                         events)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == show ]]; then
                                 lines=("${(@f)$("${URB_HOME}/bin/urb" blue events --limit 200 2>/dev/null)}")

@@ -2,6 +2,7 @@
 """Capturas inventadas para probar JANO, escritas byte a byte.
 
   python3 capturas.py incidente|normal|escaneo|web <salida.pcap>
+  python3 capturas.py registro <salida.log> <segundos que atrasa o adelanta>
 
 Los equipos, dominios y direcciones son de documentación (RFC 5737 y 2606) o de
 red privada. La misma orden da siempre el mismo fichero.
@@ -175,7 +176,7 @@ def escaneo():
     return c
 
 
-def web(shift=0.0):
+def web():
     """Búsqueda de páginas, formulario probado 12 veces y la última es distinta."""
     c, who, srv = Capture(), "203.0.113.9", "10.0.0.80"
     for n in range(80):
@@ -190,5 +191,21 @@ def web(shift=0.0):
     return c
 
 
+def web_log(path, shift=0):
+    """El registro Apache del mismo tráfico que web(), con el reloj movido."""
+    import time
+    lines = [(5 + n * 0.1, "203.0.113.9", "GET", f"/zona{n}?token=secreto{n}", 200 if n == 7 else 404, 200) for n in range(80)]
+    lines += [(60 + n * 1.5, "203.0.113.9", "POST", "/login", 302, 0) for n in range(12)]
+    lines += [(80, "203.0.113.9", "GET", "/panel", 200, 4000), (90, "10.0.0.5", "GET", "/", 200, 900), (90, "10.0.0.5", "GET", "/logo.png", 304, 0)]
+    lines += [(900, "10.0.0.9", "GET", "/ayuda", 200, 700)]     # solo en el registro
+    with open(path, "w", encoding="utf-8", newline="\n") as out:
+        for t, ip, method, target, code, size in lines:
+            stamp = time.strftime("%d/%b/%Y:%H:%M:%S +0000", time.gmtime(BASE + t + shift))
+            out.write(f'{ip} - - [{stamp}] "{method} {target} HTTP/1.1" {code} {size or "-"} "-" "prueba/1"\n')
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "registro":
+        web_log(sys.argv[2], int(sys.argv[3]))
+        sys.exit()
     {"normal": normal, "incidente": incidente, "escaneo": escaneo, "web": web}[sys.argv[1]]().save(sys.argv[2])

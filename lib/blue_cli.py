@@ -194,6 +194,8 @@ def cases(db, path, args):
 
 def pcap_scope(args):
     """Tramo o IP de una captura. Si es grande y no se ha dicho nada, pregunta."""
+    if args.host and args.kind != 'web' or args.kind == 'web' and (args.tz or args.year is not None):
+        raise ValueError('--host only applies to web logs, which already include their time zone')
     if args.kind != 'pcap':
         if args.ip or args.since or args.until or args.whole:
             raise ValueError('--ip, --from, --to and --whole only apply to pcap')
@@ -234,8 +236,8 @@ def main():
         a.add_parser(action).add_argument('name')
     a.add_parser('list'); a.add_parser('status')
     sub.add_parser('status'); sub.add_parser('sources')
-    p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux', 'pcap')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
-    p.add_argument('--ip', default=''); p.add_argument('--from', dest='since', default=''); p.add_argument('--to', dest='until', default=''); p.add_argument('--whole', action='store_true')
+    p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux', 'web', 'pcap')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
+    p.add_argument('--ip', default=''); p.add_argument('--from', dest='since', default=''); p.add_argument('--to', dest='until', default=''); p.add_argument('--whole', action='store_true'); p.add_argument('--host', default='', help='web server name')
     p = sub.add_parser('iocs'); p.add_argument('action', nargs='?', default='list', choices=('add', 'list', 'remove')); p.add_argument('value', nargs='?')
     p = sub.add_parser('events'); p.add_argument('action', nargs='?', choices=('show',)); p.add_argument('event', nargs='?'); p.add_argument('--id'); p.add_argument('--user'); p.add_argument('--ip'); p.add_argument('--since'); p.add_argument('--limit', type=int, default=50)
     p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int, default=5); p.add_argument('--window', type=int, default=600, help='window in seconds')
@@ -255,7 +257,7 @@ def main():
             if args.year is not None and not 1970 <= args.year <= 9999:
                 raise ValueError('year must be between 1970 and 9999')
             scope, seconds = pcap_scope(args)
-            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds)
+            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds, clean(args.host)[:100])
             print(f'Source {visible("SRC", sid)}: {"already imported" if duplicate else "imported"}; accepted={accepted}, rejected={rejected}')
         elif args.command == 'sources':
             print('ID | KIND | SHA-256 | FILE | EVENTS | REJECTED | TIMEZONE | NO UTC | SNAPSHOT')

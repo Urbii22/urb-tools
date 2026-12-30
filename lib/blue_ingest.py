@@ -112,6 +112,37 @@ def linux_rows(path, timezone, year):
                            clean(ssh['user']) if ssh else '', normalize_ip(ssh['ip']) if ssh else '', result, message)
 
 
+# Apache y Nginx, formatos «common» y «combined», con el servidor delante o sin él
+_WEB = re.compile(r'^(?:(?P<vhost>[A-Za-z0-9._-]+)(?::\d+)? )?(?P<ip>[0-9A-Fa-f.:]+) \S+ (?P<user>.*?) \[(?P<stamp>[^\]]+)\] '
+                  r'"(?P<request>(?:[^"\\]|\\.)*)" (?P<status>\d{3}) (?P<size>\d+|-)(?: "(?:[^"\\]|\\.)*" "(?P<agent>(?:[^"\\]|\\.)*)")?')
+_WEB_TIME = re.compile(r'(\d{2})/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})')
+
+
+def web_rows(path, host):
+    """Peticiones de un registro web. De la dirección no se guardan los valores."""
+    from blue_pcap import safe_agent, safe_path
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
+        for record, raw in enumerate(f, 1):
+            m = _WEB.match(raw.rstrip('\r\n'))
+            when = _WEB_TIME.fullmatch(m['stamp']) if m else None
+            ip = normalize_ip(m['ip']) if m else ''
+            if not when or not ip:
+                yield record, None
+                continue
+            month = ('Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec').index(when[2]) + 1
+            stamp = parse_time(f'{when[3]}-{month:02d}-{when[1]}T{when[4]}{when[5]}:{when[6]}')
+            method, _, rest = m['request'].partition(' ')
+            # Una petición que no es HTTP (un ataque, un TLS mal dirigido) también cuenta
+            known = re.fullmatch(r'[A-Z]{3,20}', method) and rest
+            method, target = (method, safe_path(rest.rsplit(' HTTP/', 1)[0])) if known else ('', '(petición ilegible)')
+            status, size = int(m['status']), int(m['size']) if m['size'] != '-' else 0
+            user = '' if m['user'] == '-' else clean(m['user'])[:100]
+            yield record, {'timestamp_original': clean(m['stamp']), 'timestamp_utc': stamp, 'host': clean(m['vhost'] or host), 'event_type': 'web',
+                           'username': user, 'ip': ip, 'result': '', 'message': f'{ip} {method} {target} → {status}, {size} bytes'.replace('  ', ' '),
+                           'proto': 'tcp', 'method': method, 'path': target, 'status': status, 'bytes_in': size,
+                           'detail': json.dumps({'agente': safe_agent(m['agent'] or '')}, ensure_ascii=False)}
+
+
 def insert(db, source_id, record, event):
     """Guarda un evento: tupla (accesos) o diccionario (red y web)."""
     if isinstance(event, tuple):
@@ -120,7 +151,7 @@ def insert(db, source_id, record, event):
     db.execute(f"INSERT INTO events({','.join(event)}) VALUES({','.join('?' * len(event))})", tuple(event.values()))
 
 
-def ingest(db, workspace, kind, source, zone, year, scope=None, seconds=900):
+def ingest(db, workspace, kind, source, zone, year, scope=None, seconds=900, host=''):
     if str(source).lower().endswith('.evtx'):
         raise ValueError('binary EVTX is not supported; export Windows events to CSV first')
     tz = parse_timezone(zone)
@@ -149,12 +180,12 @@ def ingest(db, workspace, kind, source, zone, year, scope=None, seconds=900):
         else:
             os.link(temp, final)
             os.chmod(final, 0o400)
-        cursor = db.execute('INSERT INTO sources(sha256,filename,kind,imported_at,timezone,year,snapshot,scope,tool,coverage) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                            (sha, clean(Path(source).name), kind, now(), zone, year, final.name, limited, tool, coverage))
+        cursor = db.execute('INSERT INTO sources(sha256,filename,kind,imported_at,timezone,year,snapshot,scope,tool,coverage,host) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                            (sha, clean(Path(source).name), kind, now(), zone, year, final.name, limited, tool, coverage, host))
         source_id = cursor.lastrowid
         accepted, rejected = 0, unread
         if rows is None:
-            rows = windows_rows(temp, tz) if kind == 'windows' else linux_rows(temp, tz, year)
+            rows = windows_rows(temp, tz) if kind == 'windows' else web_rows(temp, host) if kind == 'web' else linux_rows(temp, tz, year)
         for ip, name in names.items():
             db.execute('INSERT OR IGNORE INTO host_names VALUES(?,?,?)', (ip, name, f'DHCP, SRC-{source_id:03d}'))
         for record, event in rows:

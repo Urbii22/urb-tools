@@ -108,6 +108,7 @@ TABLES_V2 = (
  case_id INTEGER NOT NULL REFERENCES cases(id), fact_id INTEGER NOT NULL REFERENCES facts(id),
  created TEXT NOT NULL, PRIMARY KEY(case_id, fact_id)
 )""",
+    "CREATE TABLE jano_log (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT NOT NULL, action TEXT NOT NULL)",
     "CREATE TABLE jano_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
 

@@ -225,3 +225,59 @@ test_jano_capture_errors() {
     printf 'esto no es una captura\n' >"$HOME/falsa.pcap"
     assert_contains "$(_URB blue ingest pcap "$HOME/falsa.pcap" 2>&1)" 'no ha podido leer la captura'
 }
+
+test_jano_web_log() {
+    _jws
+    local out i; python3 -B "$FIXTURES/capturas.py" registro "$HOME/access.log" 0
+    printf 'basura\n203.0.113.7 - - [99/Nov/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 1\n' >>"$HOME/access.log"
+    printf '%s\n' 'web.example:443 2001:db8::7 - eva [12/Nov/2026:12:00:00 +0100] "GET /a?clave=oculto HTTP/2.0" 200 5' \
+        '203.0.113.7 - - [12/Nov/2026:11:00:00 +0000] "\x16\x03\x01" 400 226 "-" "-"' >>"$HOME/access.log"
+    assert_contains "$(_URB blue ingest web "$HOME/access.log" --host web.example)" 'accepted=99, rejected=1'
+    out="$(_hechos)"
+    assert_contains "$out" '10:00:05 ! 203.0.113.9 prueba 80 páginas de web.example en 7 s y 79 dan error  [WEB]'
+    # Con solo el registro, 302 y 302 son iguales: no se deduce ningún acceso
+    assert_contains "$out" '10:01:00 ! 203.0.113.9 envía el formulario /login de web.example 12 veces'
+    assert_not_contains "$out" 'parece que entra'
+    assert_contains "$out" '11:00:00   2001:db8::7 pide /a?clave a web.example (200)'
+    assert_contains "$out" '(petición ilegible)'
+    # Un día que no existe no se coloca a ojo en la línea temporal
+    assert_contains "$(_jano --texto)" '1 línea sin hora fiable'
+    assert_fail grep -qE 'oculto|secreto' "$HOME/urb-blue/caso/blue.sqlite3"
+    assert_status 1 _URB blue ingest linux "$HOME/auth.log" --host x
+}
+
+test_jano_clock_and_joined_sources() {
+    _tshark || return 0
+    _jws; local out
+    python3 -B "$FIXTURES/capturas.py" registro "$HOME/access.log" -125
+    _captura web >/dev/null; _URB blue ingest web "$HOME/access.log" >/dev/null
+    out="$(_jano --texto)"
+    assert_contains "$out" 'el reloj de SRC-002 parece ir 125 s atrasado: así coinciden'
+    assert_contains "$out" 'urb jano reloj SRC-002 aplica'
+    assert_not_contains "$out" 'WEB+PCAP'
+    assert_contains "$(_jano reloj SRC-002 aplica)" 'La hora original no cambia'
+    out="$(_hechos)"
+    # Unidas: cada hecho una sola vez, y lo que solo está en el registro también
+    assert_contains "$out" '10:00:05 ! 203.0.113.9 prueba 80 páginas de web.example en 8 s y 79 dan error  [WEB+PCAP]'
+    assert_eq "$(grep -c 'prueba 80 páginas' <<<"$out")" 1
+    assert_contains "$out" 'parece que entra en /login de web.example tras 11 intentos  [WEB+PCAP]'
+    assert_contains "$out" '10:15:00   10.0.0.9 pide /ayuda a web.example (200)  [WEB]'
+    assert_not_contains "$(_jano --texto)" 'parece ir'
+    assert_contains "$(_jano historial)" 'reloj de SRC-002: de +0 a +125 s'
+    assert_contains "$(_URB blue events --ip 10.0.0.9)" '2026-11-12T10:12:55'
+    assert_status 0 _jano reloj SRC-002 0
+    assert_contains "$(_jano --texto)" 'parece ir'
+    assert_status 1 _jano reloj SRC-002 mucho
+    assert_status 1 _jano reloj SRC-001 aplica
+}
+
+test_jano_names() {
+    _jws; _ssh "$HOME/auth.log" 0 Accepted ana 10.0.0.5
+    _URB blue ingest linux "$HOME/auth.log" >/dev/null
+    assert_status 0 _jano nombra 10.0.0.5 PC-ANA
+    assert_contains "$(_jano --texto)" 'ana inicia sesión en srv desde PC-ANA'
+    assert_contains "$(_jano nombra)" '10.0.0.5  PC-ANA  (puesto a mano)'
+    assert_status 0 _jano nombra 10.0.0.5
+    assert_contains "$(_jano --texto)" 'desde 10.0.0.5'
+    assert_status 1 _jano nombra nadie X
+}

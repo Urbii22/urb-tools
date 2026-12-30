@@ -520,6 +520,62 @@ def hosts(net):
 RULES = (scans, periodic, uploads, movement, listed, web, connections, domains, hosts)
 
 
+# --- La misma petición en la captura y en el registro web -----------------------------------------------------
+def request_key(e):
+    return e.ip, e.method, e.path
+
+
+def pair(events, margin):
+    """Une cada petición de un registro con la suya de la captura, la más cercana en
+    hora. Devuelve {id en la captura: evento del registro} y a qué sitio
+    corresponde cada registro."""
+    waiting = defaultdict(list)
+    for e in events:
+        if e.type == "http":
+            waiting[request_key(e)].append(e)
+    twins, sites = {}, defaultdict(Counter)
+    for e in events:
+        if e.type == "web":
+            near = [h for h in waiting[request_key(e)] if h.id not in twins and abs(h.t - e.t) <= margin or h.id not in twins and h.t <= e.t <= h.end + margin]
+            if near:
+                best = min(near, key=lambda h: (abs(h.end - e.t), h.id))
+                twins[best.id] = e
+                sites[e.source][best.name or best.dst] += 1
+    return twins, {source: names.most_common(1)[0][0] for source, names in sites.items()}
+
+
+def clock(events, source, widest=26 * 3600):
+    """Segundos que habría que sumar al reloj de un registro web para que cuadre con
+    la captura: (desfase, coincidencias, peticiones) o None si no está claro."""
+    captured, votes, logged = defaultdict(list), Counter(), [e for e in events if e.type == "web" and e.source == source]
+    for e in events:
+        if e.type == "http":
+            captured[request_key(e)].append(e.t)
+    differences = []
+    for e in logged:
+        times = captured[request_key(e)]
+        if 0 < len(times) <= 40:
+            mine = {round(t - e.t, 3) for t in times if abs(t - e.t) <= widest}
+            differences.append(sorted(mine))
+            votes.update({second + step for d in mine for second in (int(d // 1),) for step in (0, 1)})
+    if not votes:
+        return None
+    best = max(votes.items(), key=lambda v: (v[1], -abs(v[0])))[0]
+    close = [min(ds, key=lambda d: abs(d - best)) for ds in differences if min(abs(d - best) for d in ds) <= 1.5]
+    if len(close) < 3 or len(close) < len(differences) * 0.6:
+        return None
+    # El registro corta los decimales: en promedio, la hora real va medio segundo después
+    return round(statistics.median(close) - 0.5), len(close), len(logged)
+
+
 def network(events, ctx):
-    net = Net(events, ctx)
-    return [fact for rule in RULES for fact in rule(net)]
+    twins, sites = pair(events, ctx.number("MARGEN_RELOJ"))
+    joined = {e.id for e in twins.values()}
+    for e in events:
+        if e.type == "web":
+            e.name = e.name or sites.get(e.source, "")
+    net = Net([e for e in events if e.id not in joined], ctx)
+    facts = [fact for rule in RULES for fact in rule(net)]
+    for fact in facts:
+        fact.events += [twins[e.id] for e in fact.events if e.id in twins]
+    return facts

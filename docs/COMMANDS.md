@@ -186,6 +186,9 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | Orden | Qué hace |
 |---|---|
 | `urb jano --texto` | La línea temporal de un caso en texto. `--todo` incluye el ruido y `--filtro` busca palabras |
+| `urb jano reloj` | Los relojes y el ajuste propuesto. `SRC-002 aplica` lo acepta, `SRC-002 +120` pone otro y `SRC-002 0` lo quita |
+| `urb jano nombra <IP> [nombre]` | Nombre con el que sale un equipo. Los que se ven en DHCP se ponen solos |
+| `urb jano historial` | Los relojes y nombres cambiados a mano, con su fecha |
 | `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros originales sale |
 
 **Capturas de red.** `urb blue ingest pcap captura.pcap` lee la captura con `tshark` (`sudo apt install tshark`), sin root y sin resolver nombres. Es opcional: sin él, JANO sigue con los registros. Los paquetes se agrupan en conexiones, consultas DNS y peticiones web. Nunca se guardan el contenido de los formularios ni los valores de los parámetros. Con `--ip`, `--from` y `--to` te quedas con una parte; a partir de 200 MB avisa y pregunta (`--whole` la lee entera).
@@ -201,6 +204,10 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | Dominio | Si está en tu lista o si después pasa algo llamativo con él |
 
 «Primera vez» y «lo habitual» se refieren solo a lo que hay en la captura. Con tráfico cifrado se ve con quién se habla, no qué se dice.
+
+**Registro web.** `urb blue ingest web access.log [--host web.example]` lee los registros de Apache y Nginx (`common` y `combined`). Si la misma petición está en la captura y en el registro (IP, método, ruta y 2 segundos de margen), sale una sola vez y marcada `WEB+PCAP`.
+
+**Relojes.** Si el servidor iba adelantado o atrasado, JANO compara las peticiones que están en las dos fuentes y propone el ajuste. No lo aplica solo: se acepta con `urb jano reloj SRC-002 aplica`. La hora original no se toca y el cambio queda en `urb jano historial`.
 
 **Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
 
