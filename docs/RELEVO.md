@@ -13,9 +13,10 @@ Tres ramas, cada una encima de la anterior: `feat/mimir` → `feat/odin` → `fe
 | Heredado de la 1.0 | `lib/ui.sh`, paleta, notas y tareas | El manual y los ejemplos | Laboratorios, escaneos, servicios, hallazgos e informe |
 | Datos | `mimir.db`, versión 1 | Ninguno | `<lab>/ariadna/campaign.json` y `<lab>/scans/web/`, versión 1 |
 | Pruebas | `tests/run.sh mimir` | `tests/run.sh odin` | `tests/run.sh ariadna` |
-| Límites | No hay marca `sensible`: usar `mimir pausa` en un caso delicado | Falla si la pregunta no usa palabras del manual | El alcance no limita `urb red recon` ni `urb scan` |
+| Límites | No hay marca `sensible`: usar `mimir pausa` en un caso delicado | Falla si la pregunta no usa palabras del manual | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira |
 | Falta de la especificación | Buscar en RED y BLUE | IA, conversación y cambios de ajustes | AQUILES y JANO |
 
 **Formatos compartidos:** ninguno de la 1.0 cambia.
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
-**Siguiente paso:** seguir la guía de revisión en Kali del diario. Si va bien, decidir la integración en `main` y el cierre de la 1.1.
+**Integración:** revisada en WSL con las tres piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
+**Siguiente paso:** seguir la guía de revisión en Kali del diario. Si va bien, decidir la integración en `main` (merge normal, sin squash) y el cierre de la 1.1.

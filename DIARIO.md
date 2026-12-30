@@ -693,6 +693,24 @@ Mapa de la auditoría en RED: equipos y puertos de nmap, páginas web enlazadas,
 
 Resultado (WSL): 260 tests, 8 de ellos nuevos · `shellcheck -S warning` sin avisos · instalación en un HOME temporal.
 
+## 2026-12-30 · Revisión de la integración (rama `feat/ariadna`)
+
+Prueba conjunta de las tres piezas en WSL. Aguantan la actualización desde 1.0 y la vuelta atrás sin perder datos, `urb update apply`, un mapa dañado, la falta de ficheros o de Python y 20 escrituras a la vez. Fallaban tres enlaces, ya corregidos:
+
+- `urb mimir`, `urb odin` y la paleta también dejan el comando escrito en la terminal de URB. Antes solo lo hacían `mimir` y `odin`.
+- ODÍN encuentra las órdenes de MÍMIR. **Acierto medido** con 29 preguntas: 26 a la primera y las 29 entre las tres primeras.
+- `urb red recon` avisa si el objetivo está fuera del alcance de ARIADNA o el permiso ha terminado, sin impedir el escaneo. `urb scan` sigue sin mirarlo.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Entrega desde `urb …` y la paleta | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| ODÍN con las órdenes de MÍMIR | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Aviso de alcance en `recon` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con nmap real · ⏳ Kali |
+
+Resultado (WSL): 262 tests, 2 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+**Al integrar en `main`:** merge normal de `feat/ariadna`, que contiene las otras dos. Con «Squash and merge» rama a rama, la segunda da conflicto. **Al actualizar:** cerrar y abrir de nuevo GOD, RED y BLUE; una sesión abierta antes no tiene los nombres nuevos.
+
 ### Guía de revisión en Kali
 
 `feat/ariadna` contiene las tres piezas. Desde la carpeta del repositorio:
@@ -721,6 +739,9 @@ report preview --map
 kill %1
 odin comparar dos escaneos               # Enter deja el comando escrito
 mimir ariadna                            # busca lo que acabas de lanzar
+urb palette                              # escribe mimir, Enter, Enter y elige: queda escrito
+odin borrar un comando de la memoria     # propone urb mimir borra
+recon quick --target 192.0.2.1 --dry-run # avisa de que está fuera del alcance; no escanea
 ```
 
 Qué mirar en QTerminal: que no se corte nada a 80×24, que `q` y `Ctrl+C` devuelvan la terminal intacta y que `Enter` en ODÍN y MÍMIR escriba sin lanzar.
