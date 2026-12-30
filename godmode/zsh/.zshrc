@@ -288,7 +288,7 @@ if (( $+functions[compdef] )); then
                 fi ;;
             red)
                 if (( CURRENT == 3 )); then
-                    compadd -- lab target status recon findings notes scans services report --no-anim --kill --session --help
+                    compadd -- lab target status recon findings notes scans services report ariadna campaign --no-anim --kill --session --help
                     return
                 fi
                 case "${words[3]}" in
@@ -306,12 +306,14 @@ if (( $+functions[compdef] )); then
                                 [[ "$line" == modifier=* ]] && ids+=("${${line#modifier=}%%|*}")
                             done
                         fi
-                        if (( CURRENT == 4 )); then compadd -- initial "${ids[@]}" --dry-run --target --sudo
+                        if [[ "${words[4]}" == web ]] && (( CURRENT > 4 )); then compadd -- --port --pages --rate --dry-run
+                        elif (( CURRENT == 4 )); then compadd -- initial web "${ids[@]}" --dry-run --target --sudo
                         elif [[ "${words[4]}" != initial ]]; then
                             compadd -- "${ids[@]:|words}" --dry-run --target --sudo
                         else compadd -- --target
                         fi ;;
                     notes)   (( CURRENT == 4 )) && compadd -- add edit ;;
+                    ariadna|campaign) (( CURRENT == 4 )) && compadd -- caminos paso resultado descarta recupera alcance exporta --texto --todo --help ;;
                     findings)
                         if (( CURRENT == 4 )); then
                             compadd -- list add show status note evidence link unlink
@@ -405,6 +407,7 @@ if (( $+functions[compdef] )); then
             god)
                 if (( CURRENT == 3 )); then compadd -- --no-anim --status --kill --check --help recall "${_urb_tool_ids[@]}"
                 elif [[ "${words[3]}" == (recall|mim*) ]]; then compadd -- pausa reanuda estado favorito borra --texto --help; fi ;;
+            ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta --texto --todo --help ;;
             mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra --texto --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;
             monitor) compadd -- --once --history --interval --procs procs ;;
@@ -425,6 +428,10 @@ if (( $+functions[compdef] )); then
     if (( $+functions[_urb_mimir] )); then
         _urb_mimir_complete() { (( CURRENT == 2 )) && compadd -- pausa reanuda estado favorito borra --texto --help; }
         compdef _urb_mimir_complete _urb_mimir
+    fi
+    if (( $+functions[_urb_ariadna] )); then
+        _urb_ariadna_complete() { (( CURRENT == 2 )) && compadd -- caminos paso resultado descarta recupera alcance exporta --texto --todo --help; }
+        compdef _urb_ariadna_complete _urb_ariadna
     fi
     # Present the short command as `urb red <subcommand>` to the same completer.
     _urb_context_complete() {
