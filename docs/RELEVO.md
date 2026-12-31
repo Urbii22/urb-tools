@@ -17,10 +17,11 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES, VULCAN
 | Heredado de la 1.0 | `lib/ui.sh`, paleta, notas y tareas | El manual y los ejemplos | Laboratorios, escaneos, servicios, hallazgos e informe | Workspaces, importación, casos y evidencias de BLUE |
 | Datos | `mimir.db`, versión 1 | Ninguno | `<lab>/ariadna/campaign.json` y `<lab>/scans/web/`, versión 1 | `blue.sqlite3`, versión 2 |
 | Pruebas | `tests/run.sh mimir` | `tests/run.sh odin` | `tests/run.sh ariadna` | `tests/run.sh jano` (con `tshark` para las capturas) |
-| Límites | No hay marca `sensible`: usar `mimir pausa` en un caso delicado | Falla si la pregunta no usa palabras del manual | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira | Con tráfico cifrado se ve con quién se habla, no qué |
+| Límites | No hay marca `sensible`: usar `mimir pausa` en un caso delicado | Con 20 preguntas no usadas para ajustarlo, el comando sale primero en 11 y entre los tres primeros en 16 | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira | Con tráfico cifrado se ve con quién se habla, no qué |
 | Falta de la especificación | Buscar en RED y BLUE | IA, conversación y cambios de ajustes | AQUILES | Tecla `v` (necesita VULCANO) e IA |
 
 **Formatos compartidos:** cambia la base de BLUE (formato 2). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Integración:** revisada en WSL con las cuatro piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
-**Siguiente paso:** probar `urb demo` en Kali con la guía del final del diario. Si va bien, merge normal de `feat/demo` en `main`, sin squash, y cierre de la 1.1.
+**Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
+**Siguiente paso:** repetir la suite en Kali con las correcciones y mirar en QTerminal lo que indica el final del diario. Si va bien, merge normal de `feat/demo` en `main`, sin squash, y cierre de la 1.1.

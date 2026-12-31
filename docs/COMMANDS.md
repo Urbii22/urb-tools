@@ -134,7 +134,7 @@ Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de UR
 
 **Elegir.** Del `1` al `5` deja escrita esa respuesta, `Enter` la primera, `m` abre el manual y `q` sale. Los huecos como `<nombre>` no se escriben: el comando se corta ahí para que lo completes.
 
-**Límite.** Si tu pregunta usa palabras que no están en el manual, puede fallar. Prueba con otras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
+**Límite.** Si tu pregunta usa palabras que no están en el manual ni en `commands/odin.words`, puede fallar: mira las cinco respuestas o prueba con otras palabras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
 
 ## ARIADNA — el mapa de la auditoría
 

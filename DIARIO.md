@@ -883,3 +883,36 @@ Con tus datos, solo si tienes un workspace de BLUE de la 1.0. Se migra solo y de
 urb blue workspace use <nombre>
 urb blue status
 ```
+
+## 2026-12-31 · Revisión en Kali y correcciones (rama `feat/demo`)
+
+Claude Code, a petición del autor, instaló `56545a2` en Kali y siguió la guía anterior. Las cuatro demos, `urb scan -p` con `quick` y `full`, Wireshark desde JANO y la entrada y salida de GOD, RED y BLUE funcionan. No había datos de la 1.0 con los que probar la migración de BLUE.
+
+| Lo que salió | Causa | Corrección |
+|---|---|---|
+| 4 pruebas fallan, también en `main` | `script` usa la shell del usuario, zsh en Kali, y están escritas para Bash | `tests/run.sh` fija Bash |
+| Textos y avisos cortados a 80 columnas | La terminal partía las palabras y los avisos solo tenían una línea | `ui_wrap` parte por palabras y los avisos largos usan dos líneas |
+| El principio de la ayuda de ARIADNA no se veía | Tiene más líneas que la pantalla | Se abre con `less` si no cabe |
+| ODÍN falla 4 de 15 preguntas y en otras 3 responde bien en tercer lugar | Solo conocía las palabras del manual | Palabras habituales de cada comando en `commands/odin.words` |
+
+- **Pruebas de pantalla:** tecleaban a tiempo fijo y en un equipo cargado fallaban al azar, también en `main`. Ahora esperan a la pantalla.
+- **Medida de ODÍN:** las 7 preguntas de Kali ya salen a la primera, pero se han usado para ajustarlo. Con 20 distintas, el comando correcto sale primero 11 veces (antes 5) y entre los tres primeros 16 (antes 9). Están en `tests/fixtures/odin_sin_ajustar.txt` y no deben usarse para elegir palabras.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `urb demo`, MÍMIR, ODÍN, ARIADNA y JANO | ✅ | ✅ WSL y Kali | ✅ Kali (`56545a2`) | ✅ Kali en tmux · ⏳ QTerminal |
+| `urb scan -p` con `quick` y `full` | ✅ | ✅ | ✅ Kali | ✅ Kali · ⏳ `udp`, que necesita root |
+| Correcciones de esta entrada | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+
+Resultado (WSL, sin tshark): 298 tests, 4 de ellos nuevos · `shellcheck -S warning` sin avisos. Las pruebas de JANO con capturas se saltan sin `tshark`; en Kali sí se ejecutan.
+
+Falta en Kali:
+
+```bash
+git pull && ./install.sh
+bash tests/run.sh
+urb demo                                 # en ARIADNA pulsa ? y e; en JANO, s
+urb scan 127.0.0.1 -P udp -p 53 --sudo
+```
+
+En QTerminal: que `○` y `◌` se distingan en ARIADNA y que `w` en JANO muestre el paquete en Wireshark.
