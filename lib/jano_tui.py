@@ -20,6 +20,8 @@ HELP = """↑ ↓ (o j k)   moverse          PgUp PgDn, Inicio Fin   más depris
 Enter         por qué llama la atención y las líneas o paquetes originales
 w             abrir la captura en Wireshark, en ese punto
 m             marcar: entra en la historia del caso (otra vez, sale)
+n             es actividad normal confirmada (otra vez, lo quita)
+v             crear una regla de VULCANO con lo que tiene en común
 a             aceptar la sugerencia como hipótesis (otra vez, la deja sin decidir)
 x             descartar la sugerencia, con su motivo
 e             guardar el hecho y sus originales como evidencia del caso
@@ -31,6 +33,7 @@ c             qué cubren los datos: tramos, huecos y lo que no se ha podido lee
 q o Esc       salir
 
 !  llama la atención, siempre con su motivo        *  marcado en este caso
+n  actividad normal confirmada
 «Podría ser» es una sugerencia: cuenta indicios y da otra explicación normal.
 Que algo no salga no significa que no pasara.
 
@@ -77,7 +80,7 @@ class Screen(Canvas):
         for number, text in enumerate(wrap(row["text"] + (" (ya no sale)" if row["stale"] else ""), space)):
             line = [(15, text, "plain")]
             if number == 0:
-                line += [(0, "▸" if chosen else " ", "key"), (1, "*" if row["marked"] else " ", "key"), (2, time, "label"), (12, flag, "warn"), (room - len(labels), labels, "dim")]
+                line += [(0, "▸" if chosen else " ", "key"), (1, "*" if row["marked"] else "n" if row["quiet"] else " ", "key"), (2, time, "label"), (12, flag, "warn"), (room - len(labels), labels, "dim")]
             lines.append(line)
         if row["suggestion"] and row["decision"] != "discarded":
             clues = jano.count(len(json.loads(row["clues"])), "indicio", "indicios") if row["decision"] != "accepted" else "aceptada"
@@ -160,7 +163,7 @@ class Screen(Canvas):
             first = "Cubre: " + (self.cover[0] if self.cover else "nada")
             room = wide - 2 - len(more)
             self.put(height - 3, 1, (first if len(first) <= room else cut(first, room - 1) + "…") + more, "dim")
-        self.keys(height - 2, (("Enter", "ver"), ("w", "Wireshark"), ("m", "marcar"), ("a", "aceptar"), ("x", "descartar")))
+        self.keys(height - 2, (("Enter", "ver"), ("w", "Wireshark"), ("m", "marcar"), ("v", "regla"), ("a", "aceptar"), ("x", "descartar")))
         self.keys(height - 1, (("e", "evidencia"), ("s", "exportar"), ("/", "filtrar"), ("t", "todo"), ("c", "cubre"), ("?", "ayuda"), ("q", "salir")))
         self.window.refresh()
 
@@ -195,6 +198,16 @@ class Screen(Canvas):
         elif key == "m" and self.need_case():
             done = jano_case.mark(self.db, self.case, row)
             self.note = f"{ident} {'marcado en' if done else 'deja de estar marcado en'} {visible('C', self.case)}"
+        elif key == "n" and self.need_case():
+            done = jano_case.normal(self.db, self.case, row)
+            self.note = f"{ident} {'es actividad normal en' if done else 'deja de ser normal en'} {visible('C', self.case)}"
+        elif key == "v":
+            name = self.ask("Nombre de la regla (vacío: uno automático, Esc: no):")
+            if name is None:
+                return
+            import vulcano
+            import vulcano_tui
+            vulcano_tui.open_from_jano(self.window, self.db, self.path, vulcano.from_fact(self.db, row, name))
         elif key == "a":
             if not row["suggestion"] or self.need_case():
                 undo = row["decision"] == "accepted"

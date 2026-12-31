@@ -21,6 +21,8 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
 
   Con un caso de BLUE abierto (el último, o el que digas con --caso C-001):
   jano marca H-012             Lo añade a la historia del caso, o lo quita
+  jano normal H-012            Es actividad normal confirmada, o deja de serlo
+  jano regla H-012 [nombre]    Crea una regla de VULCANO a partir del hecho
   jano acepta H-012            Acepta la sugerencia, siempre como hipótesis
   jano descarta H-012 "motivo"
   jano evidencia H-012         Guarda el hecho y sus líneas o paquetes originales
@@ -33,7 +35,8 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
 
   --tz +01:00                  Enseña las horas en esa zona (por defecto, UTC)
 
-! llama la atención, siempre con su motivo     * marcado en un caso
+! llama la atención, siempre con su motivo
+* marcado en un caso     n actividad normal confirmada
 «Podría ser» es una sugerencia: cuenta indicios y da otra explicación normal.
   jano demo                    Compruébalo con datos inventados
 
@@ -42,9 +45,14 @@ EOF
 }
 
 jano_main() {
-    local py
     case "${1:-}" in -h|--help|help|ayuda) jano_help; return 0 ;; demo) shift; demo_main jano "$@"; return $? ;; esac
-    py="$(svc_python)" || { msg_err "JANO necesita python3 (sudo apt install python3)."; return 127; }
+    blue_python JANO jano.py "$@"
+}
+
+# blue_python NOMBRE FICHERO ARGUMENTOS… → una herramienta de BLUE con pantalla propia
+blue_python() {
+    local py name="$1" file="$2"; shift 2
+    py="$(svc_python)" || { msg_err "$name necesita python3 (sudo apt install python3)."; return 127; }
     # Colores del entorno BLUE, o los de tu tema si tienes otro
     local URB_JANO_COLOR=1 line
     [[ "${URB_COLOR_ON:-1}" == 1 ]] || URB_JANO_COLOR=0
@@ -53,5 +61,5 @@ jano_main() {
     done < <(cat "$URB_HOME/godmode/themes/urb.theme" "$URB_HOME/godmode/themes/blue.theme" 2>/dev/null)
     urb_appearance
     export URB_JANO_COLOR
-    URB_BLUE_ROOT="$(cfg BLUE_DIR '~/urb-blue')" "$py" -B "$URB_HOME/lib/jano.py" "$@"
+    URB_BLUE_ROOT="$(cfg BLUE_DIR '~/urb-blue')" "$py" -B "$URB_HOME/lib/$file" "$@"
 }
