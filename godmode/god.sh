@@ -327,7 +327,7 @@ god_start() {
     god_tmux set-option -t "=${session}:" mouse "$mouse" >/dev/null 2>&1 || msg_warn "${P_NAME}: could not set the mouse mode (${mouse})."
     # Bordes de los paneles según el tema (tmux 3.2 o posterior)
     local lines=""
-    case "$URB_BORDER" in thin|rounded) lines=single ;; double|heavy) lines="$URB_BORDER" ;; ascii) lines=simple ;; esac
+    case "$URB_BORDER" in thin|rounded) lines=single ;; double|heavy) lines="$URB_BORDER" ;; greek) lines=double ;; roman) lines=single ;; norse) lines=heavy ;; ascii) lines=simple ;; esac
     [[ -n "$lines" ]] && god_tmux set-option -g pane-border-lines "$lines" >/dev/null 2>&1
     # Portapapeles: también al reconectar (servidores arrancados antes de instalar xclip)
     god_tmux set-option -s copy-command "$clip" >/dev/null 2>&1 || true

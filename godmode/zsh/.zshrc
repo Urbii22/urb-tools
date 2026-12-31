@@ -60,6 +60,7 @@ zstyle ':vcs_info:git:*' actionformats "%F{$URB_C_ELECTRIC}─%F{$URB_C_PRIMARY}
 _urb_god_precmd() { vcs_info 2>/dev/null; }
 add-zsh-hook precmd _urb_god_precmd
 
+_urb_sigil=''
 if [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
     _urb_tl='╭─' _urb_bl='╰─' _urb_arrow='❯' _urb_h='─'
     case "${URB_BORDER:-}" in
@@ -67,13 +68,18 @@ if [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
         double) _urb_tl='╔═' _urb_bl='╚═' _urb_h='═' ;;
         heavy)  _urb_tl='┏━' _urb_bl='┗━' _urb_h='━' ;;
         ascii)  _urb_tl='+-' _urb_bl='`-' _urb_h='-' ;;
+        greek)  _urb_tl='╔═' _urb_bl='╚═' _urb_h='═' ;;
+        roman)  _urb_tl='╒═' _urb_bl='╘═' _urb_h='═' ;;
+        norse)  _urb_tl='┏━' _urb_bl='┗━' _urb_h='━' ;;
         none)   _urb_tl='' _urb_bl='' _urb_h=' ' ;;
     esac
+    # Con el estilo mítico, el signo de la civilización y su marcador
+    if [[ "${URB_ORNAMENT:-none}" != none ]]; then _urb_sigil="${URB_SIGIL} " _urb_arrow="$URB_MARKER"; fi
 else
     _urb_tl='+-' _urb_bl='`-' _urb_arrow='>' _urb_h='-'
 fi
 
-PROMPT="%F{$URB_C_ELECTRIC}${_urb_tl}%F{$URB_C_PRIMARY}[%B%F{$URB_C_GREEN}${_urb_tag}%b%F{$URB_C_PRIMARY}]"
+PROMPT="%F{$URB_C_ELECTRIC}${_urb_tl}%F{$URB_C_PRIMARY}[%B%F{$URB_C_GREEN}${_urb_sigil}${_urb_tag}%b%F{$URB_C_PRIMARY}]"
 if [[ "${URB_DESK:-}" =~ '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$' ]]; then
     PROMPT+="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[WS %F{$URB_C_WHITE}${URB_DESK}%F{$URB_C_PRIMARY}]"
 fi
@@ -453,7 +459,7 @@ if (( $+functions[compdef] )); then
             doctor) (( CURRENT == 3 )) && compadd -- lab ;;
             theme)
                 local -a own_themes=("${XDG_CONFIG_HOME:-$HOME/.config}"/urb-tools/themes/*.theme(N:t:r))
-                if (( CURRENT == 3 )); then compadd -- list set new edit help
+                if (( CURRENT == 3 )); then compadd -- list set new edit style help
                 elif (( CURRENT == 4 )) && [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal "${own_themes[@]}"
                 elif (( CURRENT == 4 )) && [[ "${words[3]}" == edit ]]; then (( ${#own_themes} )) && compadd -- "${own_themes[@]}"
                 elif (( CURRENT == 5 )) && [[ "${words[3]}" == new ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal red blue god
@@ -532,17 +538,43 @@ if (( $+functions[compdef] )); then
     fi
 fi
 
+# La portada: el emblema a la izquierda y, al lado, por dónde empezar
+_urb_portada() {
+    local -a art=("${(@f)$(urb_emblem "$URB_ORNAMENT")}") shade=(${=URB_LOGO_GRADIENT}) side cmds
+    local i name what line
+    case "$_urb_tag" in
+        RED)  name='ΑΧΙΛΛΕΥΣ' what='Ataque en laboratorio'
+              cmds=('urb red status' 'Laboratorio y objetivo' 'urb red recon initial' 'Primer escaneo' 'ariadna' 'El mapa de la campaña') ;;
+        BLUE) name='IANVS' what='Investigación de incidentes'
+              cmds=('workspace status' 'Tus datos y alertas' 'jano' 'La línea temporal' 'vulcano' 'Las reglas de detección') ;;
+        *)    name='ᚢᚱᛒ' what='Tu terminal, con memoria'
+              cmds=('odin' 'Qué comando necesitas' 'mimir' 'Lo que ya escribiste' 'Ctrl+B d' 'Salir sin cerrar nada') ;;
+    esac
+    cmds+=(exit 'Cerrar')
+    side=('' "%B%F{$URB_C_PRIMARY}URB ${_urb_tag}%b  %F{$URB_C_LABEL}${name}" "%F{$URB_C_WHITE}${what}" '')
+    for i in 1 3 5 7; do side+=("%F{$URB_C_PRIMARY}${URB_MARKER} %F{$URB_C_WHITE}${(r:22:)cmds[i]}%F{$URB_C_DIM}${cmds[i+1]}"); done
+    for (( i = 1; i <= ${#art} || i <= ${#side}; i++ )); do
+        line="${art[i]:-}"
+        print -P -- "%F{${shade[(i + 1) / 2]:-$URB_C_PRIMARY}}${(r:29:)line}%f${side[i]:-}%f"
+    done
+    print
+}
+
 # Mensaje de bienvenida: solo en la primera shell de la sesión
 if [[ -z "${URB_GOD_GREETED:-}" ]]; then
-    # Una línea de adorno de cada civilización; se quita con ornament=none en el tema
-    if [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
+    # Portada con el emblema si hay sitio; si no, una línea de adorno. Se quita con
+    # «urb theme style sobrio» o con ornament=none en el tema.
+    _urb_cover=0
+    if [[ -n "$_urb_sigil" ]] && (( LINES >= 20 && COLUMNS >= 72 )); then _urb_cover=1; _urb_portada
+    elif [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
         case "${URB_ORNAMENT:-none}" in
             greek) print -P "%F{$URB_C_DEEP}${(l:32::╔╗╚╝:)}%f" ;;
             roman) print -P "%F{$URB_C_LABEL}${(l:32::╥:)}%f" ;;
             norse) print -P "%F{$URB_C_DEEP}${(l:32::╱╲:)}%f" ;;
         esac
     fi
-    if [[ "$_urb_tag" == RED ]]; then
+    if (( _urb_cover )); then :
+    elif [[ "$_urb_tag" == RED ]]; then
         print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     elif [[ "$_urb_tag" == BLUE ]]; then
         print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}jano%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
@@ -553,7 +585,8 @@ if [[ -z "${URB_GOD_GREETED:-}" ]]; then
         tmux set-environment URB_GOD_GREETED 1 2>/dev/null
     fi
 fi
-unset _urb_cmd
+unset _urb_cmd _urb_cover
+unfunction _urb_portada
 
 # --- Resaltado al escribir -----------------------------------------------------------
 # Lo hace zsh-syntax-highlighting (Kali suele traerlo). URB solo pone los colores del

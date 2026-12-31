@@ -29,7 +29,9 @@ source "$URB_HOME/lib/appearance.sh"
 URB_PROFILE="$hud" urb_appearance
 
 c() { printf '#[fg=colour%s]' "$1"; }
-SEP="$(c "${URB_C_SEP:-238}") │ "
+# El separador también es de cada civilización: rombo, columna doble o trenza
+case "$URB_ORNAMENT" in greek) SEP='◇' ;; roman) SEP='║' ;; norse) SEP='╳' ;; *) SEP='│' ;; esac
+SEP="$(c "${URB_C_SEP:-238}") ${SEP} "
 
 pct_colour() {
     if   (( $1 >= 85 )); then printf '%s' "${URB_C_BAD:-196}"
