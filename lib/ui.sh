@@ -406,14 +406,19 @@ ui_flush()   { printf '%s' "$UI_BUF"; UI_BUF=""; }
 # ui_box fila col ancho alto "TÍTULO" [color]
 ui_box() {
     local r=$1 c=$2 w=$3 h=$4 title="${5:-}" col="${6:-$T_BORDER}"
-    local inner=$(( w - 2 )) line blank i t rest
+    local inner=$(( w - 2 )) line full blank i t rest band=""
     (( w < 4 || h < 2 )) && return 0
-    ui_repeat line "$G_H" "$inner"
+    ui_repeat line "$G_H" "$inner"; full="$line"
     printf -v blank '%*s' "$inner" ''
     if [[ -n "$title" ]] && (( inner > 6 )); then
         t=" ${title} "
         (( ${#t} > inner - 2 )) && t="${t:0:inner-2}"
         rest=$(( inner - 1 - ${#t} ))
+        # El adorno, a la derecha del título; deja libre la esquina, donde van los avisos
+        if (( rest >= 28 )); then
+            ui_ornament band 12
+            [[ -n "$band" ]] && line="${line:0:rest - 24} ${band} ${line:0:10}"
+        fi
         ui_at "$r" "$c" "${col}${G_TL}${G_H}${C_RESET}${T_TITLE}${t}${C_RESET}${col}${line:0:rest}${G_TR}${C_RESET}"
     else
         ui_at "$r" "$c" "${col}${G_TL}${line}${G_TR}${C_RESET}"
@@ -421,7 +426,7 @@ ui_box() {
     for (( i = 1; i < h - 1; i++ )); do
         ui_at $(( r + i )) "$c" "${col}${G_V}${C_RESET}${blank}${col}${G_V}${C_RESET}"
     done
-    ui_at $(( r + h - 1 )) "$c" "${col}${G_BL}${line}${G_BR}${C_RESET}"
+    ui_at $(( r + h - 1 )) "$c" "${col}${G_BL}${full}${G_BR}${C_RESET}"
 }
 
 # ui_ornament VAR ancho → una línea de adorno del entorno; vacía si no toca
@@ -435,6 +440,15 @@ ui_ornament() {
     ui_repeat __or_out "$__op" $(( __on / 4 ))
 }
 
+# ui_tool red|blue|god SIGNO → una herramienta se ve siempre como su civilización,
+# la abras desde donde la abras, y lleva su signo en la cabecera
+ui_tool() {
+    urb_world "$1"
+    theme_shapes
+    theme_world_colors "$1"
+    if [[ "$URB_ORNAMENT" != none ]] && urb_is_utf8; then G_DIAM="$2"; fi
+}
+
 # ui_head fila col ancho "TÍTULO" ["NOMBRE"] → cabecera con el adorno a la derecha
 ui_head() {
     local r=$1 c=$2 w=$3 text="$4" name="${5:-}" band="" left
@@ -443,7 +457,7 @@ ui_head() {
     if (( left < 4 )); then name="" left=$(( w - ${#text} - 2 )); fi
     ui_ornament band "$left"
     ui_fit text "$text" $(( w - ${#band} - (${#name} ? ${#name} + 1 : 0) ))
-    ui_at "$r" "$c" "${T_TITLE}${text}${C_RESET}${T_BORDER}${band}${name:+ $name}${C_RESET}"
+    ui_at "$r" "$c" "${T_TITLE}${text}${C_RESET}${T_LABEL}${band}${name:+ $name}${C_RESET}"
 }
 
 # ui_kv fila col ancho "Etiqueta" "valor" [color_valor] [ancho_etiqueta]

@@ -9,7 +9,7 @@ THEME_NAMES=('Parte de' 'Principal' 'Secundario' 'Bordes' 'Acento' 'Etiquetas' '
 # Glifos del borde y del marcador que pide el tema
 theme_shapes() {
     urb_is_utf8 || return 0
-    G_ARROW="${URB_MARKER:-▶}"
+    G_ARROW="${URB_MARKER:-▶}" G_DIAM="${URB_SIGIL:-◆}"
     case "${URB_BORDER:-rounded}" in
         thin)   G_TL='┌' G_TR='┐' G_BL='└' G_BR='┘' G_H='─' G_V='│' ;;
         double) G_TL='╔' G_TR='╗' G_BL='╚' G_BR='╝' G_H='═' G_V='║' ;;
@@ -50,7 +50,21 @@ theme_own() {
 theme_apply_ui() {
     urb_appearance "${1:-}"
     theme_shapes
-    [[ "$URB_APPEARANCE" != classic ]] && (( URB_COLOR_ON && URB_256 )) || return 0
+    if [[ "$URB_APPEARANCE" == classic ]]; then theme_world_colors "${URB_PROFILE:-}"; else _theme_colors; fi
+}
+
+# theme_world_colors red|blue|god → con el estilo mítico y sin un tema elegido, los
+# menús y las herramientas llevan los colores de su entorno
+theme_world_colors() {
+    [[ "$URB_APPEARANCE" == classic && "$URB_ORNAMENT" != none ]] || return 0
+    _urb_palette "$1" || return 0
+    # El azul de los bordes de BLUE apenas se ve sobre negro
+    [[ "$1" == blue ]] && URB_C_DEEP=25
+    _theme_colors
+}
+
+_theme_colors() {
+    (( URB_COLOR_ON && URB_256 )) || return 0
     printf -v T_TITLE '\e[1;38;5;%sm' "$URB_C_PRIMARY"
     printf -v T_SEL '\e[1;38;5;16;48;5;%sm' "$URB_C_PRIMARY"
     printf -v T_KEY '\e[1;38;5;%sm' "$URB_C_ELECTRIC"
