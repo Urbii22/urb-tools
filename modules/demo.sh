@@ -51,7 +51,7 @@ _demo_home() {
     rm -rf -- "$DEMO_HOME"
     mkdir -p "$DEMO_HOME/.config/urb-tools" "$DEMO_HOME/.local/share"
     : >"$DEMO_HOME/.zshrc"
-    cp -- "${XDG_CONFIG_HOME:-$HOME/.config}/urb-tools/theme" "$DEMO_HOME/.config/urb-tools/theme" 2>/dev/null
+    cp -r -- "${XDG_CONFIG_HOME:-$HOME/.config}"/urb-tools/theme* "$DEMO_HOME/.config/urb-tools/" 2>/dev/null
     return 0
 }
 

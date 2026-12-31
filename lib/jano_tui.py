@@ -80,7 +80,7 @@ class Screen(Canvas):
         for number, text in enumerate(wrap(row["text"] + (" (ya no sale)" if row["stale"] else ""), space)):
             line = [(15, text, "plain")]
             if number == 0:
-                line += [(0, "▸" if chosen else " ", "key"), (1, "*" if row["marked"] else "n" if row["quiet"] else " ", "key"), (2, time, "label"), (12, flag, "warn"), (room - len(labels), labels, "dim")]
+                line += [(0, self.marker if chosen else " ", "key"), (1, "*" if row["marked"] else "n" if row["quiet"] else " ", "key"), (2, time, "label"), (12, flag, "warn"), (room - len(labels), labels, "dim")]
             lines.append(line)
         if row["suggestion"] and row["decision"] != "discarded":
             clues = jano.count(len(json.loads(row["clues"])), "indicio", "indicios") if row["decision"] != "accepted" else "aceptada"
@@ -122,9 +122,7 @@ class Screen(Canvas):
             self.window.refresh()
             return
         size = f"{jano.count(self.records, 'registro', 'registros')} → {jano.count(len(self.rows), 'hecho', 'hechos')}"
-        self.put(0, 0, " JANO", "title")
-        self.put(0, 5, " · " + cut(self.title, wide - 12 - len(size)))
-        self.put(0, wide - len(size) - 1, size, "dim")
+        self.head(self.title, size)
         self.activity(1, wide)
         room, space = height - 7, wide - 2
         blocks = [self.block(r, i == self.pick, space) for i, r in enumerate(self.rows)]

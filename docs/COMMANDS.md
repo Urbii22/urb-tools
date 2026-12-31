@@ -22,6 +22,44 @@ En **6 → Themes** elige una paleta y revisa la vista previa antes de pulsar **
 
 `urb theme list` muestra el tema actual. Usa `urb theme set matrix`, o elige `blood`, `cyberpunk`, `arctic`, `retro` o `minimal`. `urb theme set classic` recupera los colores propios de cada perfil. La preferencia se guarda en `~/.config/urb-tools/theme` (respeta `XDG_CONFIG_HOME`).
 
+Con `--en` eliges un tema solo para un entorno, y `classic` lo quita:
+
+```bash
+urb theme set arctic --en blue
+urb theme set classic --en blue
+```
+
+### Tu propio tema
+
+```bash
+urb theme new mio red
+urb theme edit mio
+urb theme set mio
+```
+
+`urb theme new` crea el tema a partir de otro (cualquiera de los de URB, o `red`, `blue` y `god`) y abre el editor. `↑ ↓` elige qué cambiar, `← →` lo cambia y lo ves al momento, `Enter` deja escribir el valor, `x` vuelve al de la base, `g` guarda y `q` sale. Si hay cambios sin guardar, pregunta antes de perderlos.
+
+El tema es un fichero de texto en `~/.config/urb-tools/themes/mio.theme`. Puedes editarlo a mano, copiarlo o compartirlo, y una actualización no lo toca:
+
+| Clave | Valores |
+|---|---|
+| `base` | El tema del que parte. Lo que no pongas sale de ahí |
+| `primary`, `electric`, `deep`, `accent`, `label` | Un color de 0 a 255: principal, secundario, bordes, acento y etiquetas |
+| `gradient` | Hasta seis colores para el logo, separados por espacios |
+| `border` | `thin`, `rounded`, `double`, `heavy`, `ascii` o `none` |
+| `marker` | El símbolo de la opción elegida: `▶ ▸ ❯ ➤ → ● ◆ » > *` |
+| `density` | `compact`, `normal` o `wide` (una fila libre entre opciones, si caben) |
+| `ornament` | `greek`, `roman`, `norse` o `none`. Sin él, el de cada entorno |
+| `logo` | `block`, `none` u `own`: tu arte ASCII en `mio.logo`, hasta 10 líneas de 60 columnas |
+
+El fichero se lee como datos y nunca se ejecuta. Un valor no válido se cambia por el de la base, y `urb theme list` dice cuál es. Los colores de bien, aviso y error no se tocan, y siempre llevan su símbolo.
+
+### Cada entorno, su marco
+
+RED lleva una greca, BLUE columnas y GOD una trenza nórdica. Salen al entrar, al salir y en la cabecera de los menús. Son solo adorno: ninguna orden cambia, y `ornament=none` los quita. Las animaciones duran menos de un segundo y cualquier tecla las salta.
+
+Si tienes `zsh-syntax-highlighting` (Kali suele traerlo), lo que escribes en GOD, RED y BLUE toma los colores del tema: los comandos de URB en el color del entorno, los que no existen en rojo y las referencias como `F-003` en amarillo. Sin él todo funciona igual.
+
 ## Copias personales
 
 En **6 → Personal backups**, selecciona **Create backup**. Para recuperar datos, elige una copia de la lista. Verás cuántos archivos faltan antes de confirmar. Si ya completaste una tarea, restaurar una copia anterior conserva su estado actual.

@@ -87,10 +87,7 @@ class Forge(Canvas):
         if self.small():
             return
         height, wide = self.window.getmaxyx()
-        self.put(0, 0, " VULCANO", "title")
-        self.put(0, 8, f" · {self.path.name}")
-        count = f"{len(self.rules)} reglas"
-        self.put(0, wide - len(count) - 1, count, "dim")
+        self.head(self.path.name, f"{len(self.rules)} reglas")
         room = (height - 7) // 2
         self.top = max(min(self.top, self.pick), self.pick - room + 1)
         if not self.rules:
@@ -98,7 +95,7 @@ class Forge(Canvas):
         for y, index in enumerate(range(self.top, min(len(self.rules), self.top + room))):
             rule, state, old = self.rules[index]
             chosen = index == self.pick
-            self.put(2 + y * 2, 1, "▸" if chosen else " ", "key")
+            self.put(2 + y * 2, 1, self.marker if chosen else " ", "key")
             self.put(2 + y * 2, 3, f"{rule.name} v{rule.version}", "plain", curses.A_BOLD if chosen else 0)
             status = state + (f" (sigue la v{old})" if old else "")
             self.put(2 + y * 2, wide - len(status) - 2, status, "key" if state == "activa" else "warn" if state == "borrador" else "label")
@@ -180,9 +177,7 @@ class Bench:
             return
         height, wide = f.window.getmaxyx()
         state = "sin guardar" if self.dirty else v.state(self.db, self.rule)
-        f.put(0, 0, " VULCANO", "title")
-        f.put(0, 8, " · " + cut(f"{self.rule.name} v{self.rule.version}", wide - 14 - len(state)))
-        f.put(0, wide - len(state) - 1, state, "key" if state == "activa" else "warn")
+        f.head(f"{self.rule.name} v{self.rule.version}", state, "key" if state == "activa" else "warn")
         f.put(1, 1, cut(" · ".join(filter(None, (self.rule.title, self.rule.mitre))), wide - 2), "dim")
         looks, group, _ = v.describe(self.rule)
         y = 3
@@ -197,7 +192,7 @@ class Bench:
             chosen = index == self.pick
             f.put(y, 1, "Salta" if name == "veces" else "En" if self.rule.kind == "muchas" else "Junta", "label")
             text = f"≥ {self.rule.count} veces" if name == "veces" else f"{self.rule.seconds} s"
-            f.put(y, 9, "▸" if chosen else " ", "key")
+            f.put(y, 9, f.marker if chosen else " ", "key")
             f.put(y, 11, text, "plain", curses.A_BOLD if chosen else 0)
             if chosen:
                 f.put(y, 13 + len(text) + 2, "◄ ► cambiar", "dim")
@@ -222,7 +217,7 @@ class Bench:
         for line, index in enumerate(range(self.top, min(len(rows), self.top + room))):
             sample = rows[index]
             good = bool(sample.alerts) == (sample.kind == "malo")
-            f.put(y + line, 1, "▸" if index == chosen else " ", "key")
+            f.put(y + line, 1, f.marker if index == chosen else " ", "key")
             f.put(y + line, 3, cut(f"{sample.kind:<7}{sample.name:<8} {v.sample_line(sample)}", side - 5), "plain" if good else "warn", curses.A_BOLD if index == chosen else 0)
         f.put(height - 5, 1, cut(v.summary(self.result), wide - 2))
         extra = [v.loose_text(self.result)] if self.result.loose else []

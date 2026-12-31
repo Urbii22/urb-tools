@@ -59,7 +59,7 @@ blue_python() {
     while IFS= read -r line; do
         [[ "$line" =~ ^(URB_C_[A-Z0-9]+)=([0-9]{1,3})$ ]] && export "${BASH_REMATCH[1]}=${BASH_REMATCH[2]}"
     done < <(cat "$URB_HOME/godmode/themes/urb.theme" "$URB_HOME/godmode/themes/blue.theme" 2>/dev/null)
-    urb_appearance
+    URB_PROFILE=blue urb_appearance
     export URB_JANO_COLOR
     URB_BLUE_ROOT="$(cfg BLUE_DIR '~/urb-blue')" "$py" -B "$URB_HOME/lib/$file" "$@"
 }

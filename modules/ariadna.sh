@@ -90,8 +90,7 @@ _ari_draw() {
     (( w >= 70 )) && fromw=19
     textw=$(( inner - fromw ))
     (( ARI_SEL >= visible )) && first=$(( ARI_SEL - visible + 1 ))
-    ui_fit line "${G_DIAM} URB ${G_ARROW} ARIADNA ${G_SEP} ${ARI_LAB} ${G_SEP} ${ARI_HEAD}" "$w"
-    ui_at 1 2 "${T_TITLE}${line}${C_RESET}"
+    ui_head 1 2 "$w" "${G_DIAM} URB ${G_ARROW} ARIADNA ${G_SEP} ${ARI_LAB} ${G_SEP} ${ARI_HEAD}" "ΑΡΙΑΔΝΗ"
     part="Mapa"; (( ARI_PATHS )) && part="Caminos abiertos"; (( ARI_ALL && !ARI_PATHS )) && part="Mapa con lo descartado"
     ui_box 2 2 "$w" "$h" "$part"
     if (( n == 0 )); then

@@ -63,6 +63,7 @@ class Canvas:
     def __init__(self, window):
         self.window, self.note = window, ""
         self.utf8 = os.environ.get("URB_ASCII", "0") != "1" and "UTF" in (os.environ.get("LC_ALL") or os.environ.get("LC_CTYPE") or os.environ.get("LANG") or "").upper()
+        self.marker = os.environ.get("URB_MARKER", "▸")[:1] or "▸"
         self.paint()
 
     # --- Colores del tema activo ---
@@ -91,13 +92,27 @@ class Canvas:
         if not 0 <= y < height or x >= wide:
             return
         if not self.utf8:
-            text = "".join(c if ord(c) < 128 else {"·": "-", "↳": ">", "▸": ">", "…": "~", "–": "-", "→": "->", "↑": "^", "↓": "v", "─": "-", "✔": "+", "✗": "x", "◄": "<", "►": ">", "≥": ">=", "≤": "<=", "«": '"', "»": '"'}.get(
+            text = "".join(c if ord(c) < 128 else {"·": "-", "↳": ">", "▸": ">", "▶": ">", "❯": ">", "➤": ">", "●": "*", "◆": "*", "…": "~", "–": "-", "→": "->", "↑": "^", "↓": "v", "─": "-", "✔": "+", "✗": "x", "◄": "<", "►": ">", "≥": ">=", "≤": "<=", "«": '"', "»": '"'}.get(
                 c, unicodedata.normalize("NFD", c)[0] if ord(unicodedata.normalize("NFD", c)[0]) < 128 else "?") for c in text)
         try:
             # La última celda de la pantalla no se escribe: curses fallaría
             self.window.addstr(y, x, cut(text, wide - x - (y == height - 1)), self.color[color] | extra)
         except curses.error:
             pass
+
+    def head(self, title, right, color="dim"):
+        """La cabecera: herramienta, título, el adorno del entorno si cabe y el estado."""
+        wide, left = self.window.getmaxyx()[1], len(self.NAME) + 1
+        title = " · " + cut(title, wide - left - 7 - len(right))
+        self.put(0, 0, " " + self.NAME, "title")
+        self.put(0, left, title)
+        band = {"greek": "╔╗╚╝", "roman": "╥╥╥╥", "norse": "╱╲╱╲"}.get(os.environ.get("URB_ORNAMENT", "none"), "")
+        start = left + sum(map(width, title)) + 1
+        name = " IANVS" if band[:1] == "╥" else ""
+        gap = wide - len(right) - 2 - start - len(name)
+        if band and self.utf8 and gap >= 8:
+            self.put(0, start, band * (gap // 4) + name, "label")
+        self.put(0, wide - len(right) - 1, right, color)
 
     def keys(self, y, pairs):
         x = 1
