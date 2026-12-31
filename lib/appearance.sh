@@ -4,6 +4,8 @@
 #   ~/.config/urb-tools/theme            nombre del tema en uso
 #   ~/.config/urb-tools/theme-red        (o -blue, -god) otro solo para ese entorno
 #   ~/.config/urb-tools/themes/X.theme   un tema tuyo; X.logo, su logo en ASCII
+#   ~/.config/urb-tools/style            mitico (de serie) o sobrio, sin adornos
+#   ~/.config/urb-tools/style-red        (o -blue, -god) otro solo para ese entorno
 
 # Colores de cada base: principal, secundario, bordes, acento, etiquetas y logo
 _urb_palette() {
@@ -81,6 +83,76 @@ _urb_theme_file() {
     done <"$1"
 }
 
+# urb_style [red|blue|god] → URB_STYLE: mitico o sobrio en ese entorno
+urb_style() {
+    local dir="${XDG_CONFIG_HOME:-$HOME/.config}/urb-tools" v=""
+    URB_STYLE=mitico
+    case "${1:-}" in red|blue|god) [ -f "$dir/style-$1" ] && dir="$dir/style-$1" || dir="$dir/style" ;; *) dir="$dir/style" ;; esac
+    if [ -f "$dir" ] && [ -r "$dir" ]; then IFS= read -r v <"$dir" || [ -n "$v" ] || v=""; fi
+    [ "$v" = sobrio ] && URB_STYLE=sobrio
+    return 0
+}
+
+# urb_world [red|blue|god] → adorno, marcador y borde de esa civilización: griega,
+# romana o nórdica. Manda el tema si los fija, y con el estilo sobrio no hay ninguno.
+# Las herramientas llaman con su entorno, así ODÍN es nórdico también desde RED.
+urb_world() {
+    urb_style "${1:-}"
+    URB_ORNAMENT="${URB_SET_ORNAMENT:-}" URB_MARKER="${URB_SET_MARKER:-}" URB_BORDER="${URB_SET_BORDER:-}"
+    if [ "$URB_STYLE" = sobrio ]; then URB_ORNAMENT=none
+    elif [ -z "$URB_ORNAMENT" ]; then
+        case "${1:-}" in red) URB_ORNAMENT=greek ;; blue) URB_ORNAMENT=roman ;; god) URB_ORNAMENT=norse ;; *) URB_ORNAMENT=none ;; esac
+    fi
+    if [ -z "$URB_MARKER" ]; then
+        URB_MARKER='▶'
+        if [ "$URB_STYLE" = mitico ]; then case "${1:-}" in red) URB_MARKER='❯' ;; god) URB_MARKER='➤' ;; esac; fi
+    fi
+    # URB_SIGIL: el signo de la civilización, siempre de una columna
+    case "$URB_ORNAMENT" in
+        greek) URB_SIGIL='Ω' ;; roman) URB_SIGIL='⌂' ;; norse) URB_SIGIL='╳' ;; *) URB_SIGIL='◆' ;;
+    esac
+    [ -n "$URB_BORDER" ] || [ "$URB_ORNAMENT" = none ] || URB_BORDER="$URB_ORNAMENT"
+    export URB_STYLE URB_ORNAMENT URB_MARKER URB_BORDER URB_SIGIL
+}
+
+# urb_emblem greek|roman|norse → casco corintio, templo o los dos cuervos de Odín.
+# Nueve líneas de 27 columnas como mucho, con caracteres de bloque.
+urb_emblem() {
+    case "$1" in
+        greek) cat <<'EOF' ;;
+         ▂▄▆██▆▄▂
+      ▄▟██▛▀▀▀▀▜██▙▄
+     ▟█▛▗▟██████▙▖▜█▙
+     ▀▘▟██████████▙▝▀
+       █▘ ▝▜██▛▘ ▝█
+       █▙▄▖▐██▌▗▄▟█
+       █████▐▌█████
+       ▜███▌  ▐███▛
+        ▀██▘  ▝██▀
+EOF
+        roman) cat <<'EOF' ;;
+         ▁▃▅▇█▇▅▃▁
+     ▁▃▅▇█████████▇▅▃▁
+    ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+     ██   ██   ██   ██
+     ██   ██   ██   ██
+     ██   ██   ██   ██
+    ▄██▄▄▄██▄▄▄██▄▄▄██▄
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+EOF
+        norse) cat <<'EOF' ;;
+     ▗▟██▙▖     ▗▟██▙▖
+     ▟███▝█▙▄ ▄▟█▘███▙
+   ▗▟████▀▀▀   ▀▀▀████▙▖
+ ▗▟█████▌         ▐█████▙▖
+▟██████▛           ▜██████▙
+█▛▀▜█▛▘             ▝▜█▛▀▜█
+▘ ▐▌▐▌               ▐▌▐▌ ▝
+EOF
+        *) return 1 ;;
+    esac
+}
+
 # urb_appearance [NOMBRE | /ruta/fichero] → colores (URB_C_*) y formas del tema.
 # Sin nombre usa el elegido para el entorno (URB_PROFILE) o, si no hay, el común.
 urb_appearance() {
@@ -100,12 +172,7 @@ urb_appearance() {
                URB_APPEARANCE="$name" URB_APPEARANCE_FILE="$dir/themes/$name.theme"; _urb_theme_file "$URB_APPEARANCE_FILE"
            else URB_APPEARANCE=classic URB_APPEARANCE_BAD=" $name"; fi ;;
     esac
-    # El adorno y el marcador de cada civilización, salvo que el tema diga otra cosa
-    if [ -z "$URB_ORNAMENT" ]; then
-        case "${URB_PROFILE:-}" in red) URB_ORNAMENT=greek ;; blue) URB_ORNAMENT=roman ;; god) URB_ORNAMENT=norse ;; *) URB_ORNAMENT=none ;; esac
-    fi
-    if [ -z "$URB_MARKER" ]; then
-        case "${URB_PROFILE:-}" in red) URB_MARKER='❯' ;; god) URB_MARKER='➤' ;; *) URB_MARKER='▶' ;; esac
-    fi
-    export URB_ORNAMENT URB_MARKER URB_BORDER
+    # Lo que fija el tema manda sobre lo de cada civilización
+    URB_SET_ORNAMENT="$URB_ORNAMENT" URB_SET_MARKER="$URB_MARKER" URB_SET_BORDER="$URB_BORDER"
+    urb_world "${URB_PROFILE:-}"
 }

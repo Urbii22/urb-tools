@@ -22,9 +22,9 @@ RULES = {
     "Notes": rf"data/(?:workspaces/notes/{NAME}\.md|productivity/{GROUP}/(?:notebook|Notes/{NAME})\.md)",
     "Tasks": rf"data/productivity/{GROUP}/Tasks/(?:task|done)\.[A-Za-z0-9]+",
     "Snippets": rf"data/productivity/{GROUP}/Snippets/{NAME}\.md",
-    "Preferences": r"(?:config/theme(?:-(?:red|blue|god))?|config/themes/[a-z0-9][a-z0-9-]{0,39}\.(?:theme|logo)|data/palette/(?:favorites|recent))",
+    "Preferences": r"(?:config/(?:theme|style)(?:-(?:red|blue|god))?|config/themes/[a-z0-9][a-z0-9-]{0,39}\.(?:theme|logo)|data/palette/(?:favorites|recent))",
 }
-PATTERNS = ("config/theme", "config/theme-*", "config/themes/*", "data/palette/*", "data/workspaces/*.ws",
+PATTERNS = ("config/theme", "config/theme-*", "config/style", "config/style-*", "config/themes/*", "data/palette/*", "data/workspaces/*.ws",
             "data/workspaces/notes/*.md", "data/productivity/*/notebook.md",
             "data/productivity/*/Notes/*.md", "data/productivity/*/Snippets/*.md",
             "data/productivity/*/Tasks/*")

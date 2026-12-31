@@ -15,6 +15,10 @@ theme_shapes() {
         double) G_TL='╔' G_TR='╗' G_BL='╚' G_BR='╝' G_H='═' G_V='║' ;;
         heavy)  G_TL='┏' G_TR='┓' G_BL='┗' G_BR='┛' G_H='━' G_V='┃' ;;
         ascii)  G_TL='+' G_TR='+' G_BL='+' G_BR='+' G_H='-' G_V='|' ;;
+        # Sin borde elegido: doble como la greca, entablamento romano o talla nórdica
+        greek)  G_TL='╔' G_TR='╗' G_BL='╚' G_BR='╝' G_H='═' G_V='║' ;;
+        roman)  G_TL='╒' G_TR='╕' G_BL='╘' G_BR='╛' G_H='═' G_V='│' ;;
+        norse)  G_TL='┏' G_TR='┓' G_BL='┗' G_BR='┛' G_H='┅' G_V='┇' ;;
         none)   G_TL=' ' G_TR=' ' G_BL=' ' G_BR=' ' G_H=' ' G_V=' ' ;;
     esac
 }
@@ -68,6 +72,45 @@ theme_save() (
     printf '%s\n' "$1" > "$tmp" && mv -fT -- "$tmp" "$URB_CONFIG_DIR/$name"
 )
 
+# style_save mitico|sobrio|comun [red|blue|god]
+style_save() (
+    umask 077
+    local file="$URB_CONFIG_DIR/style${2:+-$2}" tmp
+    if [[ "$1" == comun ]]; then rm -f -- "$file"; return; fi
+    mkdir -p -- "$URB_CONFIG_DIR" && tmp=$(mktemp "$URB_CONFIG_DIR/.style.XXXXXXXX") || return 1
+    trap 'rm -f -- "$tmp"' EXIT
+    printf '%s\n' "$1" >"$tmp" && mv -fT -- "$tmp" "$file"
+)
+
+# style_main [mitico|sobrio [--en red|blue|god]] → sin nada, dice el que hay
+style_main() {
+    local e name="" env=""
+    if (( $# == 0 )); then
+        for e in red blue god; do urb_style "$e"; printf '%-5s %s\n' "${e^^}" "$URB_STYLE"; done
+        urb_style "${URB_PROFILE:-}"
+        return 0
+    fi
+    case "${1,,}" in mitico|mítico|mÍtico|mythic) name=mitico ;; sobrio|plain) name=sobrio ;; comun|común) name=comun ;; esac
+    if (( $# == 3 )) && [[ "$2" == --en && "$3" =~ ^(red|blue|god)$ ]]; then env="$3"
+    elif (( $# != 1 )) || [[ "$name" == comun ]]; then name=""; fi
+    [[ -n "$name" ]] || { msg_err "Uso: urb theme style mitico|sobrio [--en red|blue|god]"; return 2; }
+    style_save "$name" "$env" || { msg_err "No se puede guardar el estilo"; return 1; }
+    if [[ "$name" == comun ]]; then msg_ok "${env^^} vuelve al estilo común"
+    else msg_ok "Estilo: $name${env:+ (solo en ${env^^})}. Se ve al abrir una terminal nueva."; fi
+    for e in red blue god; do
+        [[ -z "$env" && -f "$URB_CONFIG_DIR/style-$e" ]] && msg_info "${e^^} conserva el suyo. Para quitarlo: urb theme style comun --en $e"
+    done
+    return 0
+}
+
+_style_menu() {
+    local where
+    urb_style "${URB_PROFILE:-}"
+    ui_menu ESTILO "Ahora: $URB_STYLE" 'Mítico|Grecia en RED, Roma en BLUE y los nórdicos en GOD' 'Sobrio|Sin adornos, emblemas ni escenas' || return 0
+    where=mitico; (( UI_CHOICE == 1 )) && where=sobrio
+    printf '\n'; style_main "$where"; ui_pause
+}
+
 theme_menu() {
     local name n
     local -a names items
@@ -80,7 +123,8 @@ theme_menu() {
         names=("${THEMES[@]}" "${THEME_OWN[@]}")
         items=('URB Classic|Profile colors' 'Matrix|Green' 'Blood Moon|Red' 'Cyberpunk|Pink and cyan' 'Arctic|Ice blue' 'Retro Terminal|Amber' 'Minimal|Grayscale')
         for n in "${THEME_OWN[@]}"; do items+=("$n|Tuyo"); done
-        ui_menu THEMES "Current: $URB_APPEARANCE" "${items[@]}" 'Nuevo|Crea el tuyo con vista previa' || return 0
+        ui_menu THEMES "Current: $URB_APPEARANCE" "${items[@]}" 'Nuevo|Crea el tuyo con vista previa' "Estilo|Mítico o sobrio (ahora: $URB_STYLE)" || return 0
+        if (( UI_CHOICE > ${#names[@]} )); then _style_menu; ui_init_theme; continue; fi
         if (( UI_CHOICE == ${#names[@]} )); then
             printf '\n'
             ui_prompt name 'Nombre (minúsculas, números y guiones)' && [[ -n "$name" ]] && { theme_new "$name" classic && theme_edit "$name"; } || ui_pause
@@ -247,6 +291,7 @@ _theme_list() {
     printf 'Current: %s\nAvailable: %s\n' "$URB_APPEARANCE" "${THEMES[*]}"
     (( ${#THEME_OWN[@]} )) && printf 'Tuyos: %s\n' "${THEME_OWN[*]}"
     for e in red blue god; do [[ -f "$URB_CONFIG_DIR/theme-$e" ]] && printf 'Solo en %s: %s\n' "${e^^}" "$(head -c 40 "$URB_CONFIG_DIR/theme-$e" | tr -cd 'a-z0-9-')"; done
+    printf 'Estilo: %s\n' "$URB_STYLE"
     [[ -n "$URB_APPEARANCE_BAD" ]] && msg_warn "Tema con valores no válidos o que falta:$URB_APPEARANCE_BAD. Se usa el de fábrica."
     return 0
 }
@@ -260,6 +305,11 @@ urb theme — colores, bordes, símbolos y logo de URB
   urb theme set NOMBRE --en red     Solo en RED, BLUE o GOD (--en red classic lo quita)
   urb theme new NOMBRE [BASE]       Crea uno tuyo a partir de otro
   urb theme edit NOMBRE             Lo cambia con vista previa en directo
+
+  urb theme style                   Mítico o sobrio, en cada entorno
+  urb theme style sobrio            Sin adornos, emblemas ni escenas de entrada
+  urb theme style mitico            Grecia en RED, Roma en BLUE y los nórdicos en GOD
+  urb theme style sobrio --en red   Solo en ese (--en red comun lo quita)
 
 Un tema tuyo es un fichero en ~/.config/urb-tools/themes/NOMBRE.theme con
 líneas clave=valor: base, primary, electric, deep, accent, label (0-255),
@@ -281,6 +331,7 @@ theme_main() {
                  if [[ -n "$env" && "$2" == classic ]]; then rm -f -- "$URB_CONFIG_DIR/theme-$env" && msg_ok "${env^^} vuelve al tema común"
                  else theme_save "$2" "$env" && msg_ok "Theme: $2${env:+ (solo en ${env^^})}"; fi
              else msg_err "Choose a name from 'urb theme list'."; return 2; fi ;;
+        style|estilo) shift; style_main "$@" ;;
         new|nuevo) (( $# == 2 || $# == 3 )) || { theme_help; return 2; }
              theme_new "$2" "${3:-classic}" || return
              msg_ok "Tema $2 creado."
