@@ -220,6 +220,8 @@ Se basa en `zsh-syntax-highlighting`, que Kali suele traer. URB solo le pone los
 
 Cada entorno lleva detalles de la suya, solo en el marco: nunca en tablas, hallazgos ni registros.
 
+**Ampliado por el autor el 31 de diciembre de 2026:** la identidad gana protagonismo y pasa a ser opcional. Hay dos estilos, **mítico** (de serie) y **sobrio** (sin adornos, emblemas ni escenas), para todo URB o por entorno: `urb theme style mitico|sobrio [--en red|blue|god]`. El mítico añade una escena de entrada, una portada con emblema (casco corintio, templo o los dos cuervos de Odín) y el signo de cada herramienta. Los nombres de las herramientas no cambian, porque también son los comandos.
+
 | Entorno | Adorno | Nombre en su alfabeto | Animación de entrada |
 |---|---|---|---|
 | RED, Grecia | Greca `╔╗╚╝╔╗╚╝` | `ΑΧΙΛΛΕΥΣ` | La greca avanza desde los lados, se cierra y aparece el logo |
@@ -229,7 +231,7 @@ Cada entorno lleva detalles de la suya, solo en el marco: nunca en tablas, halla
 - **Cabecera:** una sola línea de adorno. También un marcador de selección propio por entorno.
 - **Animación:** en `godmode/animations/fx.sh`. Menos de un segundo, se salta con cualquier tecla y mantiene las comprobaciones reales de debajo.
 - **Salida:** la misma al revés y más corta.
-- **Se puede apagar:** `ornament=greek | roman | norse | none` en el tema.
+- **Se puede apagar:** `urb theme style sobrio`, o `ornament=greek | roman | norse | none` en el tema.
 - **Runas:** comprobar que se ven en QTerminal; si no, solo trenzado. Usar únicamente ᚢ, ᚱ y ᛒ, y evitar las que usan grupos extremistas, como ᛟ o ᛋ repetida.
 - **Datos siempre normales:** `S-004`, nunca `S-IV`.
 

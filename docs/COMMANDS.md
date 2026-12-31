@@ -49,14 +49,34 @@ El tema es un fichero de texto en `~/.config/urb-tools/themes/mio.theme`. Puedes
 | `border` | `thin`, `rounded`, `double`, `heavy`, `ascii` o `none` |
 | `marker` | El símbolo de la opción elegida: `▶ ▸ ❯ ➤ → ● ◆ » > *` |
 | `density` | `compact`, `normal` o `wide` (una fila libre entre opciones, si caben) |
-| `ornament` | `greek`, `roman`, `norse` o `none`. Sin él, el de cada entorno |
+| `ornament` | `greek`, `roman`, `norse` o `none`. Sin él, el de cada entorno. El estilo sobrio lo quita siempre |
 | `logo` | `block`, `none` u `own`: tu arte ASCII en `mio.logo`, hasta 10 líneas de 60 columnas |
 
 El fichero se lee como datos y nunca se ejecuta. Un valor no válido se cambia por el de la base, y `urb theme list` dice cuál es. Los colores de bien, aviso y error no se tocan, y siempre llevan su símbolo.
 
-### Cada entorno, su marco
+### Estilo mítico o sobrio
 
-RED lleva una greca, BLUE columnas y GOD una trenza nórdica. Salen al entrar, al salir y en la cabecera de los menús. Son solo adorno: ninguna orden cambia, y `ornament=none` los quita. Las animaciones duran menos de un segundo y cualquier tecla las salta.
+De serie, cada entorno se viste de su civilización: RED es Grecia, BLUE es Roma y GOD, los nórdicos. Si prefieres una terminal más neutra, elige el estilo sobrio:
+
+```bash
+urb theme style                      # el que hay en cada entorno
+urb theme style sobrio               # en todos
+urb theme style mitico --en god      # solo en GOD
+urb theme style comun --en god       # GOD vuelve a usar el de todos
+```
+
+También está en **6 → Themes → Estilo**. Se ve al abrir una terminal nueva.
+
+| | Mítico | Sobrio |
+|---|---|---|
+| Entrada y salida | Se cierra una greca, se levanta un templo o las runas se convierten en URB | El logo y una línea |
+| Portada | Casco corintio, templo o los dos cuervos de Odín, con las órdenes para empezar | Una línea con las órdenes |
+| Menús, HUD y prompt | Marco, signo y colores de su mundo | Líneas finas y `◆` |
+| Herramientas | Signo y nombre antiguo: `◐◑ JANO · IANVS` | Solo el nombre |
+
+Ninguna orden cambia, y los datos, tablas y hallazgos se ven igual en los dos. Las animaciones duran menos de un segundo y cualquier tecla las salta. La portada y las escenas necesitan sitio: en un panel pequeño queda una línea de adorno.
+
+El estilo se guarda aparte del tema, en `~/.config/urb-tools/style`, así que puedes combinarlo con cualquiera. Con un tema elegido, los colores son los del tema.
 
 Si tienes `zsh-syntax-highlighting` (Kali suele traerlo), lo que escribes en GOD, RED y BLUE toma los colores del tema: los comandos de URB en el color del entorno, los que no existen en rojo y las referencias como `F-003` en amarillo. Sin él todo funciona igual.
 

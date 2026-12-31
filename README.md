@@ -510,7 +510,7 @@ Un árbol plegable con todas las sesiones abiertas, agrupadas por perfil y con s
 
 Pulsa **T**, elige **General** o un workspace y entra en **Notes**, **Tasks** o **Snippets**. También puedes buscar el workspace en **P** y elegir **Productivity**.
 
-En **6 → Themes** puedes previsualizar siete temas o crear el tuyo: colores, bordes, marcador, densidad y logo (`urb theme new mio`). **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
+En **6 → Themes** puedes previsualizar siete temas o crear el tuyo: colores, bordes, marcador, densidad y logo (`urb theme new mio`). Cada entorno se viste de su civilización (Grecia en RED, Roma en BLUE y los nórdicos en GOD); con `urb theme style sobrio` quitas los adornos. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
 
 ### Probar las herramientas nuevas (`urb demo`)
 
