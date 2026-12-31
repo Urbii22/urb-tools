@@ -461,9 +461,10 @@ if (( $+functions[compdef] )); then
                 local -a own_themes=("${XDG_CONFIG_HOME:-$HOME/.config}"/urb-tools/themes/*.theme(N:t:r))
                 if (( CURRENT == 3 )); then compadd -- list set new edit style help
                 elif (( CURRENT == 4 )) && [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal "${own_themes[@]}"
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == style ]]; then compadd -- mitico sobrio comun
                 elif (( CURRENT == 4 )) && [[ "${words[3]}" == edit ]]; then (( ${#own_themes} )) && compadd -- "${own_themes[@]}"
                 elif (( CURRENT == 5 )) && [[ "${words[3]}" == new ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal red blue god
-                elif [[ "${words[3]}" == set ]]; then
+                elif [[ "${words[3]}" == (set|style) ]]; then
                     if [[ "${words[CURRENT-1]}" == --en ]]; then compadd -- red blue god; else compadd -- --en; fi
                 fi ;;
             workspace|ws)

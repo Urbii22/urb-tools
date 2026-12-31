@@ -34,6 +34,7 @@ _PALETTE=(
     'tasks|All tasks|tasks menu|pendientes tareas lista completar'
     'quicktask|New task|tasks add|añadir tarea apuntar nueva'
     'themes|Themes|theme list|temas colores'
+    'style|Style|theme style|estilo mitico sobrio adornos grecia roma nordico'
     'update|Check updates|update check|actualizaciones actualizar'
     'about|About URB|about|version rama copia instalacion instalación ruta git'
     'backups|Personal backups|backup list|copias respaldo restaurar archivos'
