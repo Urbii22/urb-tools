@@ -1,0 +1,22 @@
+# Preguntas para medir: no usarlas para elegir palabras de commands/odin.words,
+# o dejarán de decir cómo responde ODÍN a algo que no se esperaba.
+cuál es mi dirección ip|^urb network
+hay algún programa comiéndose la cpu|^urb monitor
+qué servicios corren en el objetivo|^urb red services
+necesito lanzar nmap contra una ip|^urb (scan|red recon)
+escribir el informe final|^urb red report
+levantar un servidor web para descargar mis herramientas|^urb serve
+recordarme que tengo que entregar la práctica|^urb tasks add
+qué tareas me quedan|^urb tasks list
+buscar aquel nmap de la semana pasada|^urb mimir
+borrar una contraseña que escribí sin querer|^urb mimir borra
+analizar un pcap sospechoso|^urb (blue ingest pcap|jano)
+qué pasó en el servidor anoche|^urb (jano|blue timeline|logs)
+descubrir qué equipos hay en mi red|^urb network discover
+abrir varias terminales a la vez|^urb layout
+cambiar el aspecto de la aplicación|^urb theme
+meter eventos de windows|^urb blue ingest windows
+anotar que el login no funcionó|^urb ariadna (paso|resultado)
+ver las sesiones que tengo abiertas|^urb sessions
+hay una versión nueva|^urb update
+qué teclas puedo usar|^urb (manual atajos|guide)

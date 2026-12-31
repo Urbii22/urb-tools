@@ -27,6 +27,22 @@ P
     assert_eq "$out" bien
 }
 
+# Con preguntas que no se han usado para ajustar las palabras: 16 de 20 el 31/12/2026
+test_odin_unseen_questions_and_keywords() {
+    local out
+    out="$(python3 -B - "$URB_HOME" <<'P'
+import re, sys
+sys.path.insert(0, sys.argv[1] + "/lib")
+import odin
+cases = [l.rstrip("\n").split("|", 1) for l in open(sys.argv[1] + "/tests/fixtures/odin_sin_ajustar.txt", encoding="utf-8") if l.strip() and l[0] != "#"]
+hits = sum(any(re.search(e, r[0]) for r in odin.search(q)[:3]) for q, e in cases)
+print("bien" if hits >= 15 else f"{hits} de {len(cases)}")
+print("sobran:", *sorted(set(odin.asked_as()) - set(odin.corpus())))
+P
+)"
+    assert_eq "$out" $'bien\nsobran:'
+}
+
 test_odin_only_suggests_existing_commands() {
     local word
     while IFS= read -r word; do

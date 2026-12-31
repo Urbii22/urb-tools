@@ -34,3 +34,30 @@ añadir una lista de ip sospechosas|^urb blue iocs
 abrir la captura en wireshark|^urb jano wireshark
 corregir el reloj del servidor|^urb jano reloj
 importar el registro de apache|^urb blue ingest web
+quiero ver qué puertos tengo abiertos|^urb network connections
+apuntar una vulnerabilidad|^urb red findings add
+dividir la pantalla en cuatro|^urb layout
+cuánta memoria está usando el equipo|^urb monitor
+cómo escaneo los puertos de una máquina|^urb (scan|red recon)
+guardar una nota sobre lo que he encontrado|^urb red notes add
+compartir un archivo con otra máquina|^urb serve
+qué ip tengo|^urb network
+por qué va lento el ordenador|^urb monitor
+ver qué está escuchando en mi equipo|^urb network connections
+he encontrado un fallo de seguridad en la web|^urb red findings add
+tomar apuntes del ejercicio|^urb (red notes|productivity|ctf)
+pasar un fichero a la víctima|^urb serve
+mirar si una máquina tiene ssh abierto|^urb (scan|red (recon|services))
+partir la terminal en dos|^urb layout
+ver cuánto disco queda|^urb monitor
+estoy conectado a la vpn|^urb (network|red status)
+poner el tema rojo|^urb theme
+empezar un ctf|^urb (ctf|red lab)
+qué he hecho ya en esta auditoría|^urb (ariadna|red (status|report))
+qué me queda por probar|^urb ariadna
+quién ha intentado entrar en el servidor|^urb (logs|jano)
+guardar mis cosas antes de formatear|^urb backup
+cerrar una sesión|^urb sessions kill
+buscar formularios en una web|^urb red recon web
+ver los errores del sistema|^urb logs
+recuperar una copia|^urb backup restore

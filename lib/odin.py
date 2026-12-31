@@ -15,7 +15,7 @@ MANUALS = (("docs/EXAMPLES.md", "ejemplos"), ("docs/COMMANDS.md", "manual"), ("d
 WORDS = ROOT / "commands/odin.words"
 STOP = set("""a al algo ahora ante aqui asi como con cual cuales cuando de del desde donde el ella en entre era es esa ese
 eso esta este esto estan estoy fue ha hace hacer hacia han has hay he la las le lo los mas me mi mis mucho muy no nos o os
-para pero poder por porque puedo que quien quiero se ser si sin sobre son su sus tambien te tengo tiene tu tus un una uno
+para pero poder por porque puedo que quien quiero se ser si sin sobre son su sus tambien te tiene tu tus un una uno
 unos y ya yo urb odin forma manera necesito saber puede quisiera gustaria hago hice cosa cosas todo todos toda todas the""".split())
 IDS = {"F": "urb red findings show {}", "S": "urb red scans show {}", "E": "urb blue events show {}",
        "A": "urb blue alerts show {}", "C": "urb blue cases show {}"}
@@ -154,7 +154,7 @@ def synonyms():
     groups = {}
     if WORDS.is_file():
         for line in WORDS.read_text("utf-8").splitlines():
-            if not line.strip() or line.startswith("#"):
+            if not line.strip() or line.startswith(("#", "=")):
                 continue
             weight = 0.45 if line.startswith("~") else 0.85
             words = re.findall(r"[a-z0-9]+", fold(line))
@@ -163,6 +163,17 @@ def synonyms():
                 for other in words:
                     known[stem(other)] = max(weight, known.get(stem(other), 0))
     return groups
+
+
+def asked_as():
+    """Comando → raíces de las palabras con las que se suele pedir (líneas con =)."""
+    known = {}
+    if WORDS.is_file():
+        for line in WORDS.read_text("utf-8").splitlines():
+            if line.startswith("="):
+                command, _, words = line[1:].partition(":")
+                known[command.strip()] = set(tokens(words))
+    return known
 
 
 def expand(question, groups):
@@ -197,9 +208,10 @@ def search(question, limit=5):
             results.append(("urb mimir " + " ".join(words), "Buscarlo en lo que ya lanzaste, tus notas y tus tareas", "MÍMIR"))
     documents = []
     frequency = Counter()
+    asked = asked_as()
     for path, uses in corpus().items():
         words = tokens(path)
-        fields = ((set(words), 1.7), (set(tokens(" ".join(u[1] for u in uses))), 1.0),
+        fields = ((set(words), 1.7), (asked.get(path, set()), 1.6), (set(tokens(" ".join(u[1] for u in uses))), 1.0),
                   (set(tokens(" ".join(u[2] for u in uses))), 0.5),
                   (set(tokens(" ".join(u[0] for u in uses))), 0.4))
         documents.append((path, uses, fields))
@@ -219,8 +231,8 @@ def search(question, limit=5):
         if found:
             # Gana quien cubre más pregunta con menos palabras de más en el comando
             extra = sum(1 for w in set(tokens(path)) if not any(w in related for related in terms.values()))
-            asked = sum(max(related.values()) for related in terms.values())
-            score *= (0.3 + 0.7 * found / asked) / (1 + 0.12 * extra)
+            whole = sum(max(related.values()) for related in terms.values())
+            score *= (0.3 + 0.7 * found / whole) / (1 + 0.12 * extra)
             scored.append((score, *representative(uses)))
     scored.sort(key=lambda s: (-s[0], len(s[1])))
     floor = scored[0][0] * 0.45 if scored else 0
