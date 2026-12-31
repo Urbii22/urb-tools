@@ -21,6 +21,7 @@ _PALETTE=(
     'errors|System errors|logs errors|errores sistema registros'
     'sessions|Sessions|sessions list|sesiones tmux'
     'doctor|Diagnostics|doctor|diagnóstico dependencias'
+    'doctorlab|Lab check|doctor lab|todo listo laboratorio objetivo captura'
     'demo|Try the new tools|demo|probar demostracion comprobar herramientas nuevas'
     'keys|Shortcuts|manual atajos|teclado teclas'
     'examples|Examples|manual examples|ejemplos ayuda'
