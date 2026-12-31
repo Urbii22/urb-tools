@@ -5,11 +5,12 @@
 _URB_MIMIR_LOADED=1
 
 mimir_help() {
-    cat <<'EOF'
+    ui_wrap <<'EOF'
 urb mimir [texto] — MÍMIR · Memoria (también: urb god recall, urb mim)
 
   Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas
-  y en tus tareas. Sin texto enseña lo más reciente. Dentro de URB: mimir [texto]
+  y en tus tareas. Sin texto enseña lo más reciente. Dentro de GOD, RED o BLUE
+  basta con: mimir [texto]
 
   mimir ffmpeg            Abre la pantalla con los resultados
   mimir --texto ffmpeg    Lista en texto, sin pantalla (-n N: cuántos, 50)
@@ -20,7 +21,7 @@ urb mimir [texto] — MÍMIR · Memoria (también: urb god recall, urb mim)
   mimir borra --todo      Vacía la memoria de comandos (pide confirmación)
   mimir pausa | reanuda   Deja de apuntar, o vuelve a hacerlo
   mimir estado            Si está apuntando, cuántos comandos hay y dónde
-  mimir demo              Comprueba MÍMIR con datos inventados y te deja probarlo
+  mimir demo              Compruébalo con datos inventados
 
 En pantalla: ↑↓ mover · Enter dejar escrito · i ir a la carpeta · f favorito
              x borrar · / buscar · ? ayuda · q salir
@@ -101,7 +102,7 @@ _mim_draw() {
         ui_at $(( UI_ROWS - 1 )) 2 "${T_DIM}${line}${C_RESET}"
     fi
     if [[ -n "$MIM_NOTE" ]]; then
-        ui_fit line "$MIM_NOTE" "$w"; ui_at "$UI_ROWS" 2 "${T_WARN}${line}${C_RESET}"
+        ui_note "$UI_ROWS" "$MIM_NOTE" "$w"
     else
         ui_fit line "Enter dejar escrito  i ir a la carpeta  f favorito  x borrar  / buscar  ? ayuda  q salir" "$w"
         (( w < 88 )) && ui_fit line "Enter escribir  i carpeta  f favorito  x borrar  / buscar  ? ayuda  q salir" "$w"
@@ -138,10 +139,7 @@ _mim_show() {
     local out rc
     out="$(_mim_py show "$1" 2>&1)"; rc=$?
     if (( rc )); then MIM_NOTE="${out//[[:cntrl:]]/ }"; return; fi
-    ui_suspend
-    if has_cmd less; then LESSSECURE=1 less -+F -P "q volver" <<<"$out"
-    else printf '%s\n' "$out"; ui_pause "Pulsa una tecla para volver"; fi
-    ui_resume
+    ui_suspend; ui_read <<<"$out"; ui_resume
 }
 
 _mim_screen() {
@@ -164,7 +162,7 @@ _mim_screen() {
             /)  ui_suspend
                 if ui_prompt out "Buscar" "" "$MIM_QUERY"; then MIM_QUERY="${out//[[:cntrl:]]/}"; MIM_SEL=0; fi
                 ui_resume; _mim_load; continue ;;
-            '?') ui_suspend; mimir_help; ui_pause "Pulsa una tecla para volver"; ui_resume; continue ;;
+            '?') ui_suspend; mimir_help | ui_read; ui_resume; continue ;;
         esac
         (( n )) || continue
         [[ "$UI_KEY" == CLICK ]] && { MIM_SEL=$UI_CLICK_INDEX; continue; }

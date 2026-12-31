@@ -139,6 +139,75 @@ ui_fit() {
     printf -v __fit_out '%s%*s' "$__fs" "$__fpad" ''
 }
 
+# orden | ui_wrap [ancho] → parte las líneas largas por palabras y respeta la
+# sangría y la columna de la descripción. Sin ancho, usa el de la terminal; si la
+# salida va a un fichero o a otra orden, no toca nada.
+ui_wrap() {
+    local width="${1:-}" line plain rest pad word out n len hang used
+    if [[ -z "$width" ]]; then
+        [[ -t 1 ]] || { cat; return; }
+        ui_term_size; width=$UI_COLS
+    fi
+    (( width < 30 )) && width=30
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        _ui_plain plain "$line"
+        if (( ${#plain} <= width )); then printf '%s\n' "$line"; continue; fi
+        pad="${plain%%[^ ]*}"; hang=${#pad}; rest="${plain:hang}"
+        # Con dos columnas, lo que sigue va debajo de la segunda
+        word="${rest%%  *}"
+        if [[ "$word" != "$rest" ]]; then
+            rest="${rest:${#word}}"; pad="${rest%%[^ ]*}"
+            n=$(( hang + ${#word} + ${#pad} )); (( n <= width / 2 )) && hang=$n
+        elif [[ "$rest" == "- "* ]]; then hang=$(( hang + 2 )); fi
+        (( hang > width / 2 )) && hang=0
+        out="" n=0 used=0
+        while [[ "$line" =~ ^(\ *)([^\ ]+)(.*)$ ]]; do
+            pad="${BASH_REMATCH[1]}" word="${BASH_REMATCH[2]}" line="${BASH_REMATCH[3]}"
+            _ui_plain plain "$word"; len=${#plain}
+            if (( used && n + ${#pad} + len > width )); then
+                printf '%s\n' "$out"; printf -v out '%*s' "$hang" ''; n=$hang pad="" used=0
+            fi
+            # Una ruta más larga que la línea no tiene por dónde partirse
+            while (( n + ${#pad} + len > width )) && [[ "$word" == "$plain" ]]; do
+                rest="${word:0:width - n - ${#pad}}"; printf '%s\n' "${out}${pad}${rest}"
+                word="${word:${#rest}}" plain="$word" len=${#word}; printf -v out '%*s' "$hang" ''; n=$hang pad=""
+            done
+            out+="${pad}${word}"; n=$(( n + ${#pad} + len )) used=1
+        done
+        printf '%s\n' "$out"
+    done
+}
+
+# _ui_plain VAR texto → el texto sin los códigos de color
+_ui_plain() {
+    local -n __pl_out=$1
+    local __ps="$2"
+    __pl_out=""
+    while [[ "$__ps" =~ ^([^$'\e']*)$'\e'\[[0-9\;]*m(.*)$ ]]; do __pl_out+="${BASH_REMATCH[1]}"; __ps="${BASH_REMATCH[2]}"; done
+    __pl_out+="$__ps"
+}
+
+# ui_note fila texto ancho → aviso que acaba en esa fila y usa la anterior si no cabe
+ui_note() {
+    local row="$1" width="$3" line
+    local -a lines
+    mapfile -t lines < <(ui_wrap "$width" <<<"$2")
+    if (( ${#lines[@]} > 1 )); then
+        ui_fit line "${lines[0]}" "$width"; ui_at $(( row - 1 )) 2 "${T_WARN}${line}${C_RESET}"
+        lines=("${lines[*]:1}")
+    fi
+    ui_fit line "${lines[0]}" "$width"; ui_at "$row" 2 "${T_WARN}${line}${C_RESET}"
+}
+
+# orden | ui_read → enseña un texto y espera; con less si no cabe en la pantalla
+ui_read() {
+    local text
+    ui_term_size
+    text="$(ui_wrap "$UI_COLS")"
+    if (( $(wc -l <<<"$text") > UI_ROWS - 3 )) && has_cmd less; then LESSSECURE=1 less -+F -P "↑↓ mover · q volver" <<<"$text"
+    else printf '%s\n' "$text"; ui_pause "Pulsa una tecla para volver" </dev/tty; fi
+}
+
 # ui_repeat VAR carácter n
 ui_repeat() {
     local -n __rep_out=$1

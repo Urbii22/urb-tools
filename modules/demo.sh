@@ -10,7 +10,7 @@ _URB_DEMO_LOADED=1
 DEMO_TOOLS=(mimir odin ariadna jano)
 
 demo_help() {
-    cat <<'EOF'
+    ui_wrap <<'EOF'
 urb demo — comprueba las herramientas nuevas con datos inventados
 
   urb demo                 Comprueba todas y te deja abrir la que quieras

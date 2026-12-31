@@ -5,7 +5,7 @@
 _URB_ARIADNA_LOADED=1
 
 ariadna_help() {
-    cat <<'EOF'
+    ui_wrap <<'EOF'
 urb ariadna — ARIADNA · Campaña (también: urb red campaign, urb ari)
 
   El mapa de tu auditoría: equipos y puertos de nmap, páginas de recon web,
@@ -18,14 +18,16 @@ urb ariadna — ARIADNA · Campaña (también: urb red campaign, urb ari)
 
   ariadna paso "texto" [--en 80] [--resultado funciona|falla|pendiente]
           [--nota "…"] [--hallazgo F-003] [--acceso "admin"]
-  ariadna resultado 80/login funciona|falla|pendiente ["nota"] [--acceso "admin"]
+  ariadna resultado 80/login funciona|falla|pendiente ["nota"]
+          [--acceso "admin"]
   ariadna descarta 22 "motivo"     Quita un camino y guarda por qué
   ariadna recupera 22              Lo devuelve al mapa
 
   ariadna alcance              Qué está permitido, quién autoriza y hasta cuándo
-  ariadna alcance --permitir "10.0.0.0/24, app.local" --autoriza "…" --hasta 2027-01-31
+  ariadna alcance --permitir "10.0.0.0/24, app.local" --autoriza "…"
+          --hasta 2027-01-31
   ariadna exporta [--output f.md]  Guarda el mapa en Markdown
-  ariadna demo                 Compruébala con datos inventados, sin tu laboratorio
+  ariadna demo                 Compruébala con datos inventados
 
 En pantalla: ↑↓ mover · ←→ plegar · Enter ver y apuntar · n paso · x descartar
              c solo caminos · t todo · v visto · a alcance · e exportar · q salir
@@ -119,8 +121,8 @@ _ari_draw() {
         ui_fit line "${ARI_LABEL[ARI_SEL]}  ${ARI_DESC[ARI_SEL]}" "$w"
         ui_at $(( UI_ROWS - 2 )) 2 "${T_ACCENT}${line}${C_RESET}"
     fi
-    if [[ -n "$ARI_NOTE" ]]; then ui_fit line "$ARI_NOTE" "$w"; ui_at $(( UI_ROWS - 1 )) 2 "${T_WARN}${line}${C_RESET}"
-    elif [[ -n "$ARI_WARN" ]]; then ui_fit line "$ARI_WARN" "$w"; ui_at $(( UI_ROWS - 1 )) 2 "${T_WARN}${line}${C_RESET}"
+    if [[ -n "$ARI_NOTE" ]]; then ui_note $(( UI_ROWS - 1 )) "$ARI_NOTE" "$w"
+    elif [[ -n "$ARI_WARN" ]]; then ui_note $(( UI_ROWS - 1 )) "$ARI_WARN" "$w"
     else ui_fit line "" "$w"; ui_at $(( UI_ROWS - 1 )) 2 "$line"; fi
     line="Enter ver y apuntar  n paso  x descartar  c caminos  t todo  ? ayuda  q salir"
     (( w >= 110 )) && line="↑↓ mover  ←→ plegar  Enter ver y apuntar  n paso  x descartar  c caminos  t todo  v visto  ? ayuda  q salir"
@@ -134,6 +136,7 @@ _ari_do() {
     local out rc
     out="$(_ari_py "$@" 2>&1)"; rc=$?
     ARI_NOTE="${out//[[:cntrl:]]/ }"
+    ARI_NOTE="${ARI_NOTE//"$HOME/"/\~/}"
     return "$rc"
 }
 
@@ -163,6 +166,7 @@ _ari_open() {
     ui_suspend
     if ! out="$(_ari_py show --id="$id" 2>&1)"; then ARI_NOTE="${out//[[:cntrl:]]/ }"; ui_resume; return; fi
     _ari_py seen --id="$id" >/dev/null 2>&1
+    out="$(ui_wrap "$UI_COLS" <<<"$out")"
     if (( $(wc -l <<<"$out") > UI_ROWS - 6 )) && has_cmd less; then LESSSECURE=1 less -+F -P "q volver" <<<"$out"
     else printf '%s\n' "$out"; fi
     if [[ "$kind" == finding || "$out" == *$'\n'"Fuera del alcance:"* ]]; then
@@ -230,7 +234,7 @@ _ari_screen() {
         ARI_NOTE=""
         case "$UI_KEY" in
             q|Q|ESC|EOF) break ;;
-            '?') ui_suspend; ariadna_help; ui_pause "Pulsa una tecla para volver"; ui_resume; continue ;;
+            '?') ui_suspend; ariadna_help | ui_read; ui_resume; continue ;;
             c|C) ARI_PATHS=$(( !ARI_PATHS )); _ari_load; continue ;;
             t|T) ARI_ALL=$(( !ARI_ALL )); _ari_load; continue ;;
             v|V) _ari_do seen; _ari_load; continue ;;
@@ -352,10 +356,11 @@ ariadna_main() {
         _ari_screen "$ref" "$paths"; return $?
     fi
     _ari_refresh >/dev/null
-    if [[ -n "$ref" ]]; then _ari_py show "--id=$ref"; return $?; fi
+    if [[ -n "$ref" ]]; then _ari_py show "--id=$ref" | ui_wrap; return "${PIPESTATUS[0]}"; fi
     urb_is_utf8 || opt+=(--ascii)
     (( paths )) && opt+=(--paths)
-    _ari_py text "${opt[@]}"
+    _ari_py text "${opt[@]}" | ui_wrap
+    return "${PIPESTATUS[0]}"
 }
 
 # urb red recon web: páginas enlazadas desde los servicios web del objetivo
@@ -380,10 +385,10 @@ red_recon_web() {
     py="$(svc_python)" || { msg_err "python3 is required for recon web (sudo apt install python3)"; return 127; }
     lab_target_read "$LAB_ROOT" || { msg_err "${LAB_ERR}"; return 1; }
     msg_section "URB RED ${G_SEP} RECON WEB"
-    _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt): ${LAB_ROOT})${C_RESET}"
+    _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt): ${LAB_ROOT})${C_RESET}" | ui_wrap
     _red_kv "Target" "${LAB_TARGET:-not set}"
     _ari_refresh >/dev/null
-    "$py" -B "$URB_HOME/lib/recon_web.py" "$LAB_ROOT" "${opt[@]}"; rc=$?
+    "$py" -u -B "$URB_HOME/lib/recon_web.py" "$LAB_ROOT" "${opt[@]}" | ui_wrap; rc="${PIPESTATUS[0]}"
     (( rc == 0 )) && msg_dim "  Míralo en el mapa: urb ariadna"
     return "$rc"
 }

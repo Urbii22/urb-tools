@@ -161,7 +161,9 @@ urb_manual() {
     esac
     [[ -r "$f" ]] || { msg_err "Manual not found: ${f} (reinstall URB-Tools: ./install.sh)"; return 1; }
     if [[ -t 1 ]] && has_cmd less; then
-        less -R -- "$f"
+        # Partir por palabras es de less 590 o posterior
+        if less --help </dev/null 2>/dev/null | grep -q -- --wordwrap; then less -R --wordwrap -- "$f"
+        else less -R -- "$f"; fi
     else
         printf '%s\n' "$f"
         [[ -t 1 ]] && msg_dim "    'less' is not installed; open the file with any text viewer."

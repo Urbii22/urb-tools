@@ -11,6 +11,7 @@ import re
 import signal
 import sqlite3
 import unicodedata
+from pathlib import Path
 
 import blue_cli
 import jano
@@ -228,11 +229,17 @@ class Screen:
         state += [f"filtro: {self.words}"] if self.words else []
         state += ["con ruido"] if self.all else [f"{self.hidden} escondidos (t)"] if self.hidden and not self.words else []
         self.put(height - 4, 1, " · ".join(state), "dim")
-        if self.note:
-            self.put(height - 3, 1, self.note, "key")
+        note = (self.note or self.alert).replace(str(Path.home()) + os.sep, "~/")
+        if note:
+            # Si no cabe, usa también la línea de arriba
+            lines = wrap(note, wide - 2)[:2]
+            for y, line in enumerate(lines, height - 2 - len(lines)):
+                self.put(y, 1, line.ljust(wide - 2), "key" if self.note else "warn")
         else:
-            self.put(height - 3, 1, self.alert or "Cubre: " + (self.cover[0] if self.cover else "nada") + (f" · y {len(self.cover) - 1} más (c)" if len(self.cover) > 1 else ""),
-                     "warn" if self.alert else "dim")
+            more = f" · y {len(self.cover) - 1} más (c)" if len(self.cover) > 1 else ""
+            first = "Cubre: " + (self.cover[0] if self.cover else "nada")
+            room = wide - 2 - len(more)
+            self.put(height - 3, 1, (first if len(first) <= room else cut(first, room - 1) + "…") + more, "dim")
         self.keys(height - 2, (("Enter", "ver"), ("w", "Wireshark"), ("m", "marcar"), ("a", "aceptar"), ("x", "descartar")))
         self.keys(height - 1, (("e", "evidencia"), ("s", "exportar"), ("/", "filtrar"), ("t", "todo"), ("c", "cubre"), ("?", "ayuda"), ("q", "salir")))
         self.window.refresh()

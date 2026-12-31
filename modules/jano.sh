@@ -5,7 +5,7 @@
 _URB_JANO_LOADED=1
 
 jano_help() {
-    cat <<'EOF'
+    ui_wrap <<'EOF'
 urb jano — JANO · Forense (también: urb blue timeline, urb jan)
 
   Convierte lo que has importado en BLUE en una línea temporal de hechos: cada
@@ -35,7 +35,7 @@ urb jano — JANO · Forense (también: urb blue timeline, urb jan)
 
 ! llama la atención, siempre con su motivo     * marcado en un caso
 «Podría ser» es una sugerencia: cuenta indicios y da otra explicación normal.
-  jano demo                    Comprueba JANO con datos inventados y te deja probarlo
+  jano demo                    Compruébalo con datos inventados
 
 Los límites están en config/jano.conf y se cambian en ~/.config/urb-tools/jano.conf
 EOF

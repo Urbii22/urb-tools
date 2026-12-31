@@ -4,7 +4,7 @@
 _URB_ODIN_LOADED=1
 
 odin_help() {
-    cat <<'EOF'
+    ui_wrap <<'EOF'
 urb odin <pregunta> — ODÍN · Asistente (también: urb god ask, urb odi)
 
   Dices qué quieres hacer y te enseña el comando de URB que lo hace, sacado
@@ -45,15 +45,13 @@ _odin_none() {
 }
 
 _odin_print() {
-    local i max="$1" width text
+    local i max="$1"
     ui_term_size
-    width=$(( UI_COLS > 100 ? 92 : UI_COLS - 6 )); (( width < 30 )) && width=30
     printf '\n'
     for (( i = 0; i < ${#ODIN_CMD[@]} && i < max; i++ )); do
         printf '  %s%d%s  %s%s%s\n' "$T_KEY" "$((i+1))" "$C_RESET" "$T_ACCENT" "${ODIN_CMD[i]}" "$C_RESET"
-        text="${ODIN_TEXT[i]} (${ODIN_FROM[i]})"
-        while IFS= read -r text; do printf '     %s%s%s\n' "$T_DIM" "$text" "$C_RESET"; done < <(fold -s -w "$width" <<<"$text")
-    done
+        printf '     %s%s (%s)%s\n' "$T_DIM" "${ODIN_TEXT[i]}" "${ODIN_FROM[i]}" "$C_RESET"
+    done | ui_wrap $(( UI_COLS > 98 ? 98 : UI_COLS ))
     printf '\n'
 }
 

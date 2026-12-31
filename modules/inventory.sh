@@ -126,7 +126,8 @@ red_report() {
         fnd_read "$f" && (( ${#F_EVIDENCE[@]} == 0 )) && bare+=("$F_ID")
     done < <(fnd_files "$LAB_ROOT")
     (( ${#bare[@]} )) && msg_warn "Findings without evidence: ${bare[*]}  (urb red findings evidence <ID> <file>)" >&2
-    URB_REPORT_MAP="$map" "$py" -B "$URB_HOME/lib/investigation.py" "$action" "$LAB_ROOT" "$@"
+    URB_REPORT_MAP="$map" "$py" -B "$URB_HOME/lib/investigation.py" "$action" "$LAB_ROOT" "$@" | ui_wrap
+    return "${PIPESTATUS[0]}"
 }
 
 # --- Servicios ----------------------------------------------------------------------
