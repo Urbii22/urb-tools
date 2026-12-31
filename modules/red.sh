@@ -204,7 +204,7 @@ red_lab() {
             ;;
         use|select)
             [[ $# -eq 1 ]] || { msg_err "Usage: urb red lab use <name>"; return 2; }
-            path="$(lab_by_name "$1")" || { msg_err "${LAB_ERR}"; msg_dim "    See: urb red lab list"; return 1; }
+            path="$(lab_by_name "$1")" || { lab_by_name "$1" >/dev/null; msg_err "${LAB_ERR}"; msg_dim "    See: urb red lab list"; return 1; }
             lab_active_set "$path" || return 1
             msg_ok "Active lab: $(lab_name "$path") (${path})"
             old="$(lab_target_get "$path" 2>/dev/null)" || old=""
@@ -220,7 +220,7 @@ red_lab() {
         path)
             (( $# <= 1 )) || { msg_err "Usage: urb red lab path [<name>]"; return 2; }
             if [[ $# -eq 1 ]]; then
-                path="$(lab_by_name "$1")" || { msg_err "${LAB_ERR}"; return 1; }
+                path="$(lab_by_name "$1")" || { lab_by_name "$1" >/dev/null; msg_err "${LAB_ERR}"; return 1; }
             else
                 _red_require_lab || return 1
                 path="$LAB_ROOT"

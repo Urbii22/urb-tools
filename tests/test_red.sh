@@ -113,6 +113,8 @@ test_red_lab_new_and_select() {
     assert_eq "$(_URB red lab path)" "$HOME/urb-labs/box1"
     assert_eq "$(_URB red lab path box2)" "$HOME/urb-labs/box2"
     assert_status 1 _URB red lab use nope
+    assert_contains "$(_URB red lab use nope 2>&1)" 'lab not found: nope'
+    assert_contains "$(_URB red lab path nope 2>&1)" 'lab not found: nope'
     assert_status 2 _URB red lab new '../evil'
     assert_status 2 _URB red lab new ok --target '10.0.0.1;id'
     [[ ! -e "$HOME/urb-labs/ok" ]] || _fail "lab created despite invalid target"
