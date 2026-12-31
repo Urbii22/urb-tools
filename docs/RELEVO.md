@@ -38,7 +38,9 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Integración:** revisada en WSL con las cuatro piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
-**Siguiente paso:** revisar `feat/integracion` en Kali con la guía de abajo. Si va bien y el autor lo pide, unirla a `main`.
+**Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos en esta rama, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio) y le gusta.
+**Pruebas de las correcciones (WSL):** 325 de 327. Faltan por repetir solas `test_sessions_states_attached_detached_none` y `test_lifecycle_detach_exit_ctrl_d_external_and_server_loss`, que otras veces han fallado por la carga del equipo.
+**Siguiente paso:** repetir esas dos pruebas (`bash tests/run.sh sessions`), unir `feat/integracion` en `feat/civilizaciones`, pasar allí la suite, anotar las correcciones en `DIARIO.md` y, si el autor lo pide, llevarlo a `main`.
 
 ## Guía de revisión en Kali
 
