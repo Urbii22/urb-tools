@@ -284,6 +284,7 @@ _ari_result_word() {
 }
 
 ariadna_main() {
+    ui_tool red '▣'      # el laberinto
     local action="${1:-}" text=0 paths=0 ref="" ARI_RESULT
     local -a opt=()
     case "$action" in -h|--help|help|ayuda) ariadna_help; return 0 ;; demo) shift; demo_main ariadna "$@"; return $? ;; esac

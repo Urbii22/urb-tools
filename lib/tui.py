@@ -59,11 +59,15 @@ def fold(line, room):
 class Canvas:
     """Una pantalla: colores del tema, texto, preguntas y páginas largas."""
     NAME = "URB"
+    SIGNS = {"JANO": ("◐◑", "IANVS"), "VULCANO": ("▟▙", "VVLCANVS")}    # sus dos caras y el yunque
 
     def __init__(self, window):
         self.window, self.note = window, ""
         self.utf8 = os.environ.get("URB_ASCII", "0") != "1" and "UTF" in (os.environ.get("LC_ALL") or os.environ.get("LC_CTYPE") or os.environ.get("LANG") or "").upper()
         self.marker = os.environ.get("URB_MARKER", "▸")[:1] or "▸"
+        self.band = {"greek": "╔╗╚╝", "roman": "╥╥╥╥", "norse": "╱╲╱╲"}.get(os.environ.get("URB_ORNAMENT", "none"), "") if self.utf8 else ""
+        sign, self.ancient = self.SIGNS.get(self.NAME, ("", "")) if self.band else ("", "")
+        self.label = f"{sign} {self.NAME}" if sign else self.NAME
         self.paint()
 
     # --- Colores del tema activo ---
@@ -102,16 +106,15 @@ class Canvas:
 
     def head(self, title, right, color="dim"):
         """La cabecera: herramienta, título, el adorno del entorno si cabe y el estado."""
-        wide, left = self.window.getmaxyx()[1], len(self.NAME) + 1
+        wide, left = self.window.getmaxyx()[1], len(self.label) + 1
         title = " · " + cut(title, wide - left - 7 - len(right))
-        self.put(0, 0, " " + self.NAME, "title")
+        self.put(0, 0, " " + self.label, "title")
         self.put(0, left, title)
-        band = {"greek": "╔╗╚╝", "roman": "╥╥╥╥", "norse": "╱╲╱╲"}.get(os.environ.get("URB_ORNAMENT", "none"), "")
         start = left + sum(map(width, title)) + 1
-        name = " IANVS" if band[:1] == "╥" else ""
+        name = f" {self.ancient}" if self.ancient else ""
         gap = wide - len(right) - 2 - start - len(name)
-        if band and self.utf8 and gap >= 8:
-            self.put(0, start, band * (gap // 4) + name, "label")
+        if self.band and gap >= 4:
+            self.put(0, start, self.band * (gap // 4) + name, "label")
         self.put(0, wide - len(right) - 1, right, color)
 
     def keys(self, y, pairs):
@@ -157,8 +160,8 @@ class Canvas:
             shown = [part for line in lines for part in fold(line, wide - 3)]
             room = height - 4
             top = max(0, min(top, len(shown) - room))
-            self.put(0, 0, f" {self.NAME}", "title")
-            self.put(0, len(self.NAME) + 1, " · " + title)
+            self.put(0, 0, f" {self.label}", "title")
+            self.put(0, len(self.label) + 1, " · " + title)
             for number, line in enumerate(shown[top:top + room]):
                 self.put(2 + number, 1, line, "label" if line.endswith(":") else "plain")
             more = f"{top + 1}–{min(len(shown), top + room)} de {len(shown)} · ↑ ↓ mover · " if len(shown) > room else ""

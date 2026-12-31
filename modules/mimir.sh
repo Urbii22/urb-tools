@@ -69,7 +69,7 @@ _mim_draw() {
     (( MIM_SEL >= visible )) && first=$(( MIM_SEL - visible + 1 ))
     count="${MIM_TOTAL} resultados"; (( MIM_TOTAL == 1 )) && count="1 resultado"
     (( MIM_TOTAL > n )) && count="${n} de ${MIM_TOTAL}: concreta la búsqueda"
-    ui_head 1 2 "$w" "${G_DIAM} URB ${G_ARROW} MÍMIR ${G_SEP} Memoria"
+    ui_head 1 2 "$w" "${G_DIAM} URB ${G_ARROW} MÍMIR ${G_SEP} Memoria" "MÍMISBRUNNR"
     ui_box 2 2 "$w" "$h" "${MIM_QUERY:-Lo más reciente} ${G_SEP} ${count}"
     if (( n == 0 )); then
         ui_fit line "Sin resultados. Pulsa / para buscar otra cosa." "$inner"
@@ -197,6 +197,7 @@ _mim_screen() {
 }
 
 mimir_main() {
+    ui_tool god '≋'      # el pozo
     local text=0 limit=50
     case "${1:-}" in
         -h|--help|help|ayuda) mimir_help; return 0 ;;

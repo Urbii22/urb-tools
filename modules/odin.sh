@@ -44,10 +44,15 @@ _odin_none() {
     msg_warn "El manual no tiene nada claro sobre eso. Prueba con otras palabras o abre: urb manual"
 }
 
+# ODÍN, con su ojo delante si el estilo es mítico
+_odin_name() { [[ "$URB_ORNAMENT" == none ]] || ! urb_is_utf8 || printf '%s ' "$G_DIAM"; printf 'ODÍN'; }
+
 _odin_print() {
-    local i max="$1"
+    local i max="$1" band
     ui_term_size
+    ui_ornament band $(( (UI_COLS > 98 ? 98 : UI_COLS) - 24 ))
     printf '\n'
+    [[ -n "$band" ]] && printf '  %s%s · Asistente%s %s%s%s\n\n' "$T_TITLE" "$(_odin_name)" "$C_RESET" "$T_BORDER" "$band" "$C_RESET"
     for (( i = 0; i < ${#ODIN_CMD[@]} && i < max; i++ )); do
         printf '  %s%d%s  %s%s%s\n' "$T_KEY" "$((i+1))" "$C_RESET" "$T_ACCENT" "${ODIN_CMD[i]}" "$C_RESET"
         printf '     %s%s (%s)%s\n' "$T_DIM" "${ODIN_TEXT[i]}" "${ODIN_FROM[i]}" "$C_RESET"
@@ -77,6 +82,7 @@ _odin_choose() {
 }
 
 odin_main() {
+    ui_tool god '◉'      # el ojo que le queda
     local text=0 max=5 question
     local -a ODIN_CMD ODIN_WRITE ODIN_TEXT ODIN_FROM
     # Sola o con opciones; dentro de una pregunta es una palabra más
@@ -97,7 +103,7 @@ odin_main() {
     if [[ -z "${question//[[:space:]]/}" ]]; then
         (( text )) && { odin_help; return 2; }
         while :; do
-            ui_prompt question "ODÍN · ¿Qué quieres hacer? (Enter sale)" || return 0
+            ui_prompt question "$(_odin_name) · ¿Qué quieres hacer? (Enter sale)" || return 0
             [[ -n "${question//[[:space:]]/}" ]] || return 0
             _odin_search "$question"; case $? in 0) break ;; 127) return 127 ;; esac
             _odin_none
