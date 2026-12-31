@@ -24,7 +24,7 @@ _cleanup_sockets() {
 # _pty SALIDA "comando" función_de_teclas
 _pty() {
     local out="$1" cmd="$2" keys="$3"
-    ( "$keys" ) | TERM=xterm-256color timeout 45 script -qfec "stty rows 30 cols 110; $cmd; echo URB_RC=\$?" "$out" >/dev/null 2>&1
+    ( _type "$keys" "$out" ) | TERM=xterm-256color timeout 45 script -qfec "stty rows 30 cols 110; $cmd; echo URB_RC=\$?" "$out" >/dev/null 2>&1
 }
 _rc_of() { grep -a -o 'URB_RC=[0-9]*' "$1" | tail -n 1 | cut -d= -f2; }
 
@@ -258,7 +258,7 @@ test_new_windows_inherit_profile_environment() {
     tmux -L "$URB_RED_SOCKET" new-window -d -t red: -c "$HOME"
     sleep 2
     tmux -L "$URB_RED_SOCKET" send-keys -t red:2 'echo "$URB_PROFILE|$URB_PROFILE_TAG" > "$HOME/w2.txt"' Enter
-    sleep 1.5
+    local i; for (( i = 0; i < 100; i++ )); do [[ -s "$HOME/w2.txt" ]] && break; sleep 0.1; done
     assert_eq "$(cat "$HOME/w2.txt" 2>/dev/null)" "red|RED"
     _cleanup_sockets
 }

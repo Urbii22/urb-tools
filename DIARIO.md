@@ -622,6 +622,213 @@ Decisión de Diego: todo lo que hay hasta hoy es la **1.0** (tag `v1.0`), base p
 |---|---|---|---|---|
 | Versión 1.0 en `urb version`, `urb about`, ayuda y dashboard | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali: `urb version` → `URB-Tools 1.0` |
 
+## 2026-12-30 · MÍMIR y nombres de herramienta (rama `feat/mimir`)
+
+Primera pieza de la 2.0. No sube `URB_VERSION`: la 1.1 se cierra cuando esté probada en Kali.
+
+- **Nombres:** `commands/tools.names` es la única lista. De ahí salen el lanzador, `urb help`, la paleta, el autocompletado y los alias de la Zsh de URB. Un comando existente siempre gana. Las demás herramientas se añadirán cuando funcionen.
+- **Apunte sin procesos:** la Zsh de URB hace una sola escritura por comando en un fichero y `mimir` lo pasa a SQLite al abrirse. Medido en WSL: 0,8 ms por comando. Se descartó lanzar Python tras cada comando por el coste.
+- **Claves:** el filtro actúa antes de escribir en disco. Prefiere no apuntar un comando inocente a guardar una contraseña.
+- **Decisiones de diseño:** textos en español como en la especificación, sin importar el historial anterior, 20.000 comandos como tope y fuera de `urb backup`.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Nombres, cortos y alias (`urb mimir`, `urb mim`, `urb god recall`) | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Apunte de comandos, pausa y filtro de claves | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL (pty) · ⏳ Kali |
+| Búsqueda en comandos, notas y tareas | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Pantalla (`Enter`, `i`, `f`, `x`, `/`) a 80×24 | ✅ | ✅ WSL tmux | ⏳ Kali | ✅ WSL tmux · ⏳ QTerminal |
+
+Resultado (WSL): 248/248 tests, 16 de ellos nuevos · `shellcheck -S warning` sin avisos · instalación en un HOME temporal y uso dentro de un `urb god` real.
+
+**Pendiente de probar en Kali:**
+
+```bash
+cd ~/urb-tools && git fetch && git switch feat/mimir && ./install.sh
+urb god
+ls /tmp                  # dentro de GOD: algo que funciona
+ls /no-existe            # algo que falla
+ echo privado            # con un espacio delante: no debe salir
+mimir                    # Enter deja escrito; i va a la carpeta; f; x; q
+mimir estado
+```
+
+## 2026-12-30 · ODÍN sin IA (rama `feat/odin`, encima de `feat/mimir`)
+
+Buscador del manual: se pregunta con palabras propias y devuelve comandos de URB. Es la parte de ODÍN que debe funcionar siempre. **No incluye** proveedores de IA, conversación ni cambios de ajustes.
+
+- Los comandos salen de `docs/COMMANDS.md`, `docs/EXAMPLES.md` y `docs/ATAJOS.md`, agrupados por orden. `commands/odin.words` tiene las palabras equivalentes.
+- **Acierto medido:** con las 24 preguntas de `tests/fixtures/odin_preguntas.txt`, 22 a la primera y 24 entre las tres primeras. Se ajustó con ellas. Con 12 preguntas nuevas, sin ajustar después: 9 a la primera y 10 entre las tres primeras. Fallan «completar una tarea» y «dónde guardo una vulnerabilidad».
+- El manual mejora de paso: tabla de acciones en `urb logs` y comentarios en el ejemplo de BLUE.
+- MÍMIR y ODÍN comparten la entrega a la Zsh (`_urb_pick`, `tool_deliver`).
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `odin <pregunta>`, IDs y enlace con MÍMIR | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+
+Resultado (WSL): 252 tests, 4 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+**Pendiente de probar en Kali**, dentro de `urb god`:
+
+```bash
+odin comparar dos escaneos        # Enter deja el comando escrito
+odin crear un laboratorio nuevo   # se corta en el hueco del nombre
+odin                              # pregunta tras pregunta
+```
+
+## 2026-12-30 · ARIADNA y `recon web` (rama `feat/ariadna`, encima de `feat/odin`)
+
+Mapa de la auditoría en RED: equipos y puertos de nmap, páginas web enlazadas, hallazgos y pasos a mano. **No incluye** AQUILES ni JANO: `Enter` abre el camino para trabajarlo a mano y apuntar el resultado.
+
+- El mapa se deduce cada vez de los ficheros del laboratorio, así que volver a escanear no duplica. `<lab>/ariadna/campaign.json` guarda solo lo que añade la persona.
+- Un puerto se atenúa solo si otro escaneo completo lo miró y no lo encontró. El nmap real descubrió un caso que las pruebas no cubrían: con `--open`, omite el equipo entero si ya no tiene nada abierto. Corregido y con prueba.
+- `recon web` solo hace `GET` a páginas enlazadas del objetivo, con topes de páginas, velocidad y tiempo. Respeta el alcance.
+- **Límite:** el alcance de ARIADNA afecta al mapa y a `recon web`, no a `urb red recon` ni a `urb scan`.
+- `urb red report` avisa de los hallazgos sin evidencia y admite `--map`.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Mapa, pasos, alcance, caminos y exportar | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux y nmap real · ⏳ Kali |
+| `urb red recon web` | ✅ | ✅ WSL | ⏳ Kali | ✅ web de prueba local · ⏳ aplicación real |
+| `report --map` y aviso de evidencias | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL): 260 tests, 8 de ellos nuevos · `shellcheck -S warning` sin avisos · instalación en un HOME temporal.
+
+## 2026-12-30 · Revisión de la integración (rama `feat/ariadna`)
+
+Prueba conjunta de las tres piezas en WSL. Aguantan la actualización desde 1.0 y la vuelta atrás sin perder datos, `urb update apply`, un mapa dañado, la falta de ficheros o de Python y 20 escrituras a la vez. Fallaban tres enlaces, ya corregidos:
+
+- `urb mimir`, `urb odin` y la paleta también dejan el comando escrito en la terminal de URB. Antes solo lo hacían `mimir` y `odin`.
+- ODÍN encuentra las órdenes de MÍMIR. **Acierto medido** con 29 preguntas: 26 a la primera y las 29 entre las tres primeras.
+- `urb red recon` avisa si el objetivo está fuera del alcance de ARIADNA o el permiso ha terminado, sin impedir el escaneo. `urb scan` sigue sin mirarlo.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Entrega desde `urb …` y la paleta | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| ODÍN con las órdenes de MÍMIR | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Aviso de alcance en `recon` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con nmap real · ⏳ Kali |
+
+Resultado (WSL): 262 tests, 2 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+**Al integrar en `main`:** merge normal de `feat/ariadna`, que contiene las otras dos. Con «Squash and merge» rama a rama, la segunda da conflicto. **Al actualizar:** cerrar y abrir de nuevo GOD, RED y BLUE; una sesión abierta antes no tiene los nombres nuevos.
+
+## 2026-12-30 · JANO, la línea temporal de un caso (rama `feat/jano`, encima de `feat/ariadna`)
+
+`urb jano` convierte lo importado en BLUE en hechos con su hora, su motivo y los registros de los que salen. Reglas fijas, sin IA ni red.
+
+- **Heredado:** workspaces, importación de Windows y Linux, casos y evidencias de BLUE. **Modificado:** la base pasa al formato 2, con copia previa. **Creado:** fuentes `pcap` y `web`, listas propias, motor de hechos, pantalla, historia del caso y ajuste de relojes.
+- **Decisiones:** `tshark` es opcional y va sin root. No se guardan contenidos de formularios ni valores de parámetros. Los límites están en `config/jano.conf`. Una sugerencia aceptada sale en el informe como hipótesis.
+- **Medido en WSL:** una captura inventada de 359 MB (44.471 registros) se importa en 16 s y los hechos se calculan en 3 s. La captura de tráfico normal, también inventada, no marca nada.
+- **Fallos encontrados al probar:** 99 s de cálculo con esa captura, un nombre de servidor con «|» que rompía JANO y una línea web que bloqueaba la importación. Los tres corregidos y con prueba.
+- **Fuera por ahora:** la tecla `v` (crear regla), porque VULCANO no existe todavía, y `odin explícame`, que necesita IA.
+- **Capturas reales:** dos ejercicios de malware-traffic-analysis.net con solución publicada, analizados antes de leerla. No se guardan en el repositorio.
+
+| Captura | Qué dice la solución | Qué saca JANO |
+|---|---|---|
+| [2024-09-04](https://malware-traffic-analysis.net/2024/09/04/index.html), Koi Stealer | DESKTOP-RNVO9AT llama a 79.124.78.197 desde las 17:35 | Lo mismo: cada 78 s, 44 veces, con 4 indicios. 5 hechos de 5.091 paquetes |
+| [2026-02-28](https://malware-traffic-analysis.net/2026/02/28/index.html), NetSupport RAT | DESKTOP-TEYQ2NR llama a 45.131.214.85:443 desde las 19:55 | Lo mismo: cada 60 s, 264 veces, con 3 indicios. 6 hechos de 15.512 paquetes |
+
+- **Lo que corrigieron:** la llamada de NetSupport salía sin sugerencia y una de Microsoft sí la llevaba, un suceso se contaba dos veces, el controlador de dominio salía con un nombre técnico de DNS, los restos de conexiones cerradas parecían intentos nuevos y las visitas normales de Windows llenaban la pantalla. La captura inventada `balizas` reproduce los cinco casos.
+- **Límite:** los límites se ajustaron mirando estas dos capturas, así que no miden el acierto en otras. La telemetría de Microsoft sigue saliendo como periódica, sin sugerencia. JANO no saca el usuario de Windows ni la MAC, que las soluciones sí dan. En la primera captura, la web que la solución considera probablemente relacionada queda dentro de «navega por 29 sitios».
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Migración de BLUE al formato 2 | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali, con un workspace de la 1.0 |
+| Hechos de logs, web y capturas | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux y 2 capturas reales · ⏳ Kali |
+| Listas propias (`urb blue iocs`) | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Unión de fuentes y relojes | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Pantalla, historia y evidencias | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux · ⏳ Kali |
+| Abrir en Wireshark | ✅ | ✅ WSL, con un Wireshark simulado | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL, con tshark 4.6.4): 285 tests, 23 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+La revisión en Kali se hace ahora con `urb demo`: ver la última entrada.
+
+## 2026-12-30 · Web preparada para la 2.0 (rama `feat/web-2.0`, encima de `feat/jano`)
+
+La web conserva su diseño y añade las herramientas de la 2.0. **No está publicada:** Pages despliega lo que llegue a `main` en `site/`, así que se integra después de `feat/jano` y de la revisión en Kali.
+
+- **Creado:** `herramientas.html`, `assets/og.png` (imagen al compartir el enlace) y los adornos de cada entorno: trenzado y runas en GOD, greca en RED y columnas en BLUE. Son dibujos de la web; la aplicación todavía no los tiene.
+- **Modificado:** menú y pie de todas las páginas, terminal animada de la portada, tres flujos nuevos, «Tus datos» en Seguridad, `python3` y `tshark` en Instalar y los módulos de la 1.0 que faltaban (paleta, workspaces, notas y tareas, temas, copias y actualización).
+- **Estado visible:** ODÍN, MÍMIR, ARIADNA y JANO salen como «Disponible». AQUILES, VULCANO y TÁRTARO, como «En desarrollo», sin comandos ni demo. Al terminar una pieza hay que buscar `stt-dev` en `site/`, cambiar la etiqueta y añadir su ejemplo.
+- **Ejemplos:** en `herramientas.html` son salidas reales de WSL con datos inventados, ajustadas al ancho. La frase de PC-07 sale de la prueba de JANO con la captura `incidente`. En la portada, la escena de RED es ilustrativa.
+
+| Feature | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Página de herramientas, flujos, seguridad y resto de textos | ✅ | ✅ Chrome headless a 1280 px; herramientas y flujos, también a 390 px | ⏳ al integrar en `main` |
+| Terminal de la portada con las cuatro herramientas | ✅ | ✅ Chrome headless, tres escenas a 1280 y 390 px | ⏳ |
+| Enlaces, anclas y cierre de etiquetas | ✅ | ✅ 7 páginas, sin fallos | ⏳ |
+| Imagen al compartir | ✅ | ⏳ solo se puede ver con la web publicada | ⏳ |
+
+Resultado (WSL): 285 tests en verde. En esta pasada no había `tshark`, así que las pruebas de JANO con capturas se saltaron; el código de la aplicación no cambia en esta rama.
+
+**Repaso del mismo día:**
+
+- Herramientas dice «Cuatro herramientas listas. Tres en camino.» y ya no repite los nombres en una tabla final.
+- La portada cuenta para qué sirven las herramientas nuevas, en vez de «escrita en Bash».
+- Flujos usa cinco pestañas. Los enlaces directos, como `flujos.html#incidente`, abren la suya.
+- En móvil los ejemplos tienen su propia versión estrecha. En Herramientas es la misma salida con otros cortes de línea y algún texto resumido; en la portada, las líneas están abreviadas.
+- Comprobado en Chrome headless a 1280 y 390 px: ninguna línea cortada en las tres escenas, ningún ejemplo con desplazamiento lateral y el cambio de pestaña funciona.
+- Pendiente de mirar en QTerminal: `○` (no funcionó) y `◌` (sin probar) de ARIADNA casi no se distinguen en la web.
+
+**Para verla en local**, desde la raíz del repositorio y en `http://127.0.0.1:8090`:
+
+```bash
+python3 -m http.server 8090 --bind 127.0.0.1 --directory site
+```
+
+## 2026-12-30 · Propuesta de rediseño de la web (rama `feat/web-rediseno`, encima de `feat/web-2.0`)
+
+Segunda versión de la web, para elegir entre las dos. Vive en `web-rediseno/`, aparte de `site/`, así que Pages no la publica aunque llegue a `main`.
+
+- **Idea:** los dioses y héroes que dan nombre a las herramientas aparecen como grabados antiguos en mapa de bits, en negro sobre el color de cada entorno.
+- **Creado:** cuatro páginas (`index`, `manual`, `seguridad` e `instalar`) que reúnen el contenido de las siete actuales, un buscador de muestra de ODÍN con 22 comandos, el hilo de ARIADNA que se dibuja al bajar y un filtro de comandos en el manual.
+- **Imágenes:** ocho obras de dominio público o CC0, con autor y enlace en el pie. No son capturas de la aplicación.
+- **Ejemplos:** salidas reales con datos inventados, ajustadas al ancho. El registro en bruto de JANO es ilustrativo.
+
+| Feature | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Cuatro páginas, enlaces y anclas | ✅ | ✅ Chrome headless a 320, 390, 768, 1280 y 1440 px, sin desbordes | No: es una propuesta |
+| Buscador de ODÍN, pestañas y filtro | ✅ | ✅ Chrome headless, sin errores de JavaScript | No |
+| Botones de copiar | ✅ | ⏳ probar con un clic | No |
+
+Si se elige, sustituye a `site/`: faltan la imagen al compartir y redirecciones desde las páginas antiguas (`herramientas`, `flujos`, `comandos`…).
+
+**Para verla en local**, en `http://127.0.0.1:8091`:
+
+```bash
+python3 -m http.server 8091 --bind 127.0.0.1 --directory web-rediseno
+```
+
+**Elegida por el autor el mismo día.** El rediseño pasa de `web-rediseno/` a `site/` y sustituye a la web anterior. Para verla en local, usar ahora `--directory site`.
+
+- `entornos`, `herramientas`, `flujos` y `modulos` redirigen a las páginas nuevas y conservan el destino (`flujos.html#incidente` abre esa tarea). Comprobado en Chrome headless.
+- Imagen para compartir nueva, `site/img/og.png`. Falta verla en un enlace real.
+
+**Publicada el mismo día** en https://urbii22.github.io/urb-tools/ (`main`, `b9ad94c`), por decisión del autor solo con `site/` y el README.
+
+- `main` no tiene ODÍN, MÍMIR, ARIADNA ni JANO, así que allí la web los marca como «Próximamente» y la muestra de ODÍN usa 18 comandos que sí existen en la 1.0.
+- **Esta rama conserva la versión completa, con «Disponible».** Al integrarla en `main`, `site/` y el README quedan correctos sin tocar nada.
+- README: imagen y enlaces a la web, BLUE y los módulos que faltaban en la tabla, y la sección de BLUE fuera de «Instalación», donde partía las instrucciones.
+- Comprobado: los 22 archivos publicados son idénticos a los de `main`. Tests de `main` en WSL: 232 en verde; ShellCheck, 0 avisos.
+- Pendiente: probar los botones de copiar con un clic y ver la imagen al compartir el enlace.
+
+## 2026-12-30 · Web: demo real y más protagonismo para la 1.0
+
+Rama `feat/web-portada`, publicada en `main` (`78db2f5`). Responde a una revisión externa: la portada daba más peso a lo pendiente que a lo que ya funciona.
+
+| Pieza | Código | Comprobado | Publicado |
+|---|---|---|---|
+| Demo de Panel, GOD, RED y BLUE (`site/demo.js`, `site/demo/`) | ✅ | ✅ Chrome a 320, 390, 1280 y 1920 px; teclado, sin animaciones y sin JavaScript | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+| Portada reordenada, versión 1.0 y GitHub en la cabecera | ✅ | ✅ 213 enlaces, sin errores | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+| Página «Lo que viene» (`site/viene.html`): la portada baja de 16,6 a 7,4 pantallas a 1440 px | ✅ | ✅ 320, 390 y 1440 px; los enlaces antiguos a cada herramienta llevan a ella | ✅ GitHub Pages, probado en la web real a 390 y 1280 px |
+
+Las grabaciones son sesiones reales de la 1.0 en WSL, con usuario, equipo, red y accesos inventados. Falta repetirlas en Kali.
+
+Fallos de la 1.0 vistos al grabar, sin corregir:
+
+- `urb monitor`: a 80 columnas la fila de RAM se sale del recuadro y pisa la siguiente. `modules/monitor.sh` no recorta esa línea.
+- `urb scan`: con menos de 64 columnas, la línea de progreso ocupa dos filas y se repite en cada fotograma.
+
 ## 2026-12-30 · Corrección de la 1.0: `urb scan -p` con perfiles que ya eligen puertos
 
 Rama `fix/scan-quick-puertos`, desde `main`. Fallo heredado de la 1.0, visto al preparar `urb demo`.
@@ -633,3 +840,80 @@ Rama `fix/scan-quick-puertos`, desde `main`. Fallo heredado de la 1.0, visto al 
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|
 | `urb scan -p` con `quick`, `full` y `udp` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con nmap real (`quick` y `full`) · ⏳ Kali: `urb scan 127.0.0.1 -P quick -p 22` |
+
+## 2026-12-30 · `urb demo` y todo en una rama (rama `feat/demo`)
+
+`feat/demo` reúne MÍMIR, ODÍN, ARIADNA, JANO, la web nueva y lo último de `main`. Instalando esta rama se prueba todo, y a `main` se llega con un solo merge, sin conflictos.
+
+- **Creado:** `urb demo` y `urb <herramienta> demo`. Comprueban cada pieza con los comandos normales de URB y abren una terminal con datos inventados para probarla a mano. Petición del autor, añadida al alcance de la 2.0.
+- **Decisión:** la demo tiene su propio inicio en una carpeta temporal, con las variables justas. No ve los datos del usuario ni su `~/.zshrc`. Las pruebas comparan el contenido del inicio antes y después.
+- **Modificado:** las capturas inventadas pasan de `tests/fixtures/` a `lib/demo_captures.py`, porque ahora las usan las pruebas y la demo.
+- **Web:** la portada enseña como disponibles ODÍN, MÍMIR, ARIADNA y JANO y conserva la demostración de la 1.0. `viene.html` se queda con AQUILES, VULCANO y TÁRTARO. Se publicará al llegar a `main`.
+- **Corregido de paso:** `urb scan -p` con perfiles que ya eligen puertos, un fallo de la 1.0. Ver la entrada anterior.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `urb demo` y sus cuatro demos | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Web unida con `main` | ✅ | ✅ enlaces y anclas, y Chrome headless a 1280 y 500 px sin desbordes | — | ⏳ al llegar a `main` |
+
+Resultado (WSL, con tshark 4.6.4): 294 tests, 9 de ellos nuevos · `shellcheck -S warning` sin avisos.
+
+### Guía de revisión en Kali
+
+```bash
+git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
+git fetch origin
+git switch feat/demo && git pull
+sudo apt install tshark wireshark        # para las capturas de JANO
+./install.sh
+bash tests/run.sh
+urb demo                                 # comprueba las cuatro; luego elige 1, 2, 3 y 4
+```
+
+En cada una, `Enter` lanza la primera orden y `guia` recuerda qué probar. Lo que la demo no puede mirar por ti:
+
+- En QTerminal no se corta nada a 80×24, y `q` y `Ctrl+C` devuelven la terminal intacta.
+- `Enter` en ODÍN y MÍMIR deja el comando escrito sin lanzarlo.
+- En JANO, `w` sobre un hecho `[PCAP]` abre Wireshark en ese punto.
+- `○` y `◌` se distinguen bien en ARIADNA.
+
+Con tus datos, solo si tienes un workspace de BLUE de la 1.0. Se migra solo y deja una copia `.bak` al lado:
+
+```bash
+urb blue workspace use <nombre>
+urb blue status
+```
+
+## 2026-12-31 · Revisión en Kali y correcciones (rama `feat/demo`)
+
+Claude Code, a petición del autor, instaló `56545a2` en Kali y siguió la guía anterior. Las cuatro demos, `urb scan -p` con `quick` y `full`, Wireshark desde JANO y la entrada y salida de GOD, RED y BLUE funcionan. No había datos de la 1.0 con los que probar la migración de BLUE.
+
+| Lo que salió | Causa | Corrección |
+|---|---|---|
+| 4 pruebas fallan, también en `main` | `script` usa la shell del usuario, zsh en Kali, y están escritas para Bash | `tests/run.sh` fija Bash |
+| Textos y avisos cortados a 80 columnas | La terminal partía las palabras y los avisos solo tenían una línea | `ui_wrap` parte por palabras y los avisos largos usan dos líneas |
+| El principio de la ayuda de ARIADNA no se veía | Tiene más líneas que la pantalla | Se abre con `less` si no cabe |
+| ODÍN falla 4 de 15 preguntas y en otras 3 responde bien en tercer lugar | Solo conocía las palabras del manual | Palabras habituales de cada comando en `commands/odin.words` |
+
+- **Pruebas de pantalla:** tecleaban a tiempo fijo y en un equipo cargado fallaban al azar, también en `main`. Ahora esperan a la pantalla.
+- **Medida de ODÍN:** las 7 preguntas de Kali ya salen a la primera, pero se han usado para ajustarlo. Con 20 distintas, el comando correcto sale primero 11 veces (antes 5) y entre los tres primeros 16 (antes 9). Están en `tests/fixtures/odin_sin_ajustar.txt` y no deben usarse para elegir palabras.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| `urb demo`, MÍMIR, ODÍN, ARIADNA y JANO | ✅ | ✅ WSL y Kali | ✅ Kali (`56545a2`) | ✅ Kali en tmux · ⏳ QTerminal |
+| `urb scan -p` con `quick` y `full` | ✅ | ✅ | ✅ Kali | ✅ Kali, también `udp` |
+| Correcciones de esta entrada | ✅ | ✅ WSL y Kali | ⏳ confirmar con `urb about` | ✅ WSL tmux 80×24 · ⏳ Kali |
+
+Resultado (WSL, sin tshark): 298 tests, 4 de ellos nuevos · `shellcheck -S warning` sin avisos. Las pruebas de JANO con capturas se saltan sin `tshark`; en Kali sí se ejecutan.
+
+**Segunda pasada en Kali, lanzada por el autor:** 298 de 298 pruebas y `urb scan 127.0.0.1 -P udp -p 53 --sudo` sin error de nmap. Con esto el autor decide unir `feat/demo` a `main`.
+
+Falta en Kali:
+
+```bash
+git switch main && git pull && ./install.sh
+urb about                                # rama main
+urb demo                                 # en ARIADNA pulsa ? y e; en JANO, s y w
+```
+
+En QTerminal: que `○` y `◌` se distingan en ARIADNA y que `w` en JANO muestre el paquete en Wireshark.

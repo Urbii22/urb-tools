@@ -15,7 +15,7 @@ auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los dato
 
 ---
 
-## Características (base 1.0)
+## Características
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
@@ -32,20 +32,13 @@ auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los dato
 | **Workspaces y paneles** (`urb ws`, `urb layout`) | ✅ operativo | Montan varios paneles en una pestaña de QTerminal, cada uno con su comando. Ver [Workspaces](#workspaces-urb-ws). |
 | **Paleta** (`urb palette`) | ✅ operativo | Busca cualquier acción del dashboard mientras escribes, con favoritos y recientes. |
 | **Notas y tareas** (`urb tasks`) | ✅ operativo | Notas, tareas y fragmentos, generales o de cada workspace. |
+| **ODÍN** (`urb odin`) | ✅ operativo | Dices qué quieres hacer y te da el comando del manual. |
+| **MÍMIR** (`urb mimir`) | ✅ operativo | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. |
+| **ARIADNA** (`urb ariadna`) | ✅ operativo | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
+| **JANO** (`urb jano`) | ✅ operativo | Convierte registros y capturas en una línea temporal que se entiende. |
 | **SETTINGS** (`urb config`) | ✅ operativo | Ver/editar configuración, activar/desactivar animaciones, motor de menús (propio o `fzf`), `urb doctor`. |
 
 Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`, `ip`, `ss`, `df`, `ps`, nmap o los logs reales.
-
-### Próximamente
-
-Ya funcionan en sus ramas y están en pruebas. **Todavía no vienen al instalar desde `main`:**
-
-| Herramienta | Entorno | Qué hará |
-|---|---|---|
-| **ODÍN** | GOD | Dices qué quieres hacer y te da el comando del manual. |
-| **MÍMIR** | GOD | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. |
-| **ARIADNA** | RED | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
-| **JANO** | BLUE | Convierte registros y capturas en una línea temporal que se entiende. |
 
 En desarrollo: **AQUILES** (prácticas en un laboratorio aislado), **VULCANO** (reglas de detección) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
 
@@ -517,6 +510,26 @@ Un árbol plegable con todas las sesiones abiertas, agrupadas por perfil y con s
 Pulsa **T**, elige **General** o un workspace y entra en **Notes**, **Tasks** o **Snippets**. También puedes buscar el workspace en **P** y elegir **Productivity**.
 
 En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
+
+### Probar las herramientas nuevas (`urb demo`)
+
+`urb demo` comprueba ODÍN, MÍMIR, ARIADNA y JANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
+
+### ODÍN: qué comando necesito (`urb odin`)
+
+`odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. Sin IA y sin red. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
+
+### ARIADNA: el mapa de la auditoría (`urb ariadna`)
+
+Un árbol con los equipos y puertos de nmap, las páginas de `urb red recon web`, los hallazgos y los pasos que apuntas a mano. Enseña qué funcionó, qué no y qué queda por probar, dentro del alcance autorizado. No ataca nada. [Manual de ARIADNA](docs/COMMANDS.md#ariadna--el-mapa-de-la-auditoría).
+
+### JANO: la línea temporal de un caso (`urb jano`)
+
+Convierte los registros y capturas que importas en BLUE en hechos que se entienden: «PC-07 conecta con actualiza-app.example:443 cada 60 s, 41 veces». Lo llamativo dice siempre por qué, las sugerencias dan otra explicación normal y todo vuelve al paquete o la línea original. Marcas lo importante y exportas la historia del caso. Sin IA y sin red; las capturas necesitan `tshark`. [Manual de JANO](docs/COMMANDS.md#jano--la-línea-temporal-de-un-caso).
+
+### MÍMIR: la memoria de tu terminal (`urb mimir`)
+
+`mimir ffmpeg` busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. Enseña cuál funcionó, cuándo y en qué carpeta. `Enter` lo deja escrito sin lanzarlo e `i` te lleva a la carpeta. Todo se queda en tu equipo y `mimir pausa` deja de apuntar. [Manual de MÍMIR](docs/COMMANDS.md#mímir--la-memoria-de-tu-terminal).
 
 ### Workspaces (`urb ws`)
 

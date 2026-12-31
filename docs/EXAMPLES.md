@@ -8,19 +8,19 @@ Abre `urb blue` y ejecuta dentro del perfil (sustituye la ruta por la del
 repositorio):
 
 ```bash
-workspace new soc-demo
-ingest windows ~/urb-tools/tests/fixtures/blue_windows.csv
-ingest linux ~/urb-tools/tests/fixtures/blue_linux.log --year 2026 --tz UTC
-sources
-events --id 4625
-detect rules
-detect run
-alerts
-alerts show A-001
-alerts status A-001 investigating
-cases new "Revisar autenticaciones"
-cases link C-001 --alert A-001
-cases show C-001
+workspace new soc-demo                      # crea y selecciona un workspace de investigación
+ingest windows ~/urb-tools/tests/fixtures/blue_windows.csv  # importa eventos de Windows
+ingest linux ~/urb-tools/tests/fixtures/blue_linux.log --year 2026 --tz UTC  # importa registros de Linux
+sources                                     # procedencia, hash y calidad de lo importado
+events --id 4625                            # eventos de acceso fallido
+detect rules                                # reglas disponibles
+detect run                                  # busca fuerza bruta: muchos accesos fallidos desde una IP
+alerts                                      # lista de alertas y su estado
+alerts show A-001                           # eventos que forman la alerta
+alerts status A-001 investigating           # cambia el estado de la alerta
+cases new "Revisar autenticaciones"         # abre un caso de investigación
+cases link C-001 --alert A-001              # asocia una alerta al caso
+cases show C-001                            # todo lo registrado en el caso
 ```
 
 `Ctrl+B d` desconecta la terminal. Usa `urb sessions attach blue [sesión]` para retomarla. Una coincidencia de regla
@@ -261,3 +261,40 @@ urb manual                  # este manual completo (less)
 urb manual examples         # estos ejemplos
 urb manual path             # rutas de los ficheros
 ```
+
+---
+
+## 10. Llevar el mapa de una auditoría
+
+```bash
+urb red lab new demo --target 127.0.0.1
+urb red recon initial                                # equipos y puertos
+urb red recon web                                    # páginas y formularios enlazados
+urb ariadna                                          # el mapa; la primera vez pregunta el alcance
+urb ariadna resultado 22 falla "pide clave"          # apuntar el resultado de un puerto
+urb ariadna paso "admin por defecto" --en 80/login --acceso admin
+urb ariadna caminos                                  # qué queda por probar
+urb ariadna descarta 3306 "solo escucha en local"
+urb red report generate --map                        # informe con el mapa dentro
+```
+
+Usa puertos y páginas que estén en tu mapa. ARIADNA no lanza pruebas: apunta lo que haces tú.
+
+---
+
+## 11. Reconstruir un incidente
+
+```bash
+urb blue workspace new incidente
+urb blue ingest pcap captura.pcap                    # necesita tshark
+urb blue ingest web access.log --host web.example    # Apache o Nginx
+urb blue ingest linux auth.log --tz +01:00 --year 2026
+urb blue iocs add lista.csv                          # tus IP y dominios
+urb blue cases new "PC-07 se comporta raro"
+urb jano                                             # la pantalla; ? enseña las teclas
+urb jano reloj                                       # ¿iba adelantado algún servidor?
+urb jano --texto --filtro PC-07                      # lo mismo, en texto
+urb jano exporta                                     # la historia del caso en Markdown
+```
+
+JANO dice qué pasó y cuándo, no quién tiene la culpa. Lo que sugiere es una hipótesis hasta que la compruebes.

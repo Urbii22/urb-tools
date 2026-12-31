@@ -3,6 +3,7 @@
 import csv
 import datetime as dt
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -111,7 +112,46 @@ def linux_rows(path, timezone, year):
                            clean(ssh['user']) if ssh else '', normalize_ip(ssh['ip']) if ssh else '', result, message)
 
 
-def ingest(db, workspace, kind, source, zone, year):
+# Apache y Nginx, formatos «common» y «combined», con el servidor delante o sin él
+_WEB = re.compile(r'^(?:(?P<vhost>[A-Za-z0-9._-]+)(?::\d+)? )?(?P<ip>[0-9A-Fa-f.:]+) \S+ (?P<user>.{0,200}?) \[(?P<stamp>[^\]]{1,40})\] '
+                  r'"(?P<request>(?:[^"\\]|\\.)*)" (?P<status>\d{3}) (?P<size>\d+|-)(?: "(?:[^"\\]|\\.)*" "(?P<agent>(?:[^"\\]|\\.)*)")?')
+_WEB_TIME = re.compile(r'(\d{2})/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})')
+
+
+def web_rows(path, host):
+    """Peticiones de un registro web. De la dirección no se guardan los valores."""
+    from blue_pcap import safe_agent, safe_path
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
+        for record, raw in enumerate(f, 1):
+            m = _WEB.match(raw.rstrip('\r\n'))
+            when = _WEB_TIME.fullmatch(m['stamp']) if m else None
+            ip = normalize_ip(m['ip']) if m else ''
+            if not when or not ip:
+                yield record, None
+                continue
+            month = ('Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec').index(when[2]) + 1
+            stamp = parse_time(f'{when[3]}-{month:02d}-{when[1]}T{when[4]}{when[5]}:{when[6]}')
+            method, _, rest = m['request'].partition(' ')
+            # Una petición que no es HTTP (un ataque, un TLS mal dirigido) también cuenta
+            known = re.fullmatch(r'[A-Z]{3,20}', method) and rest
+            method, target = (method, safe_path(rest.rsplit(' HTTP/', 1)[0])) if known else ('', '(petición ilegible)')
+            status, size = int(m['status']), int(m['size']) if m['size'] != '-' else 0
+            user = '' if m['user'] == '-' else clean(m['user'])[:100]
+            yield record, {'timestamp_original': clean(m['stamp']), 'timestamp_utc': stamp, 'host': clean(m['vhost'] or host), 'event_type': 'web',
+                           'username': user, 'ip': ip, 'result': '', 'message': f'{ip} {method} {target} → {status}, {size} bytes'.replace('  ', ' '),
+                           'proto': 'tcp', 'method': method, 'path': target, 'status': status, 'bytes_in': size,
+                           'detail': json.dumps({'agente': safe_agent(m['agent'] or '')}, ensure_ascii=False)}
+
+
+def insert(db, source_id, record, event):
+    """Guarda un evento: tupla (accesos) o diccionario (red y web)."""
+    if isinstance(event, tuple):
+        event = dict(zip(('timestamp_original', 'timestamp_utc', 'host', 'event_type', 'username', 'ip', 'result', 'message'), event))
+    event = {'source_id': source_id, 'record': record, **event}
+    db.execute(f"INSERT INTO events({','.join(event)}) VALUES({','.join('?' * len(event))})", tuple(event.values()))
+
+
+def ingest(db, workspace, kind, source, zone, year, scope=None, seconds=900, host=''):
     if str(source).lower().endswith('.evtx'):
         raise ValueError('binary EVTX is not supported; export Windows events to CSV first')
     tz = parse_timezone(zone)
@@ -119,12 +159,18 @@ def ingest(db, workspace, kind, source, zone, year):
     temp, sha = snapshot(source, directory)
     final = directory / (sha + '.source')
     try:
+        limited, rows, unread, coverage, names, tool = str(scope or ''), None, 0, '', {}, ''
+        if kind == 'pcap' and not db.execute('SELECT 1 FROM sources WHERE sha256=?', (sha,)).fetchone():
+            # Puede tardar minutos: se lee antes de bloquear la base
+            import blue_pcap
+            found, covered, names, unread = blue_pcap.read(temp, scope or blue_pcap.Scope(), seconds)
+            rows, coverage, tool = enumerate(found, 1), json.dumps(covered, ensure_ascii=False), blue_pcap.version()
         db.execute('BEGIN IMMEDIATE')
-        existing = db.execute('SELECT id,kind,timezone,year FROM sources WHERE sha256=?', (sha,)).fetchone()
+        existing = db.execute('SELECT id,kind,timezone,year,scope FROM sources WHERE sha256=?', (sha,)).fetchone()
         if existing:
             db.rollback()
-            if (existing[1], existing[2] or '', existing[3]) != (kind, zone or '', year):
-                raise ValueError('source already imported with different kind or time settings; use a new workspace')
+            if (existing[1], existing[2] or '', existing[3], existing[4]) != (kind, zone or '', year, limited):
+                raise ValueError('source already imported with different kind, range or time settings; use a new workspace')
             return existing[0], 0, 0, True
         if final.exists():
             # An interrupted prior transaction may have left a snapshot.
@@ -134,17 +180,19 @@ def ingest(db, workspace, kind, source, zone, year):
         else:
             os.link(temp, final)
             os.chmod(final, 0o400)
-        cursor = db.execute('INSERT INTO sources(sha256,filename,kind,imported_at,timezone,year,snapshot) VALUES(?,?,?,?,?,?,?)',
-                            (sha, clean(Path(source).name), kind, now(), zone, year, final.name))
+        cursor = db.execute('INSERT INTO sources(sha256,filename,kind,imported_at,timezone,year,snapshot,scope,tool,coverage,host) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                            (sha, clean(Path(source).name), kind, now(), zone, year, final.name, limited, tool, coverage, host))
         source_id = cursor.lastrowid
-        accepted = rejected = 0
-        rows = windows_rows(temp, tz) if kind == 'windows' else linux_rows(temp, tz, year)
+        accepted, rejected = 0, unread
+        if rows is None:
+            rows = windows_rows(temp, tz) if kind == 'windows' else web_rows(temp, host) if kind == 'web' else linux_rows(temp, tz, year)
+        for ip, name in names.items():
+            db.execute('INSERT OR IGNORE INTO host_names VALUES(?,?,?)', (ip, name, f'DHCP, SRC-{source_id:03d}'))
         for record, event in rows:
             if event is None:
                 rejected += 1
                 continue
-            db.execute('INSERT INTO events(source_id,record,timestamp_original,timestamp_utc,host,event_type,username,ip,result,message) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                       (source_id, record, *event))
+            insert(db, source_id, record, event)
             accepted += 1
         db.execute('UPDATE sources SET records=?, rejected=? WHERE id=?', (accepted, rejected, source_id))
         db.commit()

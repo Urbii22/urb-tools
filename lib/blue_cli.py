@@ -8,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from blue_store import connect, create_database, now, parse_id, valid_name, visible, clean
+from blue_store import create_database, open_database, now, parse_id, valid_name, visible, clean
 from blue_ingest import ingest, snapshot
 from blue_detect import run as detect
 
@@ -132,6 +132,25 @@ def history(db, kind, ident, text):
     db.execute('INSERT INTO history(object_type,object_id,created,action) VALUES(?,?,?,?)', (kind, ident, now(), text))
 
 
+def add_evidence(db, path, cid, source, name):
+    """Copia comprobada y de solo lectura en el caso. Devuelve su SHA-256."""
+    temp, sha = snapshot(source, path / 'evidence')
+    final = path / 'evidence' / (sha + '.evidence')
+    try:
+        with db:
+            if final.exists():
+                from blue_store import fingerprint
+                if final.is_symlink() or final.stat().st_nlink != 1 or fingerprint(final) != sha: raise ValueError('invalid existing evidence snapshot')
+            else:
+                os.link(temp, final)
+                os.chmod(final, 0o400)
+            db.execute('INSERT INTO evidence(case_id,filename,sha256,path,created) VALUES(?,?,?,?,?)', (cid,clean(name),sha,final.name,now()))
+            history(db,'case',cid,'evidence added: '+sha)
+        return sha
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def cases(db, path, args):
     if args.action == 'list':
         for r in db.execute('SELECT * FROM cases ORDER BY id'):
@@ -175,21 +194,43 @@ def cases(db, path, args):
         print('Case updated')
     elif args.action == 'evidence':
         if not args.extra: raise ValueError('usage: cases evidence C-001 <file>')
-        temp, sha = snapshot(args.extra, path / 'evidence')
-        final = path / 'evidence' / (sha + '.evidence')
-        try:
-            with db:
-                if final.exists():
-                    from blue_store import fingerprint
-                    if final.is_symlink() or final.stat().st_nlink != 1 or fingerprint(final) != sha: raise ValueError('invalid existing evidence snapshot')
-                else:
-                    os.link(temp, final)
-                    os.chmod(final, 0o400)
-                db.execute('INSERT INTO evidence(case_id,filename,sha256,path,created) VALUES(?,?,?,?,?)', (cid,clean(Path(args.extra).name),sha,final.name,now()))
-                history(db,'case',cid,'evidence added: '+sha)
-            print(f'Evidence copied: sha256={sha}')
-        finally:
-            temp.unlink(missing_ok=True)
+        print(f'Evidence copied: sha256={add_evidence(db, path, cid, args.extra, Path(args.extra).name)}')
+
+
+def pcap_scope(args):
+    """Tramo o IP de una captura. Si es grande y no se ha dicho nada, pregunta."""
+    if args.host and args.kind != 'web' or args.kind == 'web' and (args.tz or args.year is not None):
+        raise ValueError('--host only applies to web logs, which already include their time zone')
+    if args.kind != 'pcap':
+        if args.ip or args.since or args.until or args.whole:
+            raise ValueError('--ip, --from, --to and --whole only apply to pcap')
+        return None, 900
+    from blue_pcap import Scope, tshark
+    from blue_store import parse_timezone
+    from jano_limits import read_limits
+    tshark()
+    limits, tz = read_limits(), parse_timezone(args.tz)
+    if args.year is not None:
+        raise ValueError('--year does not apply to pcap')
+    scope = Scope(args.ip, args.since, args.until, tz)
+    size = Path(args.path).stat().st_size / 1e6
+    if size > float(limits['PCAP_AVISO_MEGAS']) and not args.whole and not str(scope):
+        notice = f'La captura ocupa {size:,.0f} MB y puede tardar varios minutos.'.replace(',', '.')
+        if not (sys.stdin.isatty() and sys.stderr.isatty()):
+            raise ValueError(notice + ' Elige --ip IP, --from/--to HORA o --whole para leerla entera')
+        print(notice + '\n  1  Leerla entera\n  2  Solo una IP\n  3  Solo un tramo\n  q  Cancelar', file=sys.stderr)
+        choice = input('Opción: ').strip().lower()
+        if choice == '2':
+            scope = Scope(input('IP: ').strip())
+            if not str(scope): raise ValueError('falta la IP')
+        elif choice == '3':
+            scope = Scope('', input('Desde (2026-11-12T10:00): ').strip(), input('Hasta: ').strip(), tz)
+            if not str(scope): raise ValueError('falta el tramo')
+        elif choice != '1':
+            raise ValueError('cancelado; no se ha importado nada')
+    # La zona solo sirve para leer --from y --to: la captura ya lleva UTC
+    args.tz = ''
+    return scope, float(limits['TSHARK_SEGUNDOS'])
 
 
 def main():
@@ -200,7 +241,9 @@ def main():
         a.add_parser(action).add_argument('name')
     a.add_parser('list'); a.add_parser('status')
     sub.add_parser('status'); sub.add_parser('sources')
-    p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
+    p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux', 'web', 'pcap')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
+    p.add_argument('--ip', default=''); p.add_argument('--from', dest='since', default=''); p.add_argument('--to', dest='until', default=''); p.add_argument('--whole', action='store_true'); p.add_argument('--host', default='', help='web server name')
+    p = sub.add_parser('iocs'); p.add_argument('action', nargs='?', default='list', choices=('add', 'list', 'remove')); p.add_argument('value', nargs='?')
     p = sub.add_parser('events'); p.add_argument('action', nargs='?', choices=('show',)); p.add_argument('event', nargs='?'); p.add_argument('--id'); p.add_argument('--user'); p.add_argument('--ip'); p.add_argument('--since'); p.add_argument('--limit', type=int, default=50)
     p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int, default=5); p.add_argument('--window', type=int, default=600, help='window in seconds')
     p = sub.add_parser('alerts'); p.add_argument('action', nargs='?', default='list', choices=('list','show','status')); p.add_argument('alert', nargs='?'); p.add_argument('value', nargs='?')
@@ -210,7 +253,7 @@ def main():
     if args.command == 'workspace':
         workspace(args); return
     path = active()
-    db = connect(path / 'blue.sqlite3')
+    db = open_database(path / 'blue.sqlite3')
     db.row_factory = sqlite3.Row
     try:
         if args.command == 'status':
@@ -218,14 +261,29 @@ def main():
         elif args.command == 'ingest':
             if args.year is not None and not 1970 <= args.year <= 9999:
                 raise ValueError('year must be between 1970 and 9999')
-            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year)
+            scope, seconds = pcap_scope(args)
+            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds, clean(args.host)[:100])
             print(f'Source {visible("SRC", sid)}: {"already imported" if duplicate else "imported"}; accepted={accepted}, rejected={rejected}')
+            if args.kind in ('pcap', 'web') and sys.stdout.isatty(): print('Míralo con: urb jano')
         elif args.command == 'sources':
             print('ID | KIND | SHA-256 | FILE | EVENTS | REJECTED | TIMEZONE | NO UTC | SNAPSHOT')
             for r in db.execute('SELECT s.*, (SELECT count(*) FROM events e WHERE e.source_id=s.id AND e.timestamp_utc IS NULL) AS no_utc FROM sources s ORDER BY s.id'):
                 snapshot_path = path / 'sources' / r['snapshot']
                 snapshot_state = 'present' if re.fullmatch(r'[0-9a-f]{64}\.source', r['snapshot']) and snapshot_path.is_file() and not snapshot_path.is_symlink() else 'missing/unsafe'
                 print(f'{visible("SRC",r["id"])} | {r["kind"]} | {r["sha256"]} | {r["filename"]} | {r["records"]} | {r["rejected"]} | {r["timezone"] or "unknown"} | {r["no_utc"]} | {snapshot_state}')
+        elif args.command == 'iocs':
+            import blue_iocs
+            if args.action == 'list':
+                for r in db.execute('SELECT * FROM ioc_lists ORDER BY id'):
+                    print(f'{visible("L",r["id"])} | {r["filename"]} | {r["entries"]} entries | {r["rejected"]} skipped | imported {r["imported_at"]}')
+            elif args.action == 'add':
+                if not args.value: raise ValueError('usage: iocs add <file>')
+                ident, entries, rejected = blue_iocs.add(db, args.value)
+                print('List already imported' if ident is None else f'List {visible("L",ident)} imported: {entries} entries, {rejected} skipped')
+            else:
+                ident = ref(db, 'ioc_lists', args.value or '', 'L')
+                with db: db.execute('DELETE FROM ioc_lists WHERE id=?', (ident,))
+                print(f'List {visible("L",ident)} removed')
         elif args.command == 'events':
             if args.action == 'show':
                 eid = ref(db, 'events', args.event or '', 'E')
@@ -288,3 +346,6 @@ if __name__ == '__main__':
     except (ValueError, OSError, sqlite3.Error, UnicodeError, csv.Error, OverflowError) as exc:
         print(f'urb blue: {clean(exc)}', file=sys.stderr)
         sys.exit(1)
+    except (KeyboardInterrupt, EOFError):
+        print('urb blue: cancelado', file=sys.stderr)
+        sys.exit(130)

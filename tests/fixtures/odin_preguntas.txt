@@ -1,0 +1,63 @@
+# pregunta | expresión que debe cumplir el comando correcto
+quiero ver qué ha cambiado desde el último escaneo|^urb red scans diff
+cómo creo un laboratorio nuevo|^urb red lab new
+qué puertos abiertos tiene la máquina|^urb red services
+cambiar el objetivo del laboratorio|^urb red target set
+escanear rápido los puertos con versiones|^urb red recon .*(quick|versions)
+registrar un hallazgo|^urb red findings add
+adjuntar una prueba a un hallazgo|^urb red findings evidence
+marcar un hallazgo como confirmado|^urb red findings status
+generar el informe del laboratorio|^urb red report
+apuntar una nota del laboratorio|^urb red notes add
+importar logs de windows|^urb blue ingest windows
+ver las alertas pendientes|^urb blue alerts
+abrir un caso con una alerta|^urb blue cases (new|link)
+detectar fuerza bruta en los accesos|^urb blue detect
+compartir archivos por http|^urb serve
+volver a una sesión que dejé abierta|^urb sessions attach
+añadir una tarea|^urb tasks add
+hacer una copia de seguridad|^urb backup create
+cambiar los colores|^urb theme
+ver los intentos fallidos de ssh|^urb logs (ssh|auth)
+comprobar si faltan dependencias|^urb doctor
+ver el uso de memoria y cpu|^urb monitor
+abrir cuatro paneles|^urb layout
+actualizar urb|^urb update
+borrar un comando de la memoria|^urb mimir borra
+dejar de apuntar lo que escribo|^urb mimir pausa
+volver a apuntar los comandos|^urb mimir reanuda
+marcar un comando como favorito|^urb mimir favorito
+buscar un comando que ya lancé|^urb mimir
+importar una captura de red|^urb blue ingest pcap
+línea temporal de un incidente|^urb (jano|blue timeline)
+añadir una lista de ip sospechosas|^urb blue iocs
+abrir la captura en wireshark|^urb jano wireshark
+corregir el reloj del servidor|^urb jano reloj
+importar el registro de apache|^urb blue ingest web
+quiero ver qué puertos tengo abiertos|^urb network connections
+apuntar una vulnerabilidad|^urb red findings add
+dividir la pantalla en cuatro|^urb layout
+cuánta memoria está usando el equipo|^urb monitor
+cómo escaneo los puertos de una máquina|^urb (scan|red recon)
+guardar una nota sobre lo que he encontrado|^urb red notes add
+compartir un archivo con otra máquina|^urb serve
+qué ip tengo|^urb network
+por qué va lento el ordenador|^urb monitor
+ver qué está escuchando en mi equipo|^urb network connections
+he encontrado un fallo de seguridad en la web|^urb red findings add
+tomar apuntes del ejercicio|^urb (red notes|productivity|ctf)
+pasar un fichero a la víctima|^urb serve
+mirar si una máquina tiene ssh abierto|^urb (scan|red (recon|services))
+partir la terminal en dos|^urb layout
+ver cuánto disco queda|^urb monitor
+estoy conectado a la vpn|^urb (network|red status)
+poner el tema rojo|^urb theme
+empezar un ctf|^urb (ctf|red lab)
+qué he hecho ya en esta auditoría|^urb (ariadna|red (status|report))
+qué me queda por probar|^urb ariadna
+quién ha intentado entrar en el servidor|^urb (logs|jano)
+guardar mis cosas antes de formatear|^urb backup
+cerrar una sesión|^urb sessions kill
+buscar formularios en una web|^urb red recon web
+ver los errores del sistema|^urb logs
+recuperar una copia|^urb backup restore

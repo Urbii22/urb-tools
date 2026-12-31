@@ -26,7 +26,7 @@ _dcleanup() {
 # Guarda el stty antes y después de urb para comprobar que se restaura.
 _dpty() {
     local out="$1" args="$2" keys="$3" rows="${4:-34}" cols="${5:-110}"
-    ( "$keys" ) | TERM=xterm-256color timeout 90 script -qfec \
+    ( _type "$keys" "$out" ) | TERM=xterm-256color timeout 90 script -qfec \
         "stty rows $rows cols $cols; stty -g > \"\$HOME/stty.before\"; $URB_HOME/bin/urb $args; echo URB_RC=\$?; stty -g > \"\$HOME/stty.after\"" \
         "$out" >/dev/null 2>&1
 }

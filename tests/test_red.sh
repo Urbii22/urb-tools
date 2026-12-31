@@ -301,8 +301,8 @@ test_red_and_god_sessions_are_isolated() {
     local gs="urbtest-god-$$-$RANDOM" rs="urbtest-red-$$-$RANDOM" urb="$URB_HOME/bin/urb"
     export URB_GOD_SOCKET="$gs" URB_RED_SOCKET="$rs"
     _URB red lab new iso --target 10.10.10.9 >/dev/null
-    ( cd "$HOME" && ( _keys_god_detach ) | TERM=xterm-256color timeout 40 script -qfec "stty rows 30 cols 110; $urb --no-color god --no-anim" "$HOME/g.txt" >/dev/null 2>&1 )
-    ( cd "$HOME/urb-labs/iso" && ( _keys_red_detach ) | TERM=xterm-256color timeout 40 script -qfec "stty rows 30 cols 110; $urb --no-color red --no-anim" "$HOME/r.txt" >/dev/null 2>&1 )
+    ( cd "$HOME" && ( _type _keys_god_detach "$HOME/g.txt" ) | TERM=xterm-256color timeout 40 script -qfec "stty rows 30 cols 110; $urb --no-color god --no-anim" "$HOME/g.txt" >/dev/null 2>&1 )
+    ( cd "$HOME/urb-labs/iso" && ( _type _keys_red_detach "$HOME/r.txt" ) | TERM=xterm-256color timeout 40 script -qfec "stty rows 30 cols 110; $urb --no-color red --no-anim" "$HOME/r.txt" >/dev/null 2>&1 )
     assert_eq "$(cat "$HOME/red_profile.txt" 2>/dev/null)" "red"
     assert_eq "$(cat "$HOME/god_profile.txt" 2>/dev/null)" "god"
     assert_contains "$(sed 's/\x1b\[[0-9;]*m//g' "$HOME/red_prompt.txt" 2>/dev/null)" "[RED]"

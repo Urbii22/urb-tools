@@ -136,6 +136,12 @@ def report(lab):
     out += ['## Research notes', '']
     notes = lab / 'notes' / 'notes.md'
     out.append(notes.read_text(encoding='utf-8', errors='replace') if notes.is_file() else 'No notes recorded.')
+    if os.environ.get('URB_REPORT_MAP') == '1':
+        from ariadna import Problem, export
+        try:
+            out += ['', export(lab, '##').rstrip()]
+        except Problem as problem:
+            raise ValueError(problem) from None
     out += ['', '## Limitations and pending checks', '', '- Observations depend on scan coverage and time; a missing port is not necessarily closed.', '- Check partial, failed or missing XML and verify evidence independently. Pending and suspected findings are not confirmed.', '- This report reproduces recorded statuses; it does not validate vulnerability claims or evidence.']
     out.extend('- Scan quality: ' + cell(w) for w in warnings)
     out.append('')

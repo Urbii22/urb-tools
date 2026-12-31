@@ -28,7 +28,7 @@
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="bar"><a class="mark" href="index.html">URB-Tools</a><a href="viene.html">Lo que viene</a><a href="manual.html">Manual</a><a href="seguridad.html" aria-current="page">Seguridad</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a><a class="btn" href="instalar.html">Instalar</a></header>
 <main id="contenido">
-<section class="top"><h1>Tus datos no salen de aquí</h1><p class="lead">URB-Tools trabaja con reglas fijas y archivos locales, sin IA.</p><p>Estas cuatro herramientas llegarán en próximas versiones. De ellas, solo <code>recon web</code> usará la red, para hablar con el objetivo.</p></section>
+<section class="top"><h1>Tus datos no salen de aquí</h1><p class="lead">Las cuatro herramientas disponibles trabajan con reglas fijas y archivos locales, sin IA.</p><p>Solo <code>recon web</code> usa la red, y únicamente para hablar con el objetivo.</p></section>
 <section aria-label="Qué guarda cada herramienta"><div class="quad">
   <div class="god"><img src="img/odin.png" width="1260" height="1818" alt="Odín" style="object-position:50% 12%"><div class="t"><h2 style="font-size:var(--lead)">ODÍN</h2><p>Busca en el manual instalado. No usa la red ni ejecuta el comando que propone.</p></div></div>
   <div class="god" style="--ground:#fff"><img src="img/mimir.png" width="1080" height="1326" alt="Odín bebe del pozo de Mímir" ><div class="t"><h2 style="font-size:var(--lead)">MÍMIR</h2><p>Guarda comandos, carpeta y resultado en una base que solo puede leer tu usuario. No guarda la salida. El filtro de claves puede fallar: puedes borrar entradas o pausarlo.</p></div></div>
@@ -44,18 +44,22 @@
   <div data-r><dt>sudo, solo cuando toca</dt><dd>Únicamente para el comando que lo necesita y siempre después de avisar.</dd></div>
   <div data-r><dt>Datos, nunca código</dt><dd>Configuración, perfiles, temas y <code>.urb-lab</code> se leen línea a línea y jamás se ejecutan.</dd></div>
   <div data-r><dt>Instalación con marcha atrás</dt><dd>Copia, verifica y activa. Si una actualización falla, vuelve la versión anterior.</dd></div></dl></section>
-<section class="god pad"><div class="split"><div><h2>233 tests en verde</h2><p>Los ejecuta un programa escrito solo en Bash. ShellCheck da 0 avisos con <code>-S warning</code>, y basta con Bash 4.4 o superior.</p></div>
-  <dl class="words"><dt>Núcleo en Bash, sin dependencias añadidas</dt><dd>Los menús usan un motor propio. BLUE usa Python 3 y su biblioteca estándar. fzf y figlet son opcionales.</dd><dt>Sin parpadeo</dt><dd>Cada pantalla se compone en memoria y se escribe de una vez.</dd><dt>La terminal siempre se restaura</dt><dd>Aunque la cierres a medias, recuperas el cursor, el eco y tus ajustes.</dd><dt>Módulos aislados</dt><dd>Un error o un <kbd>Ctrl+C</kbd> te devuelve al dashboard.</dd><dt>Errores con significado</dt><dd>Código 2 si el uso es incorrecto, 127 si falta una herramienta y 130 si cancelas.</dd></dl></div></section>
+<section class="god pad"><div class="split"><div><h2>298 tests en verde</h2><p>Los ejecuta un programa escrito solo en Bash. ShellCheck da 0 avisos con <code>-S warning</code>, y basta con Bash 4.4 o superior.</p></div>
+  <dl class="words"><dt>Núcleo en Bash, sin dependencias añadidas</dt><dd>Los menús usan un motor propio. BLUE y las herramientas nuevas usan Python 3 y su biblioteca estándar. fzf y figlet son opcionales.</dd><dt>Sin parpadeo</dt><dd>Cada pantalla se compone en memoria y se escribe de una vez.</dd><dt>La terminal siempre se restaura</dt><dd>Aunque la cierres a medias, recuperas el cursor, el eco y tus ajustes.</dd><dt>Módulos aislados</dt><dd>Un error o un <kbd>Ctrl+C</kbd> te devuelve al dashboard.</dd><dt>Errores con significado</dt><dd>Código 2 si el uso es incorrecto, 127 si falta una herramienta y 130 si cancelas.</dd></dl></div></section>
 <section class="pad"><div class="split"><div><h2>Por dentro</h2><p>Cada herramienta tiene su archivo, y todas se pueden leer línea a línea en <a href="https://github.com/Urbii22/urb-tools">GitHub</a>.</p></div><pre class="term" data-ui tabindex="0" aria-label="Estructura del proyecto">urb-tools/
 ├── bin/urb          <i>comandos y despacho</i>
-├── commands/        <i>modificadores</i>
+├── commands/        <i>modos y nombres</i>
 ├── lib/
 │   ├── engine.sh    <i>modificadores</i>
 │   ├── ui.sh        <i>motor de pantallas</i>
 │   ├── system.sh    <i>datos reales</i>
 │   ├── findings.sh  <i>hallazgos</i>
 │   ├── scans.sh     <i>índice S-NNN</i>
-│   └── blue_*.py    <i>BLUE sin conexión</i>
+│   ├── blue_*.py    <i>BLUE sin conexión</i>
+│   ├── odin.py      <i>busca en el manual</i>
+│   ├── mimir.py     <i>notas e historial</i>
+│   ├── ariadna.py   <i>mapa de la auditoría</i>
+│   └── jano*.py     <i>línea temporal</i>
 ├── modules/         <i>scan, network, logs…</i>
 ├── godmode/         <i>tmux, barra y temas</i>
 ├── tests/           <i>pruebas y sus datos</i>

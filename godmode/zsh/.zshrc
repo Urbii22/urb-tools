@@ -164,7 +164,7 @@ if [[ "${URB_PROFILE:-}" == red ]]; then
     unset _urb_context_name
 fi
 if [[ "${URB_PROFILE:-}" == blue ]]; then
-    for _urb_context_name in workspace ingest sources events detect alerts cases status; do
+    for _urb_context_name in workspace ingest sources iocs events detect alerts cases status; do
         _urb_register_context_command "$_urb_context_name" "$_urb_context_name"
     done
     unset _urb_context_name
@@ -174,6 +174,82 @@ if (( $+aliases[sessions] || $+galiases[sessions] )) || whence -w sessions >/dev
     print -u2 -r -- "URB ${URB_PROFILE:u}: 'sessions' already exists; use 'urb sessions menu' or Ctrl+B s instead."
 else
     sessions() { "${URB_HOME}/bin/urb" sessions popup "" "" "$PWD"; }
+fi
+# Herramientas con nombre propio (commands/tools.names): nombre y corto en los
+# tres entornos; la forma por lo que hace, solo en el suyo.
+typeset -ga _urb_tool_ids _urb_tool_commands _urb_same
+_urb_tool_ids=() _urb_tool_commands=()
+# Un canal de entrega heredado sería de otra shell
+unset URB_PICK_OUT
+if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
+    [[ -r "${URB_GOD_DIR:-}/zsh/mimir.zsh" ]] && source "$URB_GOD_DIR/zsh/mimir.zsh"
+    # Abre urb y recoge lo elegido en la herramienta: el comando queda escrito en la
+    # línea, nunca se lanza. También puede cambiar la carpeta de esta shell.
+    _urb_pick() {
+        local id="$1" out rc content
+        if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$@"; return; fi
+        out="$(command mktemp "${TMPDIR:-/tmp}/urb-pick.XXXXXXXX")" || return 1
+        {
+            URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
+            content="$(<"$out")"
+        } always { command rm -f -- "$out" }
+        case "$content" in
+            cmd$'\n'*) print -rz -- "${content#*$'\n'}" ;;
+            cd$'\n'*)  builtin cd -- "${content#*$'\n'}" && print -r -- "${(U)id}: $PWD" ;;
+        esac
+        return $rc
+    }
+    _urb_register_tool() {
+        local name="$1" id="$2" quiet="${3:-}"
+        if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
+            [[ -n "$quiet" ]] || print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb $id' instead."
+            return
+        fi
+        (( $+functions[_urb_$id] )) || functions[_urb_$id]="_urb_pick $id "'"$@"'
+        # noglob: una pregunta con ? o * no debe dar error
+        alias -- "$name=noglob _urb_$id"
+        _urb_tool_commands+=("$name")
+    }
+    while IFS='|' read -r _urb_id _urb_env _urb_role _urb_label _urb_rest; do
+        [[ "$_urb_id" =~ '^[a-z]{3,20}$' && "$_urb_env" =~ '^(god|red|blue)$' && "$_urb_role" =~ '^[a-z]{3,20}$' ]] || continue
+        _urb_tool_ids+=("$_urb_id")
+        _urb_register_tool "$_urb_id" "$_urb_id"
+        # El corto, solo si no encaja con otra herramienta
+        _urb_same=(${(M)${(f)"$(<"$URB_HOME/commands/tools.names")"}:#${_urb_id[1,3]}*})
+        (( ${#_urb_same} == 1 )) && _urb_register_tool "${_urb_id[1,3]}" "$_urb_id"
+        [[ "$_urb_env" == "${URB_PROFILE:-god}" ]] && _urb_register_tool "$_urb_role" "$_urb_id"
+        # Con tilde o en mayúsculas es lo mismo
+        _urb_register_tool "${_urb_id:u}" "$_urb_id" quiet
+        for _urb_rest in "${_urb_label%% *}" "${(L)_urb_label%% *}"; do
+            [[ "$_urb_rest" == (${_urb_id}|${_urb_id:u}) ]] || _urb_register_tool "$_urb_rest" "$_urb_id" quiet
+        done
+    done <"$URB_HOME/commands/tools.names"
+    unset _urb_id _urb_env _urb_role _urb_label _urb_rest _urb_same
+    unfunction _urb_register_tool
+    # ¿Es el nombre de una herramienta? (también corto, con tilde o en mayúsculas)
+    _urb_is_tool() {
+        emulate -L zsh
+        local word="${(L)1}" pair line
+        for pair in áa ée íi óo úu; do word="${word//${pair[1]}/${pair[2]}}"; done
+        [[ "$word" =~ '^[a-z]{3,20}$' ]] || return 1
+        for line in "${(f)$(<"$URB_HOME/commands/tools.names")}"; do
+            [[ "${line%%|*}" == ${word}* ]] && return 0
+            [[ -n "${2:-}" && "$line" == *"|$2|$word|"* ]] && return 0
+        done
+        return 1
+    }
+    # `urb mimir`, `urb god ask` o `urb palette` también dejan escrito el comando.
+    # Lo demás pasa tal cual al urb de siempre.
+    if (( ! $+aliases[urb] && ! $+galiases[urb] && ! $+functions[urb] )); then
+        urb() {
+            local -a words=("${(@)@:#-*}")
+            if [[ "${words[1]:-}" == palette ]] || _urb_is_tool "${words[1]:-}" ||
+                { [[ "${words[1]:-}" == (god|red|blue) ]] && _urb_is_tool "${words[2]:-}" "${words[1]}"; }; then
+                _urb_pick "$@"
+            elif (( $+commands[urb] )); then command urb "$@"
+            else "${URB_HOME}/bin/urb" "$@"; fi
+        }
+    fi
 fi
 unfunction _urb_register_context_command
 
@@ -196,27 +272,45 @@ if (( $+functions[compdef] )); then
         [[ "$r" == /* && -f "$r/.urb-lab" ]] || return 1
         REPLY="$r"
     }
+    # Órdenes de JANO; $1 es la posición de la primera
+    _urb_jano_words() {
+        local -a lines
+        if (( CURRENT == $1 )); then
+            compadd -- reloj nombra historial marca acepta descarta evidencia wireshark exporta demo --texto --todo --filtro --caso --tz --help
+        elif (( CURRENT == $1 + 1 )); then
+            case "${words[CURRENT-1]}" in
+                marca|acepta|descarta|evidencia|wireshark)
+                    lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano --texto 2>/dev/null)}")
+                    compadd -- ${(M)${=lines}:#H-[0-9]*} ;;
+                reloj)
+                    lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano reloj 2>/dev/null)}")
+                    compadd -- ${(M)${=lines}:#SRC-[0-9]*} ;;
+            esac
+        fi
+    }
     _urb_complete() {
         local -a ids lines
         local REPLY line
         if (( CURRENT == 2 )); then
-            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual help version
+            compadd -- scan network monitor logs ctf config doctor god red blue sessions layout workspace ws palette productivity tasks theme update about backup demo guide serve manual help version "${_urb_tool_ids[@]}"
             return
         fi
         case "${words[2]}" in
             blue)
                 if (( CURRENT == 3 )); then
-                    compadd -- workspace ingest sources events detect alerts cases status --help --no-anim --kill --check --session
+                    compadd -- workspace ingest sources iocs timeline jano events detect alerts cases status --help --no-anim --kill --check --session
                 else
                     case "${words[3]}" in
                         workspace) (( CURRENT == 4 )) && compadd -- new use list status ;;
-                        ingest) if (( CURRENT == 4 )); then compadd -- windows linux; else compadd -- --tz --year; _files; fi ;;
+                        ingest) if (( CURRENT == 4 )); then compadd -- windows linux web pcap; else compadd -- --tz --year --host --ip --from --to --whole; _files; fi ;;
                         events)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == show ]]; then
                                 lines=("${(@f)$("${URB_HOME}/bin/urb" blue events --limit 200 2>/dev/null)}")
                                 for line in "${lines[@]}"; do [[ "$line" == E-[0-9]* ]] && ids+=("${line%% *}"); done
                                 compadd -- "${ids[@]}"
                             else compadd -- show --id --user --ip --since --limit; fi ;;
+                        iocs) if (( CURRENT == 4 )); then compadd -- add list remove; else _files; fi ;;
+                        timeline|jano|jan) _urb_jano_words 4 ;;
                         detect) compadd -- rules run --threshold --window ;;
                         alerts)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == (show|status) ]]; then
@@ -238,7 +332,7 @@ if (( $+functions[compdef] )); then
                 fi ;;
             red)
                 if (( CURRENT == 3 )); then
-                    compadd -- lab target status recon findings notes scans services report --no-anim --kill --session --help
+                    compadd -- lab target status recon findings notes scans services report ariadna campaign --no-anim --kill --session --help
                     return
                 fi
                 case "${words[3]}" in
@@ -256,12 +350,14 @@ if (( $+functions[compdef] )); then
                                 [[ "$line" == modifier=* ]] && ids+=("${${line#modifier=}%%|*}")
                             done
                         fi
-                        if (( CURRENT == 4 )); then compadd -- initial "${ids[@]}" --dry-run --target --sudo
+                        if [[ "${words[4]}" == web ]] && (( CURRENT > 4 )); then compadd -- --port --pages --rate --dry-run
+                        elif (( CURRENT == 4 )); then compadd -- initial web "${ids[@]}" --dry-run --target --sudo
                         elif [[ "${words[4]}" != initial ]]; then
                             compadd -- "${ids[@]:|words}" --dry-run --target --sudo
                         else compadd -- --target
                         fi ;;
                     notes)   (( CURRENT == 4 )) && compadd -- add edit ;;
+                    ariadna|campaign) (( CURRENT == 4 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help ;;
                     findings)
                         if (( CURRENT == 4 )); then
                             compadd -- list add show status note evidence link unlink
@@ -352,7 +448,14 @@ if (( $+functions[compdef] )); then
                         show|edit|reset) compadd -- {2..9} ;;
                     esac
                 fi ;;
-            god)     compadd -- --no-anim --status --kill --check --help ;;
+            god)
+                if (( CURRENT == 3 )); then compadd -- --no-anim --status --kill --check --help recall "${_urb_tool_ids[@]}"
+                elif [[ "${words[3]}" == (recall|mim*) ]]; then compadd -- pausa reanuda estado favorito borra demo --texto --help; fi ;;
+            ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help ;;
+            jano|jan) _urb_jano_words 3 ;;
+            odin|odi) (( CURRENT == 3 )) && compadd -- demo --texto --help ;;
+            demo) compadd -- "${_urb_tool_ids[@]}" --comprobar --help ;;
+            mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra demo --texto --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;
             monitor) compadd -- --once --history --interval --procs procs ;;
             logs)    (( CURRENT == 3 )) && compadd -- summary auth ssh errors search ;;
@@ -360,7 +463,7 @@ if (( $+functions[compdef] )); then
             config)  (( CURRENT == 3 )) && compadd -- show path init edit set ;;
             scan)    (( CURRENT == 3 )) && compadd -- profiles results; _files ;;
             help)
-                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity tasks theme update about backup guide serve manual
+                if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity tasks theme update about backup demo guide serve manual "${_urb_tool_ids[@]}"
                 elif [[ "${words[3]}" == red ]] && (( CURRENT == 4 )); then
                     compadd -- shell lab target recon scans services findings notes report context
                 fi ;;
@@ -369,6 +472,18 @@ if (( $+functions[compdef] )); then
         esac
     }
     compdef _urb_complete urb
+    if (( $+functions[_urb_mimir] )); then
+        _urb_mimir_complete() { (( CURRENT == 2 )) && compadd -- pausa reanuda estado favorito borra demo --texto --help; }
+        compdef _urb_mimir_complete _urb_mimir
+    fi
+    if (( $+functions[_urb_jano] )); then
+        _urb_jano_complete() { _urb_jano_words 2; }
+        compdef _urb_jano_complete _urb_jano
+    fi
+    if (( $+functions[_urb_ariadna] )); then
+        _urb_ariadna_complete() { (( CURRENT == 2 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help; }
+        compdef _urb_ariadna_complete _urb_ariadna
+    fi
     # Present the short command as `urb red <subcommand>` to the same completer.
     _urb_context_complete() {
         local -a words=(urb "${URB_PROFILE}" "${words[1]}" "${words[@]:1}")
@@ -384,9 +499,9 @@ fi
 # Mensaje de bienvenida: solo en la primera shell de la sesión
 if [[ -z "${URB_GOD_GREETED:-}" ]]; then
     if [[ "$_urb_tag" == RED ]]; then
-        print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} go to lab · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
+        print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     elif [[ "$_urb_tag" == BLUE ]]; then
-        print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
+        print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}jano%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     else
         print -P "%F{$URB_C_PRIMARY}◆ URB GOD MODE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave · %F{$URB_C_WHITE}Ctrl+B d%F{$URB_C_DIM} detach · %F{$URB_C_WHITE}urb god --help%f"
     fi

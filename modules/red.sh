@@ -58,6 +58,9 @@ ${C_BOLD}RECON${C_RESET}
   urb red recon <modifier>... [--target <ip|host>] [--sudo] [--dry-run]
                                   Command Engine: combine modifiers in any order
                                   (quick versions = versions quick). Details: urb help red recon
+  urb red recon web [--port N] [--pages 50] [--rate 5] [--dry-run]
+                                  Pages and forms linked from the target's web services.
+                                  GET only, same host and port; forms are never sent.
 EOF
         ;;
         scans) cat <<EOF
@@ -105,6 +108,8 @@ EOF
 ${C_BOLD}REPORT${C_RESET} (offline Markdown from recorded lab data)
   urb red report preview                         Print the report
   urb red report generate [--output <path>]      Create a new report, never overwrite
+  Add --map to either one to include the ARIADNA map.
+  Findings without evidence are listed as a warning first.
   Default: <lab>/reports/report-<timestamp>.md; report.md remains untouched.
 EOF
         ;;
@@ -297,11 +302,23 @@ red_status() {
 }
 
 # --- Reconocimiento --------------------------------------------------------------------------
+# Avisa si el objetivo se sale del alcance de ARIADNA. Nunca impide el escaneo.
+_red_scope_warn() {
+    local py out line
+    [[ -f "${LAB_ROOT}/ariadna/campaign.json" ]] || return 0
+    if ! py="$(svc_python)" || ! out="$("$py" -B "$URB_HOME/lib/ariadna.py" check "$LAB_ROOT" --text="$1" 2>/dev/null)"; then
+        out="No se ha podido comprobar el alcance de ARIADNA."
+    fi
+    [[ -n "$out" ]] || return 0
+    while IFS= read -r line; do msg_warn "$line"; done <<<"$out"
+}
+
 red_recon() {
     local kind="${1:-}" target="" tsrc rc
     (( $# > 0 )) && shift
     case "$kind" in
         initial) ;;
+        web) red_recon_web "$@"; return $? ;;
         ""|-h|--help|help) eng_help red-recon; return $? ;;
         *) red_recon_engine "$kind" "$@"; return $? ;;   # modificadores (Command Engine)
     esac
@@ -334,6 +351,7 @@ red_recon() {
     _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt): ${LAB_ROOT})${C_RESET}"
     _red_kv "Target" "${target}  ${T_DIM}(from ${tsrc})${C_RESET}"
     _red_kv "Output" "${LAB_ROOT}/scans/"
+    _red_scope_warn "$target"
 
     mkdir -p -- "${LAB_ROOT}/scans" || { msg_err "Cannot create ${LAB_ROOT}/scans"; return 1; }
     scan_main "$target" --profile default -o "${LAB_ROOT}/scans"; rc=$?
@@ -433,6 +451,7 @@ red_recon_engine() {
     _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt): ${LAB_ROOT})${C_RESET}"
     _red_kv "Target" "${target}  ${T_DIM}(from ${tsrc})${C_RESET}"
     _red_kv "Modifiers" "${ENG_SEL[*]}"
+    _red_scope_warn "$target"
     if eng_needs_root && (( EUID != 0 && ! sudo )); then
         msg_dim "  These modifiers need root: you will be asked to use sudo (or add --sudo)."
     fi
@@ -478,7 +497,9 @@ red_main() {
         notes|note)         shift; red_notes "$@" ;;
         report)             shift; red_report "$@" ;;
         -h|--help|help)     red_help ;;
-        *) msg_err "Unknown red command: $1"; msg_dim "    See: urb red --help"; return 2 ;;
+        *)  # urb red campaign | ariadna | ari → la herramienta de RED
+            if declare -F names_resolve >/dev/null && names_resolve "$1" red; then shift; "${NAME_ID}_main" "$@"; return $?; fi
+            msg_err "Unknown red command: $1"; msg_dim "    See: urb red --help"; return 2 ;;
     esac
 }
 

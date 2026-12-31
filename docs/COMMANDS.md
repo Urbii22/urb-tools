@@ -100,12 +100,163 @@ Pulsa **P** en el dashboard o ejecuta `urb palette`. Para ir directamente a una 
 
 La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb-tools/palette/` (respeta `XDG_DATA_HOME`). No registra lo que escribes en la shell ni los resultados. Con la salida redirigida o sin terminal, solo imprime la lista filtrada.
 
+## Demo — probar las herramientas nuevas
+
+`urb demo` comprueba MÍMIR, ODÍN, ARIADNA y JANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
+
+| Orden | Qué hace |
+|---|---|
+| `urb demo` | Comprueba las cuatro, da el resumen y te deja elegir cuál abrir |
+| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo` y `urb ariadna demo` |
+| `urb demo --comprobar` | Solo las comprobaciones, sin abrir nada. Sale con código 1 si algo falla |
+
+**Qué significa cada línea.** `✔` va bien. `✘` falla, y debajo sale el comando y su respuesta. `-` no se ha podido comprobar y dice qué falta: `tshark` para las capturas o `wireshark` para abrirlas.
+
+**A mano.** Se abre una terminal de URB con los datos cargados y la primera orden escrita: pulsa `Enter`. `guia` repite qué probar y `exit` vuelve.
+
+**Tus datos.** La demo trabaja en una carpeta temporal con su propio inicio y la borra al salir. No lee ni cambia tus casos, laboratorios, notas o historial; solo copia tu tema de colores. Para ARIADNA abre una web de prueba que solo escucha en `127.0.0.1` y la escanea con tu `nmap`, si lo tienes.
+
+Para buscar la palabra en MÍMIR usa `mimir -- demo`.
+
+## ODÍN — qué comando necesito
+
+Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De momento funciona **sin IA**: busca y ordena, no redacta. No usa la red, no lanza nada y necesita `python3`.
+
+`urb odin`, `urb god ask` y `urb odi` abren lo mismo. Dentro de URB basta con `odin` u `odi`, y en GOD también `ask`. No hacen falta comillas, ni siquiera con `?`.
+
+| Orden | Qué hace |
+|---|---|
+| `odin comparar dos escaneos` | Hasta cinco respuestas, de más a menos probable |
+| `odin qué pruebas tiene F-003` | Un identificador (`F-`, `S-`, `E-`, `A-` o `C-`) enseña el comando para verlo. ODÍN no lo abre por su cuenta |
+| `odin cómo lancé ffmpeg la otra vez` | Te lleva a buscarlo en MÍMIR |
+| `odin` | Pregunta tras pregunta. Enter vacío sale |
+| `odin --texto …` | Solo texto, para scripts. `-n 1` da una respuesta. Sale con código 1 si no encuentra nada |
+
+**Elegir.** Del `1` al `5` deja escrita esa respuesta, `Enter` la primera, `m` abre el manual y `q` sale. Los huecos como `<nombre>` no se escriben: el comando se corta ahí para que lo completes.
+
+**Límite.** Si tu pregunta usa palabras que no están en el manual ni en `commands/odin.words`, puede fallar: mira las cinco respuestas o prueba con otras palabras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
+
+## ARIADNA — el mapa de la auditoría
+
+Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. No ataca nada: anota y ordena. Usa el laboratorio activo, funciona sin IA y necesita `python3`.
+
+`urb ariadna`, `urb red campaign` y `urb ari` abren lo mismo. Dentro de URB basta con `ariadna` o `ari`, y en RED también `campaign`.
+
+| Marca | Significado |
+|---|---|
+| `●` | Funcionó, o solo hay contenido que ver |
+| `○` | No funcionó |
+| `◌` | Camino abierto: sin probar |
+
+**De dónde sale.** Los equipos y puertos vienen de nmap, las páginas de `urb red recon web`, los hallazgos de `urb red findings` y el resto lo añades tú. Cada línea dice su origen: `S-002`, `W-001`, `hallazgo` o `a mano`. Volver a escanear actualiza, no duplica. Un puerto se atenúa solo si otro escaneo completo lo miró y no lo encontró.
+
+| Orden | Qué hace |
+|---|---|
+| `ariadna` | Abre el mapa. La primera vez pregunta el alcance |
+| `ariadna F-003` | Va al paso que dio ese hallazgo. También vale `80`, `80/login` o `P-002` |
+| `ariadna --texto` | El mapa en texto. `--todo` incluye lo descartado |
+| `ariadna caminos` | Caminos abiertos que quedan por probar, lo último primero |
+| `ariadna paso "subir una shell" --en 80/upload --resultado falla` | Añade un paso a mano. Admite `--nota`, `--hallazgo F-003` y `--acceso "admin"` |
+| `ariadna resultado 22 falla "pide clave"` | Apunta el resultado de algo que ya está en el mapa |
+| `ariadna descarta 22 "motivo"` | Quita un camino y guarda por qué. `ariadna recupera 22` lo devuelve |
+| `ariadna alcance` | Qué está permitido, quién autoriza y hasta cuándo. Se cambia con `--permitir`, `--autoriza` y `--hasta AAAA-MM-DD` |
+| `ariadna exporta` | Guarda el mapa en Markdown en `reports/`. `--output` elige el fichero, sin sobrescribir |
+
+**En pantalla.** `↑↓` mover, `←→` plegar, `Enter` ver y apuntar el resultado, `n` paso, `x` descartar o recuperar, `c` solo caminos, `t` todo, `v` marcar como visto, `a` alcance, `e` exportar, `q` salir. Se refresca al terminar un escaneo.
+
+**Caminos que vuelven.** Si apuntas un acceso nuevo, lo que falló antes en ese equipo y las páginas que pedían permiso se proponen otra vez, con el motivo. Es una regla fija, no una predicción.
+
+**Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`. `urb red recon` **avisa** si el objetivo está fuera o el permiso ha terminado, pero escanea igualmente. `urb scan` no lo mira.
+
+**Dónde.** `<lab>/ariadna/campaign.json` guarda solo lo que añades tú. Si se daña, URB avisa y no lo toca.
+
+## MÍMIR — la memoria de tu terminal
+
+Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. No usa IA, no sale del equipo y necesita `python3`.
+
+**Formas de llamarlo.** `urb mimir`, `urb god recall` y `urb mim` abren lo mismo, con o sin tilde y en mayúsculas o minúsculas. Dentro de URB basta con `mimir` o `mim`, y en GOD también `recall`. Si ya tienes un comando con ese nombre, URB avisa y queda la forma con `urb`.
+
+| Orden | Qué hace |
+|---|---|
+| `urb mimir [texto]` | Busca en tus comandos, notas y tareas. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas |
+| `urb mimir --texto [texto]` | Lista en texto, para scripts. `-n N` cambia el límite de 50. Sale con código 1 si no hay resultados |
+| `urb mimir -- pausa` | Busca una palabra que también es una orden |
+| `urb mimir favorito <M-12>` | Marca o desmarca un comando guardado como favorito |
+| `urb mimir borra <M-12>` · `urb mimir borra --todo` | Borra de la memoria un comando guardado, o todos previa confirmación |
+| `urb mimir pausa` | Deja de apuntar los comandos que lanzas |
+| `urb mimir reanuda` | Vuelve a apuntar los comandos que lanzas |
+| `urb mimir estado` | Si la memoria está apuntando, cuántos comandos hay y dónde se guardan |
+
+**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
+
+**Orden.** Primero los favoritos, después lo que funcionó y por último el resto, siempre de más a menos reciente. Un comando repetido sale una vez, con sus usos y la carpeta donde funcionó por última vez. `✔` significa que alguna vez terminó con código 0, `✘` que siempre ha fallado y `-` que se interrumpió.
+
+**Qué no se apunta.** Lo que empieza por un espacio, lo que parece llevar una clave o un token, las propias búsquedas y la salida de los comandos. El filtro de claves puede fallar en los dos sentidos: si se cuela algo, bórralo con `x`. MÍMIR tampoco importa tu historial anterior ni modifica el de Zsh.
+
+**Dónde está.** En `~/.local/share/urb-tools/mimir/`, solo legible por tu usuario. Se conservan los 20.000 comandos más recientes y todos los favoritos. `urb backup` no incluye esta base, porque puede contener datos delicados.
+
+## JANO — la línea temporal de un caso
+
+Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cada hecho es una frase con su hora, el motivo si llama la atención (`!`) y los registros de los que sale. Lo escribe el código con reglas fijas: los mismos datos dan siempre los mismos hechos. No usa IA ni la red y necesita `python3`.
+
+**Formas de llamarlo.** `urb jano`, `urb blue timeline` y `urb jan` abren lo mismo. Dentro de URB basta con `jano` o `jan`, y en BLUE también `timeline`. Usa el workspace activo de BLUE.
+
+| Orden | Qué hace |
+|---|---|
+| `urb jano` | La pantalla: la línea temporal, con teclas para todo lo de abajo (`?` las enseña) |
+| `urb jano --texto` | La línea temporal de un caso en texto. `--todo` incluye el ruido y `--filtro` busca palabras |
+| `urb jano reloj` | Los relojes y el ajuste propuesto. `SRC-002 aplica` lo acepta, `SRC-002 +120` pone otro y `SRC-002 0` lo quita |
+| `urb jano nombra <IP> [nombre]` | Nombre con el que sale un equipo. Los que se ven en DHCP se ponen solos |
+| `urb jano historial` | Los relojes y nombres cambiados a mano, con su fecha |
+| `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros sale. Con `--todo`, también las líneas o paquetes originales |
+
+**Teclas de la pantalla.** `Enter` enseña los originales, `w` abre Wireshark, `m` marca, `a` acepta, `x` descarta con motivo, `e` guarda evidencia, `s` exporta, `/` filtra, `t` muestra el ruido, `r` corrige un reloj, `c` dice qué cubren los datos y `q` sale. Si no hay ningún caso abierto, lo crea al marcar.
+
+**Historia del caso.** Estas órdenes usan el último caso abierto de BLUE o el que digas con `--caso C-001`.
+
+| Orden | Qué hace |
+|---|---|
+| `urb jano marca <H-012>` | Añade el hecho a la historia del caso; otra vez, lo quita |
+| `urb jano acepta <H-012>` | Acepta la sugerencia. En el informe sale como hipótesis |
+| `urb jano descarta <H-012> "motivo"` | Descarta la sugerencia. El hecho sigue ahí y el motivo queda en el historial del caso |
+| `urb jano evidencia <H-012>` | Guarda en el caso el hecho y sus líneas o paquetes originales, con su SHA-256 |
+| `urb jano wireshark <H-012>` | Abre la captura en ese punto y filtra sus paquetes |
+| `urb jano exporta [--output historia.md]` | Lo marcado, las hipótesis aceptadas, las evidencias y qué cubren los datos. Nunca pisa un archivo |
+
+La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en un formulario. Trátala como datos sensibles.
+
+**Capturas de red.** `urb blue ingest pcap captura.pcap` lee la captura con `tshark` (`sudo apt install tshark`), sin root y sin resolver nombres. Es opcional: sin él, JANO sigue con los registros. Los paquetes se agrupan en conexiones, consultas DNS y peticiones web. Nunca se guardan el contenido de los formularios ni los valores de los parámetros. Con `--ip`, `--from` y `--to` te quedas con una parte; a partir de 200 MB avisa y pregunta (`--whole` la lee entera).
+
+| Hecho de red | Cuándo llama la atención |
+|---|---|
+| Escaneo | Un origen prueba muchos puertos o muchos equipos en poco tiempo y casi ninguno contesta |
+| Conexión periódica | Mismo destino a intervalos casi iguales |
+| Envío grande | Mucho más de lo que ese equipo envía a los demás sitios |
+| Entra en otros equipos | SSH, SMB, RDP o WinRM con equipos con los que antes no hablaba |
+| Búsqueda de páginas | Muchas páginas distintas y casi todas con error |
+| Formulario repetido | Muchos envíos iguales. Si uno recibe una respuesta distinta, «parece que entra» |
+| Dominio | Si está en tu lista o si después pasa algo llamativo con él |
+
+«Primera vez» y «lo habitual» se refieren solo a lo que hay en la captura. Con tráfico cifrado se ve con quién se habla, no qué se dice.
+
+**Registro web.** `urb blue ingest web access.log [--host web.example]` lee los registros de Apache y Nginx (`common` y `combined`). Si la misma petición está en la captura y en el registro (IP, método, ruta y 2 segundos de margen), sale una sola vez y marcada `WEB+PCAP`.
+
+**Relojes.** Si el servidor iba adelantado o atrasado, JANO compara las peticiones que están en las dos fuentes y propone el ajuste. No lo aplica solo: se acepta con `urb jano reloj SRC-002 aplica`. La hora original no se toca y el cambio queda en `urb jano historial`.
+
+**Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
+
+**Tu lista de IP y dominios.** `urb blue iocs add lista.csv` importa un archivo de texto o CSV con una IP, red, dominio o URL por línea; el resto de columnas queda como nota. También entiende direcciones escritas como `hxxp://malo[.]example`. JANO marca lo que coincide y dice de qué lista sale y de qué fecha es. `urb blue iocs list` las enseña y `urb blue iocs remove L-001` quita una. No se consulta ningún servicio de internet.
+
+**Qué cubre.** Al final se ve el tramo de cada fuente, los huecos y lo que no se ha podido leer, situar en el tiempo o clasificar. Que algo no salga no significa que no pasara.
+
+**Límites.** Cuántos fallos son muchos o cuánto dura una ventana está en `config/jano.conf`. Se cambia copiando la clave a `~/.config/urb-tools/jano.conf`. Los hechos se recalculan solos y conservan su número.
+
 ## URB BLUE — análisis SOC offline
 
 `urb blue` abre el perfil BLUE con su propio socket tmux; `urb blue --help`
 enumera los comandos. `urb sessions` y `urb config set START_MODE blue` también
 admiten este perfil. Dentro de BLUE se pueden usar `workspace`, `ingest`,
-`sources`, `events`, `detect`, `alerts`, `cases` y `status` sin prefijo, salvo
+`sources`, `iocs`, `events`, `detect`, `alerts`, `cases` y `status` sin prefijo, salvo
 conflictos con comandos personales, que se conservan y se anuncian.
 
 Cada workspace se crea en `~/urb-blue` (configurable con `BLUE_DIR`) con una
@@ -134,6 +285,16 @@ evidencias a `evidence/`; los directorios son privados y las copias de solo lect
 `events` acepta `--id`, `--user`, `--ip`, `--since` y `--limit`; `--since`
 requiere zona, por ejemplo `2026-11-12T10:00+01:00`. `events show E-001`
 presenta detalle y procedencia. `sources` muestra las fuentes y los rechazos.
+
+`ingest web <access.log> [--host web.example]` lee registros de Apache y Nginx e
+`ingest pcap <captura> [--ip IP] [--from HORA] [--to HORA] [--whole]` lee capturas
+de red con `tshark`. Los dos se analizan con [JANO](#jano--la-línea-temporal-de-un-caso)
+(`urb jano`), igual que los de Windows y Linux. `iocs add|list|remove` gestiona tus
+listas de IP y dominios.
+
+Al abrir un workspace creado con la 1.0 se actualiza su base. Antes se guarda una
+copia completa al lado, `blue.sqlite3.v1-<fecha>.bak`; puedes borrarla cuando
+compruebes que todo sigue en su sitio.
 
 `detect run [--threshold 5] [--window 600]` agrupa fallos Windows 4625 por IP
 en ventanas móviles de diez minutos por defecto. Los intervalos de coincidencia
@@ -199,7 +360,7 @@ Instala URB-Tools para tu usuario, sin root.
   - `--yes`: no pregunta nada (también acepta instalar paquetes).
   - `--no-deps`: no ofrece instalar paquetes del sistema.
   - `--link`: modo desarrollo. `urb` apunta al repositorio y los cambios se aplican al momento.
-- **Requisitos:** Bash ≥ 4.4. Obligatorios: `iproute2`, `procps`, `coreutils`, `awk`, `sed`, `findutils` y `ncurses-bin`. Opcionales: `nmap`, `python3`, `tmux`, `zsh`, `fzf`, `figlet`, `curl`, `iputils-ping` y `less`.
+- **Requisitos:** Bash ≥ 4.4. Obligatorios: `iproute2`, `procps`, `coreutils`, `awk`, `sed`, `findutils` y `ncurses-bin`. Opcionales: `nmap`, `python3`, `tmux`, `zsh`, `fzf`, `figlet`, `curl`, `iputils-ping`, `less` y, para las capturas de JANO, `tshark` y `wireshark`.
 - **Efectos:**
   - Copia la aplicación a `~/.local/lib/urb-tools`.
   - Crea los enlaces `~/.local/bin/urb` y `~/.local/bin/urb-help`.
@@ -394,7 +555,9 @@ Una ausencia no equivale a cerrado; perfiles distintos o resultados parciales
 limitan la comparación.
 
 `urb red report preview` muestra Markdown basado en los datos del laboratorio.
-`urb red report generate [--output <ruta>]` crea un informe nuevo: por defecto
+`--map` añade el mapa de ARIADNA. Antes de sacarlo, avisa de los hallazgos sin
+ninguna evidencia.
+`urb red report generate [--output <ruta>] [--map]` crea un informe nuevo: por defecto
 en `reports/` con nombre temporal único. Nunca sobrescribe un destino existente
 ni el `report.md` editable. Los informes y la comparación requieren Python 3
 con su biblioteca estándar y no hacen conexiones de red.
@@ -477,6 +640,17 @@ Escaneo nmap con perfiles, progreso **real** (el que informa nmap) y resultados 
 - **Antes de escanear** muestra el laboratorio, el objetivo y su procedencia. **Después**, el diagnóstico y el ID `S-NNN` del escaneo.
 - **`--target`** se usa solo en esa ejecución: no cambia el objetivo guardado.
 - **Errores:** sin laboratorio o sin objetivo → `1`; objetivo inválido → `2`.
+
+### `urb red recon web [--port N] [--pages N] [--rate N] [--dry-run]`
+Abre la portada de los servicios web del objetivo y sigue sus enlaces. Apunta páginas, formularios y tecnología para el mapa de [ARIADNA](#ariadna--el-mapa-de-la-auditoría).
+
+- **Solo mira.** Hace peticiones `GET` al objetivo del laboratorio, en el mismo equipo y puerto. No envía formularios, no inicia sesión y no prueba rutas que no estén enlazadas. Lo que parece cerrar la sesión o borrar algo se apunta sin abrirlo.
+- **Topes.** 50 páginas por servicio (`--pages`, hasta 200), 5 peticiones por segundo (`--rate`, hasta 20) y 2 minutos.
+- **Qué servicios.** Los que nmap vio como web. `--port N` elige uno, aunque nmap no lo haya visto. `--dry-run` enseña qué haría sin enviar nada.
+- **Alcance.** Se niega si el permiso terminó o si la IP queda fuera. Para una dirección pública hay que apuntar antes quién lo autoriza.
+- **Dónde.** `<lab>/scans/web/W-001.json`. Guarda los nombres de los parámetros, nunca sus valores.
+- **Límites.** No ejecuta JavaScript y acepta certificados sin validar, como los de un laboratorio.
+- **Errores:** sin web, fuera del alcance o sin respuesta → `1`; opción inválida → `2`; Ctrl+C → `130`, y conserva lo visto.
 
 ### `urb red recon <modificador>... [--target <ip|host>] [--sudo] [--dry-run]`
 Reconocimiento con el **Command Engine**: los modificadores se combinan en cualquier orden. Detalle completo en la [§13](#13-command-engine).
@@ -661,7 +835,14 @@ Añade un panel debajo del activo en la misma pestaña de QTerminal. Arranca `ur
 El `%CPU` de los procesos es la media durante toda su vida (`ps`), no el consumo instantáneo.
 
 ### `urb logs [acción] [filtros]`
-- **Acciones:** `summary` (por defecto), `auth`, `ssh`, `errors` y `search`.
+| Acción | Efecto |
+|---|---|
+| `summary` (por defecto) | Resumen de accesos y errores |
+| `auth` | Autenticación: accesos correctos, intentos fallidos y uso de sudo |
+| `ssh` | Accesos e intentos fallidos por SSH |
+| `errors` | Errores del sistema |
+| `search` | Busca con los filtros en todos los registros |
+
 - **Filtros:**
   - `--since` y `--until`: `AAAA-MM-DD`, `"AAAA-MM-DD HH:MM"`, `today` o `yesterday`.
   - `--user`, `--ip` y `--grep` (texto literal, sin distinguir mayúsculas).

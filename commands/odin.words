@@ -1,0 +1,107 @@
+# Palabras equivalentes para el buscador de ODÍN (urb odin). Son datos.
+# Un grupo por línea. Con ~ delante, verbos comunes: ayudan, pero pesan poco.
+# Con =, las palabras con las que se suele pedir un comando concreto.
+cambios cambiado diferencias diferencia diff comparar compara
+escaneo escaneos escanear escanea scan scans recon reconocimiento
+rapido rapida quick
+puerto puertos servicio servicios services abiertos
+hallazgo hallazgos finding findings vulnerabilidad vulnerabilidades vulnerable
+prueba pruebas evidencia evidencias evidence adjuntar adjunta
+laboratorio laboratorios lab
+objetivo objetivos target victima
+informe informes report reporte
+nota notas notes apunte apuntes
+tarea tareas tasks
+pendiente pendientes pending
+estado status marcar marca
+tema temas theme color colores
+copia copias backup respaldo seguridad
+restaurar recuperar restore
+sesion sesiones sessions
+panel paneles layout pantalla
+workspace workspaces espacio espacios
+actualizar actualiza update actualizacion actualizaciones
+memoria ram cpu rendimiento monitor procesos
+registro registros logs log
+acceso accesos login autenticacion auth
+fallidos fallido fallos fuerza bruta intentos
+importar importa ingest cargar
+regla reglas rules detectar deteccion detect
+alerta alertas alerts
+caso casos cases incidente incidentes
+evento eventos events
+dependencias dependencia doctor diagnostico
+captura capturas pcap pcapng paquetes wireshark tshark
+linea temporal cronologia timeline hechos hecho
+sospechosos sospechosas sospechoso sospechosa iocs ioc indicadores
+reloj relojes desfase adelantado atrasado
+configuracion config ajustes settings preferencias
+servidor serve http compartir comparte
+interfaces interfaz tarjeta
+ruta rutas routes gateway
+conexion conexiones connections sockets
+volver retomar reconectar attach
+atajo atajos teclas teclado
+comando comandos orden ordenes
+~ crear crea nuevo nueva new abrir abre
+~ anadir anade registrar registra apuntar apunta agregar add
+~ ver ve mostrar muestra consultar show list lista listar
+~ cambiar cambia poner pon fijar elegir set use
+~ comprobar comprueba revisar check
+~ cerrar terminar matar kill
+~ borrar borra eliminar delete olvidar vaciar
+~ generar genera generate
+pausar pausa
+reanudar reanuda
+~ dejar deja parar pausa
+~ volver vuelve retomar reanuda
+= urb monitor: ram cpu disco procesador equipo ordenador uso consumo consumiendo gastando lento libre espacio queda temperatura rendimiento
+= urb monitor procs: procesos programas gastan consumen
+= urb network summary: tengo red ip direccion vpn conectado internet mi equipo
+= urb network connections: tengo puertos abiertos escuchando escucha conexiones conectado mi equipo local
+= urb network interfaces: tarjeta red mac interfaces wifi
+= urb network ping: responde alcanzable llega conexion
+= urb network discover: descubrir equipos dispositivos maquinas vivos red local
+= urb logs summary: quien entrado conectado ultimos accesos usuarios servidor
+= urb logs ssh: ssh intentos entrar intentado contraseña fallidos servidor
+= urb logs errors: errores fallos sistema
+= urb logs search: buscar texto palabra registros
+= urb scan: escanear puertos maquina equipo servidor ip abiertos objetivo nmap
+= urb red recon quick: escaneo rapido puertos objetivo laboratorio
+= urb red recon full: todos completo entero puertos escaneo
+= urb red recon web: web pagina paginas formularios enlaces sitio rutas
+= urb red findings add: vulnerabilidad fallo debilidad encontrado descubierto anotar apuntar registrar nuevo
+= urb red findings evidence: captura archivo prueba demostrar
+= urb red notes add: nota apunte escribir encontrado laboratorio ejercicio
+= urb red report generate: informe documento entregar escribir guardar
+= urb red lab new: laboratorio empezar practica auditoria maquina nueva
+= urb red target set: objetivo ip atacar victima
+= urb red status: estado laboratorio activo resumen
+= urb ctf new: ctf reto empezar carpeta
+= urb ariadna: mapa auditoria resumen hecho probado arbol campaña
+= urb ariadna caminos: queda falta probar pendiente siguiente caminos ideas
+= urb ariadna paso: apuntar probado intentado paso
+= urb jano: linea temporal pasado ocurrido incidente cuando
+= urb serve: compartir pasar enviar mandar transferir servir archivo archivos fichero ficheros carpeta maquina victima http
+= urb layout: dividir partir pantalla terminal paneles trozos cuatro dos tres
+= urb backup create: guardar salvar copia seguridad formatear datos personales cosas
+= urb backup restore: recuperar restaurar copia volver datos
+= urb theme set: tema color colores aspecto rojo verde oscuro
+= urb tasks add: tarea pendiente recordar apuntar recordatorio
+= urb tasks list: tengo tareas pendientes lista
+= urb productivity: notas apuntes fragmentos snippets escribir
+= urb sessions attach: volver retomar sesion abierta
+= urb sessions kill: cerrar terminar matar sesion
+= urb workspace new: espacio trabajo plantilla pestañas
+= urb doctor: falta instalado instalar funciona dependencias
+= urb update check: nueva version actualizacion
+= urb version: version instalada
+= urb mimir: buscar comando lanzado antes historial recordar
+= urb mimir pausa: dejar parar apuntar guardar comandos escribo
+= urb mimir borra: memoria borrar olvidar comando clave
+= urb mimir reanuda: volver apuntar guardar comandos
+= urb red services: puertos abiertos servicios corriendo maquina objetivo
+= urb blue alerts: alertas pendientes avisos
+= urb blue cases new: abrir crear caso incidente investigacion
+= urb config edit: cambiar ajustes configuracion opciones
+= urb manual atajos: teclas atajos teclado

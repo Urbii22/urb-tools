@@ -57,6 +57,7 @@ La prueba del máster sirve para enseñar el producto. Su utilidad se mide el d�
 ## Alcance de la 2.0
 
 - **Entra en la 2.0:** AQUILES, ARIADNA, JANO, VULCANO, ODÍN, MÍMIR, TÁRTARO (aislamiento compartido), el aspecto con la identidad de cada civilización, los ajustes de IA y el vínculo RED-BLUE.
+- **Añadido por el autor el 30 de diciembre de 2026:** `urb demo`, que comprueba cada herramienta con datos inventados y deja probarla. Cada herramienta nueva trae la suya.
 - **Todo lo demás va a la 2.1**, incluidos los extras de RED y cualquier idea nueva. Se apunta en su lista y no se programa.
 - **Se puede cambiar la 2.0 solo para** corregir un fallo, quitar algo o resolver algo que impida usarla de verdad.
 - **Agentes:** si una tarea pide algo fuera de este alcance, parad y preguntad.

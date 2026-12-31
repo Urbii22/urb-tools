@@ -21,6 +21,7 @@ _PALETTE=(
     'errors|System errors|logs errors|errores sistema registros'
     'sessions|Sessions|sessions list|sesiones tmux'
     'doctor|Diagnostics|doctor|diagnóstico dependencias'
+    'demo|Try the new tools|demo|probar demostracion comprobar herramientas nuevas'
     'keys|Shortcuts|manual atajos|teclado teclas'
     'examples|Examples|manual examples|ejemplos ayuda'
     'layout|Layout guide|help layout|paneles ventanas'
@@ -84,6 +85,11 @@ _palette_rows() {
     if [[ -n "$WS_LAST" ]]; then
         catalog+=("reopen|Reopen $WS_LAST|ws reopen|último ultimo reconstruir workspace")
     fi
+    names_load
+    for key in "${!NAME_IDS[@]}"; do
+        id="${NAME_IDS[key]}"
+        catalog+=("$id|${NAME_LABELS[key]}|$id|${NAME_WORDS[key]} ${NAME_ROLES[key]} ${NAME_DESCS[key]}")
+    done
     for key in "${WS_NAMES[@]}"; do
         catalog+=("ws-$key|$key|ws open $key|workspace espacio")
     done
@@ -170,6 +176,9 @@ palette_main() {
         for item in "${items[@]}"; do printf '%s\n' "${item/|/  }"; done
         return 0
     fi
+    # Solo las herramientas pueden entregar un comando a la Zsh de URB
+    local pick="${URB_PICK_OUT:-}" rc
+    unset URB_PICK_OUT
     ui_install_traps
     ui_screen_enter
     query="${query//[[:cntrl:]]/}"
@@ -214,10 +223,20 @@ palette_main() {
             continue
         fi
         if (( UI_CHOICE == 1 )); then
-            _palette_save "$favorites" "$selected" "${#_PALETTE[@]}" "$mode" || { msg_warn "Cannot save favorites"; ui_pause; }
+            _palette_save "$favorites" "$selected" "$(( ${#_PALETTE[@]} + ${#NAME_IDS[@]} ))" "$mode" || { msg_warn "Cannot save favorites"; ui_pause; }
             continue
         fi
         read -r -a args <<< "$cmd"
+        if [[ " ${NAME_IDS[*]} " == *" $selected "* ]]; then
+            ui_screen_leave
+            URB_PICK_OUT="$pick" "${URB_HOME}/bin/urb" "${args[@]}"; rc=$?
+            # Ha dejado un comando elegido: se vuelve a la terminal para verlo
+            [[ -n "$pick" && -s "$pick" ]] && break
+            # ODÍN y los errores escriben en la terminal: que dé tiempo a leerlos
+            if (( rc )) || [[ "$selected" == odin ]]; then ui_pause; fi
+            ui_screen_enter
+            continue
+        fi
         if [[ "$selected" == workspaces || "$selected" == productivity || "$selected" == tasks ]]; then
             ui_screen_leave
             "${URB_HOME}/bin/urb" "${args[@]}"
