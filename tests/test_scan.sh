@@ -70,8 +70,29 @@ test_scan_localhost_real() {
 test_scan_inside_lab_uses_lab_dir() {
     command -v nmap >/dev/null || return 0
     "$URB_HOME/bin/urb" ctf new box1 --dir "$HOME/labs" >/dev/null
-    ( cd "$HOME/labs/box1/notes" && "$URB_HOME/bin/urb" --no-color scan 127.0.0.1 --profile quick -p 1-100 >/dev/null 2>&1 )
+    ( cd "$HOME/labs/box1/notes" && "$URB_HOME/bin/urb" --no-color scan 127.0.0.1 --profile quick -p 1-100 >/dev/null 2>&1 ) ||
+        _fail "scan failed inside the lab"
     ls "$HOME"/labs/box1/scans/127.0.0.1_quick_*.nmap >/dev/null 2>&1 || _fail "scan not saved into lab scans/"
+}
+
+# quick (-F), full (-p-) y udp (--top-ports) ya eligen puertos: los de -p mandan
+test_scan_ports_replace_the_profile_ones() {
+    mkdir -p "$HOME/mockbin"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$HOME/calls"\n' >"$HOME/mockbin/nmap"
+    # sudo de mentira: el perfil udp lo necesita y aquí nada se lanza como root
+    printf '#!/usr/bin/env bash\n[[ "$1" == -v ]] && exit 0\n[[ "$1" == -n ]] && shift\n[[ "$1" == chown ]] || exec "$@"\n' >"$HOME/mockbin/sudo"
+    chmod +x "$HOME/mockbin"/*
+    _args() { : >"$HOME/calls"; PATH="$HOME/mockbin:$PATH" "$URB_HOME/bin/urb" --no-color scan 10.0.0.1 --sudo -o "$HOME/out" "$@" >/dev/null 2>&1; sed 's/ -v --stats-every.*//' "$HOME/calls"; }
+    assert_eq "$(_args -P quick -p 80)" '-T4 --open -p 80 10.0.0.1'
+    assert_eq "$(_args -P full -p 22,80)" '-sV -sC -T4 --open -p 22,80 10.0.0.1'
+    assert_eq "$(_args -P udp -p 1-1000)" '-sU -T4 --open -p 1-1000 10.0.0.1'
+    # Sin -p, el perfil no cambia
+    assert_eq "$(_args -P quick)" '-T4 -F --open 10.0.0.1'
+    assert_eq "$(_args -P full)" '-sV -sC -p- -T4 --open 10.0.0.1'
+    # También con perfiles tuyos y la forma con =
+    mkdir -p "$XDG_CONFIG_HOME/urb-tools"
+    printf 'SCAN_PROFILE_mio="-sV -p 1-50 --port-ratio 0.1 --top-ports=9 -Pn"\n' >"$XDG_CONFIG_HOME/urb-tools/urb.conf"
+    assert_eq "$(_args -P mio -p 443)" '-sV -Pn -p 443 10.0.0.1'
 }
 
 test_scan_never_overwrites_previous_results() {
