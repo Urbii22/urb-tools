@@ -119,7 +119,7 @@ class Screen:
         if not 0 <= y < height or x >= wide:
             return
         if not self.utf8:
-            text = "".join(c if ord(c) < 128 else {"·": "-", "↳": ">", "▸": ">", "…": "~", "–": "-", "→": "->", "↑": "^", "↓": "v", "─": "-", "«": '"', "»": '"'}.get(
+            text = "".join(c if ord(c) < 128 else {"·": "-", "↳": ">", "▸": ">", "▶": ">", "❯": ">", "➤": ">", "●": "*", "◆": "*", "…": "~", "–": "-", "→": "->", "↑": "^", "↓": "v", "─": "-", "«": '"', "»": '"'}.get(
                 c, unicodedata.normalize("NFD", c)[0] if ord(unicodedata.normalize("NFD", c)[0]) < 128 else "?") for c in text)
         try:
             # La última celda de la pantalla no se escribe: curses fallaría
@@ -157,7 +157,7 @@ class Screen:
         for number, text in enumerate(wrap(row["text"] + (" (ya no sale)" if row["stale"] else ""), space)):
             line = [(15, text, "plain")]
             if number == 0:
-                line += [(0, "▸" if chosen else " ", "key"), (1, "*" if row["marked"] else " ", "key"), (2, time, "label"), (12, flag, "warn"), (room - len(labels), labels, "dim")]
+                line += [(0, os.environ.get("URB_MARKER", "▸")[:1] if chosen else " ", "key"), (1, "*" if row["marked"] else " ", "key"), (2, time, "label"), (12, flag, "warn"), (room - len(labels), labels, "dim")]
             lines.append(line)
         if row["suggestion"] and row["decision"] != "discarded":
             clues = jano.count(len(json.loads(row["clues"])), "indicio", "indicios") if row["decision"] != "accepted" else "aceptada"
@@ -198,9 +198,15 @@ class Screen:
             self.put(0, 0, "Agranda la terminal (mínimo 50×14)")
             self.window.refresh()
             return
+        band = {"greek": "╔╗╚╝", "roman": "╥╥╥╥", "norse": "╱╲╱╲"}.get(os.environ.get("URB_ORNAMENT", "roman"), "") if self.utf8 else ""
         size = f"{jano.count(self.records, 'registro', 'registros')} → {jano.count(len(self.rows), 'hecho', 'hechos')}"
         self.put(0, 0, " JANO", "title")
-        self.put(0, 5, " · " + cut(self.title, wide - 12 - len(size)))
+        title = " · " + cut(self.title, wide - 12 - len(size))
+        self.put(0, 5, title)
+        # El adorno del entorno llena el hueco de la cabecera; IANVS, si cabe
+        gap = wide - len(size) - len(title) - 9
+        if band and gap >= 16:
+            self.put(0, len(title) + 6, (band * (gap // 4))[:gap - 7] + (" IANVS" if band[0] == "╥" else ""), "label")
         self.put(0, wide - len(size) - 1, size, "dim")
         self.activity(1, wide)
         room, space = height - 7, wide - 2

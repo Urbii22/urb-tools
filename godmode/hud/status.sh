@@ -26,7 +26,7 @@ urb_read_theme "${GOD_DIR}/themes/urb.theme"
 [[ "$hud" == "red" ]] && urb_read_theme "${GOD_DIR}/themes/red.theme"
 [[ "$hud" == "blue" ]] && urb_read_theme "${GOD_DIR}/themes/blue.theme"
 source "$URB_HOME/lib/appearance.sh"
-urb_appearance
+URB_PROFILE="$hud" urb_appearance
 
 c() { printf '#[fg=colour%s]' "$1"; }
 SEP="$(c "${URB_C_SEP:-238}") │ "

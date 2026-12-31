@@ -31,6 +31,27 @@ _fx_geometry() {
     FX_COL=$(( (UI_COLS - FX_LW) / 2 + 1 )); (( FX_COL < 1 )) && FX_COL=1
 }
 
+# _fx_band VAR ancho PASO TOTAL → el adorno del entorno a medio dibujar:
+# la greca de RED avanza de izquierda a derecha, las columnas de BLUE se levantan
+# desde los lados y la trenza de GOD se abre desde el centro.
+_fx_band() {
+    local -n __bd_out=$1
+    local __bw=$2 __bs=$3 __bt=$4 __bf __bn __bg
+    ui_ornament __bf "$__bw"
+    __bw=${#__bf}; __bn=$(( __bw * __bs / __bt ))
+    case "${URB_ORNAMENT:-none}" in
+        roman) __bn=$(( __bn / 2 )); printf -v __bg '%*s' $(( __bw - __bn * 2 )) ''; __bd_out="${__bf:0:__bn}${__bg}${__bf:__bw - __bn}" ;;
+        norse) __bg=$(( (__bw - __bn) / 2 )); printf -v __bd_out '%*s%s%*s' "$__bg" '' "${__bf:__bg:__bn}" $(( __bw - __bn - __bg )) '' ;;
+        *) printf -v __bd_out '%-*s' "$__bw" "${__bf:0:__bn}" ;;
+    esac
+}
+
+# El nombre de cada civilización, bajo su adorno
+_fx_name() {
+    urb_is_utf8 || return 0
+    case "${URB_ORNAMENT:-none}" in greek) printf 'ΑΧΙΛΛΕΥΣ' ;; roman) printf 'IANVS' ;; norse) printf 'ᚢᚱᛒ' ;; esac
+}
+
 # god_fx_engage "línea de estado real" ...
 god_fx_engage() {
     local -a info=("$@")
@@ -53,7 +74,15 @@ god_fx_engage() {
     r=$(( FX_ROW + ${#UI_LOGO[@]} + 1 ))
     w=$(( UI_COLS - 8 )); (( w > 64 )) && w=64; (( w < 10 )) && w=10
     half=$(( w / 2 ))
+    local band name; ui_ornament band "$w"; name="$(_fx_name)"
     for (( step = 1; step <= 8; step++ )); do
+        if [[ -n "$band" ]]; then
+            _fx_band bar "$w" "$step" 8
+            _fx_at "$r" $(( (UI_COLS - w) / 2 + 1 ))
+            printf '%s%s\e[0m' "$(_fx_c "${URB_C_PRIMARY:-51}")" "$bar"
+            _fx_sleep 0.022
+            continue
+        fi
         len=$(( half * step / 8 ))
         ui_repeat bar "$G_H" "$len"
         head="${G_DIAM}"
@@ -63,6 +92,11 @@ god_fx_engage() {
         printf '%s%s%s%s%s%s\e[0m' "$(_fx_c "${URB_C_DEEP:-27}")" "$bar" "$(_fx_c "${URB_C_PRIMARY:-51}")" "$head" "$(_fx_c "${URB_C_DEEP:-27}")" "$bar"
         _fx_sleep 0.022
     done
+
+    if [[ -n "$name" ]]; then
+        r=$(( r + 1 )); _fx_at "$r" $(( (UI_COLS - ${#name}) / 2 + 1 ))
+        printf '%s%s\e[0m' "$(_fx_c "${URB_C_LABEL:-67}")" "$name"
+    fi
 
     # 3) Comprobaciones reales (versiones, sesión, directorio)
     r=$(( r + 2 ))
@@ -87,7 +121,7 @@ god_fx_engage() {
 
 # god_fx_disengage "mensaje"
 god_fx_disengage() {
-    local msg="${1:-GOD MODE OFF}" i fade
+    local msg="${1:-GOD MODE OFF}" i fade left=3 band w
     FX_SKIP=0
     _fx_geometry
     printf '\e[?1049h\e[?25l\e[2J'
@@ -101,6 +135,14 @@ god_fx_disengage() {
             _fx_at $(( FX_ROW + i )) "$FX_COL"
             printf '%s%s\e[0m' "$(_fx_c "$fade")" "${UI_LOGO[i]}"
         done
+        # El adorno de la entrada, recogiéndose
+        left=$(( left - 1 )); w=$(( UI_COLS - 8 )); (( w > 64 )) && w=64
+        ui_ornament band "$w"
+        if [[ -n "$band" ]]; then
+            _fx_band band "$w" "$left" 3
+            _fx_at $(( FX_ROW + ${#UI_LOGO[@]} + 2 )) $(( (UI_COLS - w) / 2 + 1 ))
+            printf '%s%s\e[0m' "$(_fx_c "$fade")" "$band"
+        fi
         _fx_at $(( FX_ROW + ${#UI_LOGO[@]} + 1 )) $(( (UI_COLS - ${#msg}) / 2 + 1 ))
         printf '%s%s\e[0m' "$(_fx_c "$fade")" "$msg"
         _fx_sleep 0.08
