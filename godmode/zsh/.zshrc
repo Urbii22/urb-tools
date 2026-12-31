@@ -443,6 +443,7 @@ if (( $+functions[compdef] )); then
             backup)
                 if (( CURRENT == 3 )); then compadd -- create list show restore
                 elif (( CURRENT == 4 )); then _files -g '*.zip'; fi ;;
+            doctor) (( CURRENT == 3 )) && compadd -- lab ;;
             theme)
                 if (( CURRENT == 3 )); then compadd -- list set
                 elif [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal; fi ;;

@@ -475,6 +475,12 @@ Claves principales (valores por defecto entre paréntesis):
 ### `urb doctor`
 Comprueba Bash, sistema, terminal, UTF-8, dependencias (obligatorias y opcionales, con el paquete a instalar) y si `~/.local/bin` está en el `PATH`. Devuelve `1` si falta alguna obligatoria.
 
+### `urb doctor lab`
+Dice si está todo listo antes de empezar un laboratorio: laboratorio, objetivo, por dónde se llega a él, nmap, Python, `tshark`, permiso para capturar tráfico, espacio en disco, permiso de escritura y ODÍN. Cada problema trae debajo el comando que lo arregla.
+- **Solo mira:** no envía nada al objetivo ni cambia nada en tu equipo.
+- **Marcas:** `✔` listo, `!` limita alguna función y `✘` hay que arreglarlo antes de empezar.
+- **Código de salida:** `0` si puedes empezar y `1` si falta algo imprescindible.
+
 ---
 
 ## 2. Dashboard y ayuda general

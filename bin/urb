@@ -102,7 +102,7 @@ ${C_BOLD}COMMANDS${C_RESET}
 $(names_help)
   ${T_KEY}demo${C_RESET} [tool]          Comprueba las herramientas nuevas con datos inventados
   ${T_KEY}serve${C_RESET} [options]      Local HTTP server for the current directory (python3)
-  ${T_KEY}doctor${C_RESET}               Check dependencies and environment
+  ${T_KEY}doctor${C_RESET} [lab]         Check dependencies, or if all is ready for a lab
   ${T_KEY}manual${C_RESET} [which]       Manual: (none) commands · examples · atajos (keyboard shortcuts)
   ${T_KEY}help${C_RESET} [cmd] [section] Help (e.g. urb help red scans) — also: urb-help
   ${T_KEY}version${C_RESET}              Show version
@@ -252,7 +252,7 @@ main() {
         logs|log)            logs_main "$@" ;;
         ctf|lab)             ctf_main "$@" ;;
         config|settings)     settings_main "$@" ;;
-        doctor)              urb_doctor ;;
+        doctor)              urb_doctor "$@" ;;
         demo)                demo_main "$@" ;;
         god|godmode)         urb_god "$@" ;;
         red)                 red_main "$@" ;;

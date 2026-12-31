@@ -39,6 +39,7 @@ ${C_BOLD}USAGE${C_RESET}
   urb config set START_MODE dashboard|god|red|blue
                              What plain 'urb' opens (default: dashboard)
   urb doctor                 Check dependencies and environment
+  urb doctor lab             Is everything ready to start a lab? Each problem brings its fix
 
 User config: ${URB_CONFIG_FILE:-$URB_USER_CONFIG}
 EOF
@@ -87,7 +88,86 @@ settings_edit() {
     "${cmd[@]}" "$f"
 }
 
+# _doctor_say ok|warn|bad NOMBRE "texto" ["comando que lo arregla" ...]
+_doctor_say() {
+    local kind="$1" name="$2" text="$3" mark col cmd; shift 3
+    case "$kind" in
+        ok)   mark="$G_OK" col="$T_OK" ;;
+        warn) mark='!' col="$T_WARN"; DOC_WARN=$(( DOC_WARN + 1 )) ;;
+        *)    mark="$G_BAD" col="$T_BAD"; DOC_BAD=$(( DOC_BAD + 1 )) ;;
+    esac
+    ui_fit name "$name" 12
+    printf '  %s%s%s %s %s\n' "$col" "$mark" "$C_RESET" "$name" "$text"
+    for cmd in "$@"; do printf '      %s%s%s %s\n' "$T_KEY" "$G_ARROW" "$C_RESET" "$cmd"; done
+}
+
+# ¿Está todo listo antes de empezar un laboratorio? Solo mira: no envía nada al objetivo.
+doctor_lab() {
+    local DOC_WARN=0 DOC_BAD=0 target="" dir route dev user kb size
+    msg_section "¿TODO LISTO?"
+    dir="$URB_DATA_DIR"
+    if lab_resolve "$PWD"; then
+        dir="$LAB_ROOT"
+        _doctor_say ok Laboratorio "$(lab_name "$LAB_ROOT")"
+        if ! lab_target_read "$LAB_ROOT"; then _doctor_say bad Objetivo "El objetivo guardado no es válido" "urb red target set <ip>"
+        elif [[ -z "$LAB_TARGET" ]]; then _doctor_say bad Objetivo "El laboratorio no tiene objetivo" "urb red target set <ip>"
+        else target="$LAB_TARGET"; _doctor_say ok Objetivo "$target"; fi
+    else
+        _doctor_say bad Laboratorio "No estás en un laboratorio ni hay ninguno elegido" "urb red lab new <nombre> --target <ip>" "urb red lab use <nombre>"
+    fi
+
+    # Por dónde se llega. Solo con una IP: preguntar por un nombre sería una consulta DNS
+    if [[ "$target" =~ ^[0-9]+(\.[0-9]+){3}$ || "$target" == *:*:* && "$target" != */* ]]; then
+        route="$(ip route get "$target" 2>/dev/null | head -n 1)"
+        dev=""; [[ "$route" =~ \ dev\ ([^\ ]+) ]] && dev="${BASH_REMATCH[1]}"
+        if [[ -z "$dev" ]]; then _doctor_say bad Ruta "No hay camino hasta $target. ¿Está la VPN o la red levantada?" "urb network"
+        # Una red privada que sale por la puerta de enlace suele ser una VPN sin conectar
+        elif [[ "$route" == *" via "* && ! "$dev" =~ ^(tun|tap|wg) && "$target" =~ ^10\. ]]; then
+            _doctor_say warn Ruta "Se sale por $dev, tu red normal. Si el laboratorio va por VPN, no está conectada" "ip route get $target"
+        else _doctor_say ok Ruta "Se llega por $dev"; fi
+    fi
+
+    if has_cmd nmap; then _doctor_say ok nmap "Listo para escanear"; else _doctor_say bad nmap "Falta: no se puede escanear" "sudo apt install nmap"; fi
+    if svc_python >/dev/null; then _doctor_say ok python3 "Listo"; else _doctor_say bad python3 "Falta: BLUE, JANO, MÍMIR y ARIADNA lo necesitan" "sudo apt install python3"; fi
+
+    if [[ -n "${URB_TSHARK:-}" && -x "${URB_TSHARK:-}" ]] || has_cmd tshark; then _doctor_say ok tshark "JANO puede leer capturas"
+    else _doctor_say warn tshark "Falta: JANO no podrá leer capturas de red" "sudo apt install tshark"; fi
+    user="$(id -un)"
+    if ! has_cmd dumpcap; then _doctor_say warn Captura "Falta dumpcap: no se puede capturar tráfico" "sudo apt install wireshark-common"
+    # dumpcap -D enumera las interfaces en las que puede capturar, sin capturar nada
+    elif (( EUID == 0 )) || [[ -n "$(timeout 5 dumpcap -D 2>/dev/null)" ]]; then _doctor_say ok Captura "Tu usuario puede capturar tráfico"
+    elif id -nG "$user" 2>/dev/null | grep -qw wireshark; then
+        _doctor_say warn Captura "Ya estás en el grupo wireshark, pero esta sesión es anterior: cierra la sesión y vuelve a entrar"
+    else _doctor_say warn Captura "Tu usuario no puede capturar tráfico. Después de esto, cierra la sesión y vuelve a entrar" \
+            "sudo dpkg-reconfigure wireshark-common" "sudo usermod -aG wireshark $user"; fi
+
+    while [[ ! -d "$dir" && "$dir" == */* ]]; do dir="${dir%/*}"; done
+    if sys_disk_read "${dir:-/}"; then
+        kb="$DISK_AVAIL_KB"; size="$(( kb / 1048576 )) GB libres"; (( kb < 1048576 )) && size="$(( kb / 1024 )) MB libres"
+        if (( kb < 1048576 )); then _doctor_say bad Disco "$size: es muy poco para capturas y escaneos" "du -xh --max-depth=1 ~ | sort -h | tail"
+        elif (( kb < 5242880 )); then _doctor_say warn Disco "$size: puede quedarse corto con capturas grandes" "du -xh --max-depth=1 ~ | sort -h | tail"
+        else _doctor_say ok Disco "$size"; fi
+    fi
+    if [[ -w "$dir" ]]; then _doctor_say ok Permisos "Se puede escribir en ${dir/#$HOME/\~}"
+    else _doctor_say bad Permisos "No puedes escribir en ${dir/#$HOME/\~}" "ls -ld ${dir@Q}"; fi
+
+    if _odin_search "escanear puertos" 2>/dev/null; then _doctor_say ok ODÍN "Busca en el manual, sin IA ni red"
+    else _doctor_say warn ODÍN "No encuentra su manual: la instalación está incompleta" "urb update"; fi
+
+    printf '\n'
+    if (( DOC_BAD )); then msg_err "Falta algo imprescindible. Arregla lo marcado con ${G_BAD} y repite: urb doctor lab"; return 1; fi
+    if (( DOC_WARN )); then msg_warn "Puedes empezar. Lo marcado con ! limita alguna función."; else msg_ok "Todo listo."; fi
+    return 0
+}
+
+# shellcheck disable=SC2120  # el menú la llama sin argumentos
 urb_doctor() {
+    case "${1:-}" in
+        '') ;;
+        lab) if (( $# > 1 )); then msg_err "Uso: urb doctor lab"; return 2; fi; doctor_lab; return ;;
+        -h|--help|help) settings_help; return 0 ;;
+        *) msg_err "No existe: urb doctor $1"; msg_dim "    urb doctor lab"; return 2 ;;
+    esac
     local t pkg ok=0 miss=0
     msg_section "URB DOCTOR"
     printf '  %s%-14s%s %s\n' "$T_LABEL" "Version" "$C_RESET" "$URB_VERSION"

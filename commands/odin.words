@@ -99,6 +99,7 @@ reanudar reanuda
 = urb sessions kill: cerrar terminar matar sesion
 = urb workspace new: espacio trabajo plantilla pestañas
 = urb doctor: falta instalado instalar funciona dependencias
+= urb doctor lab: todo listo preparado empezar laboratorio comprobar antes
 = urb update check: nueva version actualizacion
 = urb version: version instalada
 = urb mimir: buscar comando lanzado antes historial recordar
