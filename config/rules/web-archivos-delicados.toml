@@ -1,0 +1,12 @@
+nombre = "web-archivos-delicados"
+titulo = "Alguien descarga un archivo que no debería estar en la web"
+version = 1
+mitre = "T1595.003"
+tipo = "una"
+agrupa = "ip"
+segundos = 3600
+
+[busca]
+fuente = "web"
+ruta = ["*/.env*", "*/.git/*", "*/.ssh/*", "*.sql", "*wp-config.php.*"]
+codigo = 200

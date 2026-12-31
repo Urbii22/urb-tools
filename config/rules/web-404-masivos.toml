@@ -1,0 +1,12 @@
+nombre = "web-404-masivos"
+titulo = "Muchas páginas que no existen pedidas desde la misma IP"
+version = 1
+mitre = "T1595.003"
+tipo = "muchas"
+agrupa = "ip"
+veces = 20
+segundos = 60
+
+[busca]
+fuente = "web"
+codigo = 404
