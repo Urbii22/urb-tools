@@ -8,8 +8,11 @@ _doctor_bin() {
     for t in bash env sh cat sed awk grep head tail id ip df tr cut sort readlink dirname basename mkdir mktemp mv rm uname stat date tput stty wc timeout python3 locale; do
         [[ -e "$HOME/bin/$t" ]] || ln -s "$(command -v "$t")" "$HOME/bin/$t" 2>/dev/null
     done
+    # Disco con sitio de sobra: el de verdad depende del equipo
+    rm -f "$HOME/bin/df"; _doctor_disk 50000000
     for t in "$@"; do printf '#!/bin/sh\n[ "$1" = -D ] && echo "1. eth0"\nexit 0\n' >"$HOME/bin/$t"; chmod +x "$HOME/bin/$t"; done
 }
+_doctor_disk() { printf '#!/bin/sh\necho "S 1 1 1 1 M"\necho "/dev/x 90000000 1 %s 1%%%% /"\n' "$1" >"$HOME/bin/df"; chmod +x "$HOME/bin/df"; }
 _doctor() { PATH="$HOME/bin" "$URB_HOME/bin/urb" --no-color doctor lab 2>&1; }
 
 test_doctor_lab_without_lab_explains_how_to_start() {
@@ -39,6 +42,17 @@ test_doctor_lab_warns_when_the_vpn_is_down() {
     ( cd "$HOME" && "$URB_HOME/bin/urb" red lab new uno --target 10.10.10.3 ) >/dev/null
     out="$(cd "$HOME" && _doctor)"
     assert_eq "$?" 0; assert_contains "$out" 'no está conectada'
+    # Los laboratorios también usan las otras redes privadas; una pública es normal
+    local net
+    for net in 192.168.99.5 172.20.1.1; do
+        "$URB_HOME/bin/urb" red target set "$net" >/dev/null
+        assert_contains "$(cd "$HOME" && _doctor)" 'no está conectada'
+    done
+    for net in 172.32.1.1 8.8.8.8; do
+        "$URB_HOME/bin/urb" red target set "$net" >/dev/null
+        assert_not_contains "$(cd "$HOME" && _doctor)" 'no está conectada'
+    done
+    "$URB_HOME/bin/urb" red target set 10.10.10.3 >/dev/null
     printf '#!/bin/sh\nexit 2\n' >"$HOME/bin/ip"
     out="$(cd "$HOME" && _doctor)"
     assert_eq "$?" 1; assert_contains "$out" 'No hay camino hasta 10.10.10.3'
@@ -55,6 +69,12 @@ test_doctor_lab_every_failure_brings_its_command() {
         printf '#!/bin/sh\nexit 2\n' >"$HOME/bin/dumpcap"; chmod +x "$HOME/bin/dumpcap"
         assert_contains "$(cd "$HOME" && _doctor)" 'wireshark'
     fi
+}
+
+test_doctor_lab_looks_at_the_free_space() {
+    _doctor_bin nmap tshark dumpcap
+    _doctor_disk 3000000; assert_contains "$(cd "$HOME" && _doctor)" '! Disco'
+    _doctor_disk 500000;  assert_contains "$(cd "$HOME" && _doctor)" '488 MB libres: es muy poco'
 }
 
 test_doctor_lab_target_broken_by_hand() {
