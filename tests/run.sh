@@ -16,6 +16,9 @@ export FIXTURES
 EXPECTED_VERSION="$(sed -n 's/^URB_VERSION="\(.*\)"$/\1/p' "${URB_HOME}/lib/utils.sh")"
 [[ -n "$EXPECTED_VERSION" ]] || { echo "URB_VERSION not found in lib/utils.sh" >&2; exit 1; }
 export EXPECTED_VERSION
+# `script -c` usa $SHELL para lanzar la orden y las pruebas la escriben para Bash
+SHELL="$(command -v bash)"
+export SHELL
 
 if [[ -t 1 ]]; then G=$'\e[32m' RD=$'\e[31m' Y=$'\e[33m' D=$'\e[90m' Z=$'\e[0m'; else G="" RD="" Y="" D="" Z=""; fi
 
@@ -31,6 +34,25 @@ assert_file()     { [[ -f "$1" ]] || _fail "missing file $1"; }
 assert_dir()      { [[ -d "$1" ]] || _fail "missing dir $1"; }
 assert_status()   { local exp="$1"; shift; "$@" >/dev/null 2>&1; local rc=$?; [[ "$rc" == "$exp" ]] || _fail "expected exit $exp got $rc: $*"; }
 export -f _fail assert_eq assert_ok assert_fail assert_contains assert_not_contains assert_file assert_dir assert_status
+
+# _type FUNCIÓN SALIDA → las teclas de una prueba de pantalla. Tras cada sleep
+# espera, como mucho 10 s, a que la pantalla exista y deje de cambiar: en un
+# equipo cargado, un tiempo fijo escribe antes de que haya nadie escuchando.
+_type() {
+    local _screen="$2" _min=500
+    sleep() {
+        local now last=-1 i
+        command sleep "$1"
+        for (( i = 0; i < 50; i++ )); do
+            now="$(stat -c %s -- "$_screen" 2>/dev/null || echo 0)"
+            (( now == last && now >= _min )) && break
+            last=$now; command sleep 0.2
+        done
+        _min=0
+    }
+    "$1"
+}
+export -f _type
 
 # Carga las librerías en el entorno de la prueba
 load_urb() {

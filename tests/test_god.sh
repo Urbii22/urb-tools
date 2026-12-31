@@ -19,7 +19,7 @@ _tmux_cleanup() {
 # _god_pty SALIDA "comando urb" función_de_teclas
 _god_pty() {
     local out="$1" cmd="$2" keys="$3"
-    ( "$keys" ) | TERM=xterm-256color timeout 45 script -qfec "stty rows 30 cols 100; $cmd" "$out" >/dev/null 2>&1
+    ( _type "$keys" "$out" ) | TERM=xterm-256color timeout 45 script -qfec "stty rows 30 cols 100; $cmd" "$out" >/dev/null 2>&1
 }
 
 test_god_help_and_arguments() {
@@ -220,7 +220,7 @@ test_god_existing_commands_unaffected() {
 # Regresión: Ctrl+C durante la animación de SALIDA (tras Ctrl+B d) dejaba la
 # shell en la pantalla alternativa y con el cursor oculto (reproducido 3/3 en
 # pty). Ahora la animación está protegida por un trap: siempre se restaura.
-_keys_ctrl_c_during_disengage() { sleep 3; printf '\002d'; sleep 0.25; printf '\003'; sleep 2; }
+_keys_ctrl_c_during_disengage() { sleep 3; printf '\002d'; command sleep 0.25; printf '\003'; sleep 2; }
 test_god_ctrl_c_during_exit_animation_restores_screen() {
     _have_god_deps || return 0
     local urb="$URB_HOME/bin/urb" last
@@ -243,6 +243,7 @@ _keys_wheel() {
     local s="$URB_GOD_SOCKET"
     sleep 3
     printf 'seq 1 200\r'; sleep 1
+    local i; for (( i = 0; i < 100; i++ )); do grep -aq 199 "$HOME/wh.txt" && break; command sleep 0.1; done
     printf '%s' "$_WHEEL_UP"; sleep 0.5; printf '%s' "$_WHEEL_UP"; sleep 0.8
     tmux -L "$s" display -p -t god '#{pane_in_mode}|#{scroll_position}' >"$HOME/w_shell" 2>/dev/null
     printf 'q'; sleep 0.5                          # salir del modo de desplazamiento
