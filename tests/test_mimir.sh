@@ -28,7 +28,7 @@ _mstart() {
         env ZDOTDIR="$URB_HOME/godmode/zsh" URB_GOD_DIR="$URB_HOME/godmode" URB_HOME="$URB_HOME" \
         URB_PROFILE=god URB_PROFILE_TAG=GOD URB_GOD_GREETED=1 HOME="$HOME" XDG_DATA_HOME="$XDG_DATA_HOME" \
         XDG_CONFIG_HOME="$XDG_CONFIG_HOME" DISPLAY= WAYLAND_DISPLAY= LANG=C.UTF-8 LC_ALL=C.UTF-8 zsh -i
-    _mwait '❯'
+    _mwait '➤'
 }
 _mstop() { _mtmux kill-server 2>/dev/null; rm -f -- "${TMUX_TMPDIR:-/tmp}/tmux-$(id -u)/$MSOCK"; }
 _mscreen() { _mtmux capture-pane -p; }
@@ -90,7 +90,7 @@ test_mimir_delivers_from_urb_and_palette() {
     _mkeys 'urb --no-anim mimir lanzado' Enter
     _mwait '1 resultado'
     _mkeys Enter
-    _mwait '❯ touch lanzado'
+    _mwait '➤ touch lanzado'
     _mkeys C-u; _mkeys 'clear; urb palette' Enter
     _mwait 'PALETTE'
     _mkeys -l 'mimir'; _mwait '1 matches'
@@ -98,11 +98,11 @@ test_mimir_delivers_from_urb_and_palette() {
     _mkeys Enter; _mwait '1 resultado'
     # Al elegir, la paleta también se cierra y el comando queda en la línea
     _mkeys Enter
-    _mwait '❯ touch lanzado'
+    _mwait '➤ touch lanzado'
     _mkeys C-u; _mkeys 'clear; urb god ask comparar escaneos' Enter
     _mwait 'q salir'
     _mkeys Enter
-    _mwait '❯ urb red scans diff'
+    _mwait '➤ urb red scans diff'
     sleep 0.3
     assert_fail test -e "$HOME/lanzado"
     # El resto de órdenes sigue igual, con su código de salida
@@ -318,7 +318,7 @@ test_mimir_enter_writes_without_running_and_i_changes_folder() {
     _mkeys C-u ; _mkeys 'lanzado' Enter
     _mwait '1 resultado'
     _mkeys Enter
-    _mwait '❯ touch lanzado \ && echo "a\nb"'
+    _mwait '➤ touch lanzado \ && echo "a\nb"'
     sleep 0.3
     assert_fail test -e "$HOME/lanzado"
     _mkeys C-u ; _mkeys 'mimir lanzado' Enter
@@ -352,7 +352,7 @@ test_mimir_screen_80x24_favorite_delete_and_cancel() {
     _mkeys x; _mwait '¿Borrar'
     _mkeys s Enter; _mwait '30 resultados'
     # Ctrl+C devuelve la terminal como estaba, sin dejar nada escrito
-    _mkeys C-c; _mwait '❯'
+    _mkeys C-c; _mwait '➤'
     _mkeys 'echo eco-$((40+2))' Enter; _mwait 'eco-42'
     assert_eq "$(_mtmux display-message -p '#{alternate_on}#{cursor_flag}')" 01
     _mstop

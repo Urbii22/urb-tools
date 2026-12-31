@@ -78,8 +78,8 @@ test_odin_leaves_the_command_written_up_to_the_first_gap() {
     assert_contains "$(_mscreen)" 'urb red lab new <nombre>'
     assert_eq "$(_mscreen | awk 'length($0) > 80')" ''
     _mkeys Enter
-    _mwait '❯ urb red lab new'
-    _mkeys -l 'X'; _mwait '❯ urb red lab new X'
+    _mwait '➤ urb red lab new'
+    _mkeys -l 'X'; _mwait '➤ urb red lab new X'
     _mkeys C-u; _mkeys 'ask' Enter
     _mwait '¿Qué quieres hacer?'
     _mkeys 'zzzz' Enter; _mwait 'nada claro'

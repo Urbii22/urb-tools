@@ -194,7 +194,7 @@ test_ariadna_screen() {
     # Se refresca sola cuando termina otro escaneo
     _scan 1 '127.0.0.1|tcp|8443|open|https||'; _URB red scans >/dev/null
     _mwait '8443/tcp https'
-    _mkeys c; _mwait 'Caminos abiertos ─'
+    _mkeys c; _mwait 'Caminos abiertos ═'
     _mkeys q; sleep 0.5
     _mkeys 'echo eco-$((40+2))' Enter; _mwait 'eco-42'
     _mkeys 'ariadna p-1' Enter; _mwait 'P-001 mirar versiones'

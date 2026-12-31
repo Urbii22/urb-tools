@@ -69,9 +69,9 @@ test_demo_opens_a_shell_with_the_first_command_written() {
         env HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_DATA_HOME="$XDG_DATA_HOME" TMPDIR="$TMPDIR" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
         bash -c "'$URB_HOME/bin/urb' --no-color demo odin; echo salida=\$?; exec sleep 60"
     _dw 'probar ODÍN a mano'; _dk Enter
-    _dw '❯ odin comparar dos escaneos'; _dk Enter
+    _dw '➤ odin comparar dos escaneos'; _dk Enter
     _dw 'dejar escrito'; _dk 1
-    _dw '❯ urb red scans diff'; _dk C-u; _dk 'echo real=$SOY_REAL casa=$HOME' Enter
+    _dw '➤ urb red scans diff'; _dk C-u; _dk 'echo real=$SOY_REAL casa=$HOME' Enter
     _dw "real= casa=$TMPDIR/urb-demo."
     # No se puede abrir una demo dentro de otra
     _dk 'clear; urb demo jano' Enter; _dw 'Ya estás dentro de una demo'
