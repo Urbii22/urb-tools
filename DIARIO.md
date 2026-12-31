@@ -917,3 +917,27 @@ urb demo                                 # en ARIADNA pulsa ? y e; en JANO, s y 
 ```
 
 En QTerminal: que `○` y `◌` se distingan en ARIADNA y que `w` en JANO muestre el paquete en Wireshark.
+
+## 2026-12-31 · VULCANO, temas propios y `urb doctor lab` (rama `feat/integracion`)
+
+Tres piezas, cada una en su rama desde `main`: `feat/vulcano`, `feat/aspecto` y `feat/doctor-lab`. `feat/integracion` las une para probarlas juntas.
+
+- **VULCANO:** las reglas de BLUE pasan a ser ficheros TOML con versión. Se prueban contra casos malos y tráfico normal sin crear alertas, y se exportan en Sigma. La regla `windows_4625` detecta lo mismo que en la 1.0 en 12 conjuntos de datos al azar.
+- **Base de BLUE, formato 3:** se migra sola al abrir el workspace y deja una copia `.bak`.
+- **Temas propios:** colores, bordes, marcador, densidad y logo en `~/.config/urb-tools/themes/`, con editor y vista previa. Un valor no válido se cambia por el de la base y se avisa.
+- **Marco de cada entorno:** greca en RED, columnas en BLUE y trenza en GOD. Solo adorno, y se puede quitar.
+- **`urb doctor lab`:** mira laboratorio, objetivo, ruta, captura, disco y ODÍN sin enviar nada al objetivo.
+- **Al unir:** el único conflicto estaba en la pantalla de JANO. Las pantallas de Python comparten ahora cabecera y marcador en `lib/tui.py`.
+- **Prueba sensible a la carga:** `test_sessions_states_attached_detached_none` falla en un equipo saturado, igual en `main` que aquí. Sola y en la suite completa pasa.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| VULCANO | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Temas propios y marco de cada entorno | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Resaltado al escribir | ✅ | ✅ solo los colores, sin el plugin real | ⏳ | ⏳ Kali |
+| `urb doctor lab` | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Web con VULCANO en la portada | ✅ | — | No publicada | ✅ en local, 1280 y 375 px |
+
+Resultado (WSL, sin tshark): 324 tests, 26 de ellos nuevos · `shellcheck -S warning` sin avisos · `urb demo --comprobar`: 26 bien, 0 mal y 4 sin probar por falta de `tshark` y Wireshark.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
