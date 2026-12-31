@@ -63,7 +63,15 @@ msg_info() { printf '%s[*]%s %s\n' "$C_BCYAN" "$C_RESET" "$*"; }
 msg_ok()   { printf '%s[+]%s %s\n' "$C_BGREEN" "$C_RESET" "$*"; }
 msg_warn() { printf '%s[!]%s %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
 msg_err()  { printf '%s[x]%s %s\n' "$C_RED" "$C_RESET" "$*" >&2; }
-msg_dim()  { printf '%s%s%s\n' "$C_GRAY" "$*" "$C_RESET"; }
+# En pantalla, un comando propuesto («    urb …») lleva ❯ y negrita para reconocerlo y copiarlo
+msg_dim() {
+    if [[ "$*" =~ ^\ \ +urb\  && -t 1 ]]; then
+        local mark='❯' cmd="${*#"${*%%u*}"}" rest=""
+        urb_is_utf8 || mark='>'
+        [[ "$cmd" == *'  '* ]] && { rest="${cmd#*  }"; cmd="${cmd%%  *}"; }
+        printf '  %s%s%s %s%s%s%s\n' "$C_BCYAN" "$mark" "$C_RESET" "${T_TITLE:-$C_BOLD}" "$cmd" "$C_RESET" "${rest:+  $C_GRAY$rest$C_RESET}"
+    else printf '%s%s%s\n' "$C_GRAY" "$*" "$C_RESET"; fi
+}
 
 # Encabezado de sección para salidas de CLI:  ━━ TITLE ━━━━━━━━
 msg_section() {
