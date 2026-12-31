@@ -36,11 +36,12 @@ auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los dato
 | **MÍMIR** (`urb mimir`) | ✅ operativo | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. |
 | **ARIADNA** (`urb ariadna`) | ✅ operativo | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
 | **JANO** (`urb jano`) | ✅ operativo | Convierte registros y capturas en una línea temporal que se entiende. |
+| **VULCANO** (`urb vulcano`) | ✅ operativo | Prueba una regla de detección con casos malos y tráfico normal antes de activarla. |
 | **SETTINGS** (`urb config`) | ✅ operativo | Ver/editar configuración, activar/desactivar animaciones, motor de menús (propio o `fzf`), `urb doctor`. |
 
 Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`, `ip`, `ss`, `df`, `ps`, nmap o los logs reales.
 
-En desarrollo: **AQUILES** (prácticas en un laboratorio aislado), **VULCANO** (reglas de detección) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
+En desarrollo: **AQUILES** (prácticas en un laboratorio aislado) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
 
 ---
 
@@ -513,7 +514,7 @@ En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta 
 
 ### Probar las herramientas nuevas (`urb demo`)
 
-`urb demo` comprueba ODÍN, MÍMIR, ARIADNA y JANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
+`urb demo` comprueba ODÍN, MÍMIR, ARIADNA, JANO y VULCANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
 
 ### ODÍN: qué comando necesito (`urb odin`)
 
@@ -526,6 +527,10 @@ Un árbol con los equipos y puertos de nmap, las páginas de `urb red recon web`
 ### JANO: la línea temporal de un caso (`urb jano`)
 
 Convierte los registros y capturas que importas en BLUE en hechos que se entienden: «PC-07 conecta con actualiza-app.example:443 cada 60 s, 41 veces». Lo llamativo dice siempre por qué, las sugerencias dan otra explicación normal y todo vuelve al paquete o la línea original. Marcas lo importante y exportas la historia del caso. Sin IA y sin red; las capturas necesitan `tshark`. [Manual de JANO](docs/COMMANDS.md#jano--la-línea-temporal-de-un-caso).
+
+### VULCANO: reglas que se prueban antes de activarlas (`urb vulcano`)
+
+Coges algo que has visto en JANO, haces una regla y ves si salta con el ataque y si molesta con el tráfico normal. Al cambiar el número se recalcula todo al momento. Probar no crea alertas, cada alerta guarda la versión de la regla que la creó y todo se exporta en Sigma. Sin IA y sin red. [Manual de VULCANO](docs/COMMANDS.md#vulcano--la-fragua-de-reglas).
 
 ### MÍMIR: la memoria de tu terminal (`urb mimir`)
 
