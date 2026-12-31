@@ -4,7 +4,7 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **Base de la práctica:** `v1.0` (`fdb1463c4fef1d0a63cc49c10f0e6e795b04c9dd`).
 
-**Una sola rama que probar e integrar: `feat/demo`.** Contiene `feat/mimir` → `feat/odin` → `feat/ariadna` → `feat/jano`, el rediseño de la web y lo último de `main` (`78db2f5`). Las demás ramas quedan como historial. `URB_VERSION` sigue en 1.0.
+**Todo está en `main`:** MÍMIR, ODÍN sin IA, ARIADNA, JANO, `urb demo` y la web nueva, unidos desde `feat/demo` el 31/12/2026. Las ramas anteriores quedan como historial; lo nuevo sale de `main`. `URB_VERSION` sigue en 1.0.
 
 `urb demo` comprueba las cuatro herramientas con datos inventados (`modules/demo.sh`, `lib/demo_data.py`, `lib/demo_captures.py`). Cada herramienta nueva debe añadir sus funciones `_demo_<nombre>_steps` y `_demo_<nombre>_hand` y su nombre en `DEMO_TOOLS`.
 
@@ -24,4 +24,4 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES, VULCAN
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Integración:** revisada en WSL con las cuatro piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
-**Siguiente paso:** repetir la suite en Kali con las correcciones y mirar en QTerminal lo que indica el final del diario. Si va bien, merge normal de `feat/demo` en `main`, sin squash, y cierre de la 1.1.
+**Siguiente paso:** mirar `urb demo` en QTerminal con lo que indica el final del diario. Después, cerrar la 1.1: `URB_VERSION`, web, diario y etiqueta, cuando el autor lo pida.

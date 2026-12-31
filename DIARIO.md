@@ -901,18 +901,19 @@ Claude Code, a petición del autor, instaló `56545a2` en Kali y siguió la guí
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|
 | `urb demo`, MÍMIR, ODÍN, ARIADNA y JANO | ✅ | ✅ WSL y Kali | ✅ Kali (`56545a2`) | ✅ Kali en tmux · ⏳ QTerminal |
-| `urb scan -p` con `quick` y `full` | ✅ | ✅ | ✅ Kali | ✅ Kali · ⏳ `udp`, que necesita root |
-| Correcciones de esta entrada | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| `urb scan -p` con `quick` y `full` | ✅ | ✅ | ✅ Kali | ✅ Kali, también `udp` |
+| Correcciones de esta entrada | ✅ | ✅ WSL y Kali | ⏳ confirmar con `urb about` | ✅ WSL tmux 80×24 · ⏳ Kali |
 
 Resultado (WSL, sin tshark): 298 tests, 4 de ellos nuevos · `shellcheck -S warning` sin avisos. Las pruebas de JANO con capturas se saltan sin `tshark`; en Kali sí se ejecutan.
+
+**Segunda pasada en Kali, lanzada por el autor:** 298 de 298 pruebas y `urb scan 127.0.0.1 -P udp -p 53 --sudo` sin error de nmap. Con esto el autor decide unir `feat/demo` a `main`.
 
 Falta en Kali:
 
 ```bash
-git pull && ./install.sh
-bash tests/run.sh
-urb demo                                 # en ARIADNA pulsa ? y e; en JANO, s
-urb scan 127.0.0.1 -P udp -p 53 --sudo
+git switch main && git pull && ./install.sh
+urb about                                # rama main
+urb demo                                 # en ARIADNA pulsa ? y e; en JANO, s y w
 ```
 
 En QTerminal: que `○` y `◌` se distingan en ARIADNA y que `w` en JANO muestre el paquete en Wireshark.
