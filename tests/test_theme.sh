@@ -138,5 +138,36 @@ test_theme_highlight_uses_the_theme_colours() {
     local home="$URB_HOME"
     assert_eq "$(env -u NO_COLOR ZDOTDIR="$home/godmode/zsh" URB_USER_ZDOTDIR="$HOME" URB_GOD_DIR="$home/godmode" URB_PROFILE=red URB_PROFILE_TAG=RED \
         URB_PROFILE_THEME=red URB_GOD_GREETED=1 TERM=xterm zsh -i -c 'print "$ZSH_HIGHLIGHT_STYLES[function] $ZSH_HIGHLIGHT_STYLES[unknown-token] $ZSH_HIGHLIGHT_HIGHLIGHTERS"' 2>/dev/null)" \
-        'fg=196,bold fg=196,bold main regexp'
+        'fg=160 fg=196,bold,underline main regexp'
+}
+
+test_theme_highlight_tells_urb_from_a_typo_in_every_environment() {
+    command -v zsh >/dev/null || skip "sin zsh"
+    printf 'typeset -gA ZSH_HIGHLIGHT_STYLES; ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)\n' >"$HOME/.zshrc"
+    local e out
+    for e in red blue god; do
+        out="$(env -u NO_COLOR ZDOTDIR="$URB_HOME/godmode/zsh" URB_USER_ZDOTDIR="$HOME" URB_GOD_DIR="$URB_HOME/godmode" URB_PROFILE=$e URB_PROFILE_TAG=${e^^} \
+            URB_PROFILE_THEME=$e URB_GOD_GREETED=1 TERM=xterm zsh -i -c '
+                for w in urb jano ls urbano; do
+                    s=normal
+                    for k v in "${(@kv)ZSH_HIGHLIGHT_REGEXP}"; do [[ "$w" =~ "$k" ]] && s=$v; done
+                    print -r -- "$w=$s"
+                done
+                print -r -- "typo=$ZSH_HIGHLIGHT_STYLES[unknown-token]"' 2>/dev/null)"
+        assert_contains "$out" 'urb=fg='; assert_contains "$out" 'jano=fg='
+        assert_contains "$out" 'ls=normal'; assert_contains "$out" 'urbano=normal'
+        [[ "$(sed -n 's/^urb=//p' <<<"$out")" != "$(sed -n 's/^typo=//p' <<<"$out")" ]] || _fail "$e: urb y una errata se ven igual"
+    done
+}
+
+test_theme_broken_warns_when_chosen_and_when_opening() {
+    _theme_file 'base=red' 'primary=999'
+    local out; out="$("$URB_HOME/bin/urb" theme set mio --en blue 2>&1)"
+    assert_contains "$out" 'primary'; assert_contains "$out" 'Se usa el de fábrica'
+    # También si se pone solo en otro entorno distinto del actual
+    assert_not_contains "$(URB_PROFILE=red "$URB_HOME/bin/urb" theme set matrix --en red 2>&1)" 'no válidos'
+    command -v zsh >/dev/null || return 0
+    touch "$HOME/.zshrc"
+    assert_contains "$(ZDOTDIR="$URB_HOME/godmode/zsh" URB_USER_ZDOTDIR="$HOME" URB_GOD_DIR="$URB_HOME/godmode" URB_PROFILE=blue URB_PROFILE_TAG=BLUE \
+        URB_PROFILE_THEME=blue TERM=xterm zsh -i -c true 2>/dev/null)" 'no válidos o que falta: primary'
 }

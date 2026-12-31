@@ -534,6 +534,9 @@ fi
 
 # Mensaje de bienvenida: solo en la primera shell de la sesión
 if [[ -z "${URB_GOD_GREETED:-}" ]]; then
+    if [[ -n "${URB_APPEARANCE_BAD:-}" ]]; then
+        print -r -- "[!] Tema con valores no válidos o que falta:${URB_APPEARANCE_BAD}. Se usa el de fábrica."
+    fi
     # Una línea de adorno de cada civilización; se quita con ornament=none en el tema
     if [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
         case "${URB_ORNAMENT:-none}" in
@@ -566,14 +569,15 @@ if [[ "${TERM:-dumb}" != dumb && -z "${NO_COLOR:-}" ]]; then
         unset _urb_f
     fi
     if (( ${+ZSH_HIGHLIGHT_STYLES} )); then
-        for _urb_k in alias function; do ZSH_HIGHLIGHT_STYLES[$_urb_k]="fg=$URB_C_PRIMARY,bold"; done
-        for _urb_k in command builtin precommand hashed-command reserved-word; do ZSH_HIGHLIGHT_STYLES[$_urb_k]="fg=$URB_C_ELECTRIC"; done
+        for _urb_k in alias function command builtin precommand hashed-command reserved-word; do ZSH_HIGHLIGHT_STYLES[$_urb_k]="fg=$URB_C_ELECTRIC"; done
         for _urb_k in single-hyphen-option double-hyphen-option; do ZSH_HIGHLIGHT_STYLES[$_urb_k]="fg=$URB_C_DIM"; done
         for _urb_k in single-quoted-argument double-quoted-argument dollar-quoted-argument; do ZSH_HIGHLIGHT_STYLES[$_urb_k]=none; done
-        ZSH_HIGHLIGHT_STYLES[unknown-token]="fg=$URB_C_BAD,bold"
-        # urb y las referencias (F-003, S-002, C-001, H-…), con un color propio
+        # Subrayado: en RED el color del entorno también es rojo
+        ZSH_HIGHLIGHT_STYLES[unknown-token]="fg=$URB_C_BAD,bold,underline"
+        # urb, sus órdenes cortas y las referencias (F-003, S-002, C-001, H-…), con un color propio
         typeset -gA ZSH_HIGHLIGHT_REGEXP
-        ZSH_HIGHLIGHT_REGEXP+=('^urb( |$)' "fg=$URB_C_PRIMARY,bold" '(F|S|C|H|A|E)-[0-9]+' "fg=$URB_C_WARN")
+        _urb_k="^(urb${_urb_tool_commands:+|${(j:|:)_urb_tool_commands}}${_urb_context_commands:+|${(j:|:)_urb_context_commands}})( |\$)"
+        ZSH_HIGHLIGHT_REGEXP+=("$_urb_k" "fg=$URB_C_PRIMARY,bold" '(F|S|C|H|A|E)-[0-9]+' "fg=$URB_C_WARN")
         (( ${ZSH_HIGHLIGHT_HIGHLIGHTERS[(Ie)main]} )) || ZSH_HIGHLIGHT_HIGHLIGHTERS+=(main)
         (( ${ZSH_HIGHLIGHT_HIGHLIGHTERS[(Ie)regexp]} )) || ZSH_HIGHLIGHT_HIGHLIGHTERS+=(regexp)
         unset _urb_k
