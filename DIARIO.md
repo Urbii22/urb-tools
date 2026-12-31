@@ -941,3 +941,39 @@ Tres piezas, cada una en su rama desde `main`: `feat/vulcano`, `feat/aspecto` y 
 Resultado (WSL, sin tshark): 324 tests, 26 de ellos nuevos · `shellcheck -S warning` sin avisos · `urb demo --comprobar`: 26 bien, 0 mal y 4 sin probar por falta de `tshark` y Wireshark.
 
 Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
+
+## 2026-12-31 · Estilos mítico y sobrio (rama `feat/civilizaciones`)
+
+Sale de `feat/integracion`. El autor pide que Grecia, Roma y los nórdicos tengan más protagonismo y que se puedan quitar.
+
+- **Antes:** una línea de adorno en la cabecera, al entrar y al salir. Se quitaba escribiendo `ornament=none` en un tema propio.
+- **Mítico, de serie:** escena de entrada y salida, portada con emblema, y marco, signo y colores de cada entorno en menús, HUD y prompt. Cada herramienta abre con su signo y su nombre antiguo.
+- **Sobrio:** `urb theme style sobrio`, para todo o con `--en red|blue|god`. Quita adornos, emblemas y escenas.
+- **Cómo está hecho:** `urb_world` en `lib/appearance.sh` decide adorno, signo, marcador y borde. El estilo sobrio pone el adorno a `none` y el resto lo sigue, sin comprobaciones repartidas por las pantallas.
+- **Límites:** los nombres de las herramientas no cambian, porque también son comandos. En una ventana pequeña queda una línea de adorno. Solo se usan las runas ᚢ, ᚱ y ᛒ, y una prueba lo vigila.
+- **Tiempos (WSL):** entrar tarda entre 0,8 y 0,9 s, y salir, 0,36 s. La portada añade menos de 0,1 s al arranque.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Estilos mítico y sobrio | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Escenas, portada y emblemas | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Signo de cada herramienta | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Estilos en el manual de la web | ✅ | — | No publicada | ✅ en local, 1009 y 375 px |
+
+Resultado (WSL, sin tshark): 333 tests, 9 de ellos nuevos · `shellcheck -S warning` sin avisos · `urb demo --comprobar`: 26 bien, 0 mal y 4 sin probar. En la pasada completa fallaron 6 pruebas de sesiones por la carga del equipo. Con 5 a la vez pasan todas, y `feat/integracion` falla igual con la misma carga (12 a la vez) en las tres que se compararon.
+
+Falta en Kali:
+
+```bash
+git fetch origin
+git switch feat/civilizaciones && git pull
+./install.sh
+urb theme style                          # mitico en los tres
+urb red                                  # greca y casco; dentro, ariadna
+urb blue                                 # templo; dentro, jano
+urb god                                  # runas y cuervos; dentro, mimir
+urb theme style sobrio && urb red        # sin adornos
+urb theme style mitico
+```
+
+En QTerminal, mirar que se vean ᚢᚱᛒ, `⌂`, `◐◑`, `▟▙`, `◉`, `≋` y `▣`, y que los emblemas no tengan huecos entre líneas.

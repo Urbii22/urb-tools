@@ -8,6 +8,8 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **Sin unir a `main`:** `feat/integracion` junta `feat/vulcano`, `feat/aspecto` (temas propios y marco de cada entorno) y `feat/doctor-lab`. Se prueba esa rama; las otras tres separan los cambios.
 
+**Encima de esa:** `feat/civilizaciones` añade los estilos mítico y sobrio (`urb theme style`). `urb_world` en `lib/appearance.sh` decide el adorno, el signo y el borde; las escenas están en `godmode/animations/fx.sh` y la portada en `godmode/zsh/.zshrc`. Pruebas: `tests/run.sh style`. Falta verla en Kali; los pasos están al final de `DIARIO.md`.
+
 `urb demo` comprueba las cinco herramientas con datos inventados (`modules/demo.sh`, `lib/demo_data.py`, `lib/demo_captures.py`). Cada herramienta nueva debe añadir sus funciones `_demo_<nombre>_steps` y `_demo_<nombre>_hand` y su nombre en `DEMO_TOOLS`.
 
 En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRTARO. Al terminar una de ellas, pasarla a la portada. Al subir `URB_VERSION`, cambiar la versión en `site/index.html` y `site/instalar.html`.
@@ -38,7 +40,7 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Integración:** revisada en WSL con las cuatro piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
-**Siguiente paso:** revisar `feat/integracion` en Kali con la guía de abajo. Si va bien y el autor lo pide, unirla a `main`.
+**Siguiente paso:** revisar `feat/integracion` en Kali con la guía de abajo. Si va bien y el autor lo pide, unirla a `main`. Después, lo mismo con `feat/civilizaciones`.
 
 ## Guía de revisión en Kali
 
