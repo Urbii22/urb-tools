@@ -235,6 +235,7 @@ test_jano_capture_errors() {
     assert_not_contains "$(_URB blue sources)" 'pcap'
     assert_fail pgrep -f "$bin/tshark"
     _tshark || return 0
+    rm -f -- "$conf"      # el límite de 1 segundo era solo para lo anterior
     # Cortada a mitad: se usa lo legible y se dice
     head -c 40000 "$HOME/web.pcap" >"$HOME/cortada.pcap"
     assert_status 0 _URB blue ingest pcap "$HOME/cortada.pcap"
