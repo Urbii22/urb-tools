@@ -9,3 +9,4 @@ odin|god|ask|ODÍN · Asistente|Dices qué quieres hacer y te da el comando del 
 ariadna|red|campaign|ARIADNA · Campaña|El mapa de tu auditoría: qué has visto, qué has probado y qué queda|mapa auditoria caminos alcance pasos campaign
 mimir|god|recall|MÍMIR · Memoria|Busca comandos que ya lanzaste, notas y tareas|memoria historial comandos recordar history
 jano|blue|timeline|JANO · Forense|Convierte los registros de un caso en una línea temporal de hechos|forense linea temporal cronologia logs pcap incidente timeline
+vulcano|blue|rules|VULCANO · Reglas|Prueba una regla de detección con casos malos y tráfico normal|reglas regla deteccion sigma alertas fragua rules

@@ -102,12 +102,12 @@ La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb
 
 ## Demo — probar las herramientas nuevas
 
-`urb demo` comprueba MÍMIR, ODÍN, ARIADNA y JANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
+`urb demo` comprueba MÍMIR, ODÍN, ARIADNA, JANO y VULCANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
 
 | Orden | Qué hace |
 |---|---|
-| `urb demo` | Comprueba las cuatro, da el resumen y te deja elegir cuál abrir |
-| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo` y `urb ariadna demo` |
+| `urb demo` | Comprueba todas, da el resumen y te deja elegir cuál abrir |
+| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo`, `urb ariadna demo` y `urb vulcano demo` |
 | `urb demo --comprobar` | Solo las comprobaciones, sin abrir nada. Sale con código 1 si algo falla |
 
 **Qué significa cada línea.** `✔` va bien. `✘` falla, y debajo sale el comando y su respuesta. `-` no se ha podido comprobar y dice qué falta: `tshark` para las capturas o `wireshark` para abrirlas.
@@ -210,13 +210,15 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | `urb jano historial` | Los relojes y nombres cambiados a mano, con su fecha |
 | `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros sale. Con `--todo`, también las líneas o paquetes originales |
 
-**Teclas de la pantalla.** `Enter` enseña los originales, `w` abre Wireshark, `m` marca, `a` acepta, `x` descarta con motivo, `e` guarda evidencia, `s` exporta, `/` filtra, `t` muestra el ruido, `r` corrige un reloj, `c` dice qué cubren los datos y `q` sale. Si no hay ningún caso abierto, lo crea al marcar.
+**Teclas de la pantalla.** `Enter` enseña los originales, `w` abre Wireshark, `m` marca, `n` confirma que es actividad normal, `v` crea una regla de VULCANO, `a` acepta, `x` descarta con motivo, `e` guarda evidencia, `s` exporta, `/` filtra, `t` muestra el ruido, `r` corrige un reloj, `c` dice qué cubren los datos y `q` sale. Si no hay ningún caso abierto, lo crea al marcar.
 
 **Historia del caso.** Estas órdenes usan el último caso abierto de BLUE o el que digas con `--caso C-001`.
 
 | Orden | Qué hace |
 |---|---|
 | `urb jano marca <H-012>` | Añade el hecho a la historia del caso; otra vez, lo quita |
+| `urb jano normal <H-012>` | Es actividad normal confirmada; otra vez, lo quita. VULCANO mide con esto las falsas alarmas |
+| `urb jano regla <H-012> [nombre]` | Crea una regla de VULCANO con lo que tienen en común sus registros |
 | `urb jano acepta <H-012>` | Acepta la sugerencia. En el informe sale como hipótesis |
 | `urb jano descarta <H-012> "motivo"` | Descarta la sugerencia. El hecho sigue ahí y el motivo queda en el historial del caso |
 | `urb jano evidencia <H-012>` | Guarda en el caso el hecho y sus líneas o paquetes originales, con su SHA-256 |
@@ -250,6 +252,60 @@ La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en u
 **Qué cubre.** Al final se ve el tramo de cada fuente, los huecos y lo que no se ha podido leer, situar en el tiempo o clasificar. Que algo no salga no significa que no pasara.
 
 **Límites.** Cuántos fallos son muchos o cuánto dura una ventana está en `config/jano.conf`. Se cambia copiando la clave a `~/.config/urb-tools/jano.conf`. Los hechos se recalculan solos y conservan su número.
+
+## VULCANO — la fragua de reglas
+
+Crea una regla de detección y la prueba contra casos malos y contra tráfico normal **antes** de fiarte de ella. Probar no crea alertas ni toca el caso. No usa IA ni la red y necesita Python 3.11 o posterior.
+
+**Formas de llamarlo.** `urb vulcano`, `urb blue rules` y `urb vul` abren lo mismo. Dentro de URB basta con `vulcano` o `vul`, y en BLUE también `rules`. Usa el workspace activo de BLUE.
+
+| Orden | Qué hace |
+|---|---|
+| `urb vulcano` | La pantalla: la lista de reglas. `Enter` abre una y `n` crea otra |
+| `urb vulcano --texto` | Todas las reglas y su estado |
+| `urb vulcano <regla>` | Aciertos, falsas alarmas y qué pasaría con otro número |
+| `urb vulcano nueva <regla> <campo=valor> [--veces 20 --segundos 60]` | Crea un borrador; admite varios campos. Sin `--veces`, una vez basta para que salte |
+| `urb vulcano cambia <regla> <campo=valor>` | Cambia lo que digas y sube la versión. `codigo=` quita ese campo |
+| `urb vulcano prueba <regla>` | Guarda el resultado de probar esta versión |
+| `urb vulcano activa <regla>` | Desde ahora crea alertas con `urb blue detect run`. `--sin-probar` activa un borrador |
+| `urb vulcano desactiva <regla>` | Deja de crear alertas. Las que hizo siguen ahí |
+| `urb vulcano normal <SRC-002>` | Esa fuente entera es tráfico normal; otra vez, lo quita |
+| `urb vulcano sigma <regla> [--output regla.yml]` | La exporta en Sigma para convertirla al SIEM que uses |
+
+**Teclas de una regla.** `↑ ↓` eligen, `◄ ►` cambian el número y se ve el efecto al momento, `Enter` escribe un número o enseña qué hizo saltar una muestra, `b` cambia lo que busca, `o` por qué agrupa, `i` el título y la técnica MITRE, `f` marca una fuente como normal, `g` guarda, `p` guarda la prueba, `a` activa y `s` exporta.
+
+**Con qué se prueba.** Con lo que ya has revisado tú. Los hechos marcados en un caso de JANO (`m`) son la muestra mala. Lo confirmado como normal (`n`, o una fuente entera) es la buena. Lo que nadie ha revisado se cuenta aparte y no se llama falsa alarma. Sin muestra normal se lee «no evaluado», nunca un cero.
+
+| Estado | Qué significa |
+|---|---|
+| `borrador` | Todavía no ha detectado un caso malo, o no se ha visto con tráfico normal |
+| `probada` | Ha detectado al menos un caso malo y ha pasado por tráfico normal |
+| `activa` | Crea alertas en este workspace |
+
+**Versiones.** Cada cambio sube la versión y vuelve a ser borrador. La que estaba activa sigue funcionando hasta que actives la nueva, y cada alerta conserva la regla y la versión que la creó.
+
+**El archivo.** Una regla es un TOML con datos, sin código. Las de fábrica están en `config/rules/` y las tuyas en `~/.config/urb-tools/rules/`; una tuya con el mismo nombre sustituye a la de fábrica. Si la editas a mano, sube `version`.
+
+```toml
+nombre = "web-404-masivos"
+titulo = "Muchas páginas que no existen pedidas desde la misma IP"
+version = 1
+mitre = "T1595.003"
+tipo = "muchas"          # o "una": una vez basta
+agrupa = "ip"            # ip, equipo, usuario, destino o dominio
+veces = 20
+segundos = 60
+
+[busca]
+fuente = "web"           # windows, linux, web o pcap
+codigo = 404
+```
+
+Campos de `[busca]`: `fuente`, `evento`, `equipo`, `usuario`, `ip`, `resultado` (`success` o `failure`), `destino`, `puerto`, `dominio`, `metodo`, `ruta`, `codigo`, `bytes_salida`, `bytes_entrada`, `agente` y `mensaje`. Se tienen que cumplir todos. Una lista vale por cualquiera de sus valores, `*` es cualquier texto y los números admiten `">= 500"`. No distingue mayúsculas.
+
+**Sigma.** Las reglas de una vez salen como una regla normal. Las de muchas veces añaden una correlación, que no todos los conversores admiten: se avisa al exportar. En los registros de Linux, que son texto, se buscan palabras.
+
+Que una regla funcione con tus datos no garantiza que funcione en otra red. Por eso se enseña «2 de 2» y no un porcentaje.
 
 ## URB BLUE — análisis SOC offline
 
@@ -292,10 +348,13 @@ de red con `tshark`. Los dos se analizan con [JANO](#jano--la-línea-temporal-de
 (`urb jano`), igual que los de Windows y Linux. `iocs add|list|remove` gestiona tus
 listas de IP y dominios.
 
-Al abrir un workspace creado con la 1.0 se actualiza su base. Antes se guarda una
-copia completa al lado, `blue.sqlite3.v1-<fecha>.bak`; puedes borrarla cuando
+Al abrir un workspace creado con una versión anterior se actualiza su base. Antes se guarda una
+copia completa al lado, `blue.sqlite3.v1-<fecha>.bak` (o `v2`); puedes borrarla cuando
 compruebes que todo sigue en su sitio.
 
+`detect run` aplica las reglas activas y `detect rules` las enseña. De fábrica solo
+está activa `windows_4625`; las demás se prueban y se activan con
+[VULCANO](#vulcano--la-fragua-de-reglas) (`urb vulcano`).
 `detect run [--threshold 5] [--window 600]` agrupa fallos Windows 4625 por IP
 en ventanas móviles de diez minutos por defecto. Los intervalos de coincidencia
 que comparten eventos se fusionan: una ejecución posterior amplía la alerta

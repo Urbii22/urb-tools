@@ -26,7 +26,7 @@ for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/fi
           modules/scan.sh modules/network.sh modules/monitor.sh \
           modules/logs.sh modules/ctf.sh modules/settings.sh modules/red.sh modules/findings.sh modules/inventory.sh \
           modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/workspace.sh \
-          modules/tasks.sh modules/productivity.sh modules/mimir.sh modules/odin.sh modules/ariadna.sh modules/jano.sh modules/demo.sh modules/update.sh modules/backup.sh modules/palette.sh; do
+          modules/tasks.sh modules/productivity.sh modules/mimir.sh modules/odin.sh modules/ariadna.sh modules/jano.sh modules/vulcano.sh modules/demo.sh modules/update.sh modules/backup.sh modules/palette.sh; do
     # shellcheck source=/dev/null
     source "${URB_HOME}/${_f}" || { echo "urb: failed to load ${_f}" >&2; exit 1; }
 done

@@ -1,0 +1,11 @@
+nombre = "windows-usuario-nuevo"
+titulo = "Se ha creado una cuenta en Windows"
+version = 1
+mitre = "T1136.001"
+tipo = "una"
+agrupa = "equipo"
+segundos = 3600
+
+[busca]
+fuente = "windows"
+evento = "4720"

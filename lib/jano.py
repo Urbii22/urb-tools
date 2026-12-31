@@ -108,7 +108,7 @@ def sync(db):
                 ident = db.execute("INSERT INTO facts(engine,kind,start_utc,end_utc,who,text,why,labels,noise,suggestion,clues,other,key) "
                                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (*values, fact.key)).lastrowid
             db.executemany("INSERT OR IGNORE INTO fact_events VALUES(?,?)", ((ident, e.id) for e in fact.events))
-        db.execute("DELETE FROM facts WHERE stale=1 AND decision='' AND id NOT IN (SELECT fact_id FROM case_facts)")
+        db.execute("DELETE FROM facts WHERE stale=1 AND decision='' AND id NOT IN (SELECT fact_id FROM case_facts) AND id NOT IN (SELECT fact_id FROM case_normal)")
         db.execute("INSERT OR REPLACE INTO jano_state VALUES('clocks',?)", (json.dumps(clocks(db, events, float(limits["MARGEN_RELOJ"]))),))
         db.execute("INSERT OR REPLACE INTO jano_state VALUES('signature',?)", (mark,))
         db.commit()
@@ -199,6 +199,21 @@ def do_mark(db, path, args, zone):
     print(f"{visible('H', row['id'])} {'marcado en' if done else 'deja de estar marcado en'} {visible('C', case)}")
 
 
+def do_normal(db, path, args, zone):
+    case, row = pick_case(db, args.case), fact(db, args.words[0])
+    done = jano_case.normal(db, case, row)
+    print(f"{visible('H', row['id'])} {'es actividad normal confirmada en' if done else 'deja de ser normal en'} {visible('C', case)}")
+
+
+def do_rule(db, path, args, zone):
+    import vulcano
+    row = fact(db, args.words[0])
+    rule = vulcano.from_fact(db, row, args.words[1] if len(args.words) > 1 else "")
+    print(f"Regla {rule.name} creada como borrador a partir de {visible('H', row['id'])}")
+    print("\n".join("  " + line for line in vulcano.describe(rule)))
+    print(f"Pruébala con: urb vulcano {rule.name}")
+
+
 def do_accept(db, path, args, zone):
     case, row = pick_case(db, args.case), fact(db, args.words[0])
     jano_case.decide(db, case, row, "accepted")
@@ -239,8 +254,9 @@ def record(db, action):
 
 def listed(db, everything=False, words="", case=None):
     """Filas de la línea temporal, filtradas por texto o por historia del caso."""
-    query = "SELECT f.*, (SELECT count(*) FROM case_facts c WHERE c.fact_id=f.id AND (? IS NULL OR c.case_id=?)) AS marked FROM facts f"
-    rows = db.execute(query + ("" if everything else f" WHERE {SHOWN} OR decision<>'' OR marked>0") + " ORDER BY start_utc,id", (case, case)).fetchall()
+    query = "SELECT f.*, (SELECT count(*) FROM case_facts c WHERE c.fact_id=f.id AND (? IS NULL OR c.case_id=?)) AS marked, " \
+            "(SELECT count(*) FROM case_normal n WHERE n.fact_id=f.id AND (? IS NULL OR n.case_id=?)) AS quiet FROM facts f"
+    rows = db.execute(query + ("" if everything else f" WHERE {SHOWN} OR decision<>'' OR marked>0 OR quiet>0") + " ORDER BY start_utc,id", (case, case, case, case)).fetchall()
     terms = fold(words).split()
     return [r for r in rows if all(t in fold(f"{r['text']} {r['labels']} {r['suggestion']} {visible('H', r['id'])}") for t in terms)]
 
@@ -316,7 +332,7 @@ def show_list(db, args, zone):
             print(f"── {today}")
             day = today
         flag = "!" if row["why"] != "[]" else " "
-        print(f"{'*' if row['marked'] else ' '}{moment(start, zone, False)} {flag} {visible('H', row['id'])}  {row['text']}  [{row['labels']}]"
+        print(f"{'*' if row['marked'] else 'n' if row['quiet'] else ' '}{moment(start, zone, False)} {flag} {visible('H', row['id'])}  {row['text']}  [{row['labels']}]"
               + ("  (ya no sale con los datos actuales)" if row["stale"] else ""))
         if row["suggestion"] and row["decision"] != "discarded":
             clues = len(json.loads(row["clues"]))
@@ -349,6 +365,9 @@ def detail(db, row, zone, events=True):
     cases = [visible("C", r[0]) for r in db.execute("SELECT case_id FROM case_facts WHERE fact_id=? ORDER BY case_id", (row["id"],))]
     if cases:
         lines.append("Marcado en: " + ", ".join(cases))
+    quiet = [visible("C", r[0]) for r in db.execute("SELECT case_id FROM case_normal WHERE fact_id=? ORDER BY case_id", (row["id"],))]
+    if quiet:
+        lines.append("Actividad normal confirmada en: " + ", ".join(quiet))
     if row["stale"]:
         lines.append("Ya no sale con los datos o los límites actuales. Se conserva porque lo habías usado.")
     total = db.execute("SELECT count(*) FROM fact_events WHERE fact_id=?", (row["id"],)).fetchone()[0]
@@ -401,7 +420,7 @@ def do_show(db, path, args, zone):
 
 # orden → (función, cuántas palabras lleva como mínimo y como máximo)
 COMMANDS = {"reloj": (do_clock, 0, 2), "nombra": (do_name, 0, 2), "historial": (do_log, 0, 0),
-            "marca": (do_mark, 1, 1), "acepta": (do_accept, 1, 1), "descarta": (do_discard, 2, 2), "evidencia": (do_evidence, 1, 1),
+            "marca": (do_mark, 1, 1), "normal": (do_normal, 1, 1), "regla": (do_rule, 1, 2), "acepta": (do_accept, 1, 1), "descarta": (do_discard, 2, 2), "evidencia": (do_evidence, 1, 1),
             "wireshark": (do_open, 1, 1), "exporta": (do_export, 0, 0)}
 
 

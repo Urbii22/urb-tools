@@ -276,16 +276,32 @@ if (( $+functions[compdef] )); then
     _urb_jano_words() {
         local -a lines
         if (( CURRENT == $1 )); then
-            compadd -- reloj nombra historial marca acepta descarta evidencia wireshark exporta demo --texto --todo --filtro --caso --tz --help
+            compadd -- reloj nombra historial marca normal regla acepta descarta evidencia wireshark exporta demo --texto --todo --filtro --caso --tz --help
         elif (( CURRENT == $1 + 1 )); then
             case "${words[CURRENT-1]}" in
-                marca|acepta|descarta|evidencia|wireshark)
+                marca|normal|regla|acepta|descarta|evidencia|wireshark)
                     lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano --texto 2>/dev/null)}")
                     compadd -- ${(M)${=lines}:#H-[0-9]*} ;;
                 reloj)
                     lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano reloj 2>/dev/null)}")
                     compadd -- ${(M)${=lines}:#SRC-[0-9]*} ;;
             esac
+        fi
+    }
+    # Órdenes de VULCANO; $1 es la posición de la primera
+    _urb_vulcano_words() {
+        local -a names
+        names=("${URB_HOME}"/config/rules/*.toml(N:t:r) "${XDG_CONFIG_HOME:-$HOME/.config}"/urb-tools/rules/*.toml(N:t:r))
+        if (( CURRENT == $1 )); then
+            compadd -- nueva cambia prueba activa desactiva normal sigma demo --texto --help $names
+        elif (( CURRENT == $1 + 1 )); then
+            case "${words[CURRENT-1]}" in
+                cambia|prueba|activa|desactiva|sigma) compadd -- $names ;;
+                normal) compadd -- ${${(M)${(@f)$("${URB_HOME}/bin/urb" blue sources 2>/dev/null)}:#SRC-*}%% *} ;;
+            esac
+        elif [[ "${words[$1]}" == (nueva|cambia) ]]; then
+            compadd -S '' -- fuente= evento= equipo= usuario= ip= resultado= destino= puerto= dominio= metodo= ruta= codigo= agente= mensaje=
+            compadd -- --veces --segundos --agrupa --mitre --titulo --tipo
         fi
     }
     _urb_complete() {
@@ -298,7 +314,7 @@ if (( $+functions[compdef] )); then
         case "${words[2]}" in
             blue)
                 if (( CURRENT == 3 )); then
-                    compadd -- workspace ingest sources iocs timeline jano events detect alerts cases status --help --no-anim --kill --check --session
+                    compadd -- workspace ingest sources iocs timeline jano rules vulcano events detect alerts cases status --help --no-anim --kill --check --session
                 else
                     case "${words[3]}" in
                         workspace) (( CURRENT == 4 )) && compadd -- new use list status ;;
@@ -311,6 +327,7 @@ if (( $+functions[compdef] )); then
                             else compadd -- show --id --user --ip --since --limit; fi ;;
                         iocs) if (( CURRENT == 4 )); then compadd -- add list remove; else _files; fi ;;
                         timeline|jano|jan) _urb_jano_words 4 ;;
+                        rules|vulcano|vul) _urb_vulcano_words 4 ;;
                         detect) compadd -- rules run --threshold --window ;;
                         alerts)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == (show|status) ]]; then
@@ -453,6 +470,7 @@ if (( $+functions[compdef] )); then
                 elif [[ "${words[3]}" == (recall|mim*) ]]; then compadd -- pausa reanuda estado favorito borra demo --texto --help; fi ;;
             ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help ;;
             jano|jan) _urb_jano_words 3 ;;
+            vulcano|vul) _urb_vulcano_words 3 ;;
             odin|odi) (( CURRENT == 3 )) && compadd -- demo --texto --help ;;
             demo) compadd -- "${_urb_tool_ids[@]}" --comprobar --help ;;
             mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra demo --texto --help ;;
@@ -479,6 +497,10 @@ if (( $+functions[compdef] )); then
     if (( $+functions[_urb_jano] )); then
         _urb_jano_complete() { _urb_jano_words 2; }
         compdef _urb_jano_complete _urb_jano
+    fi
+    if (( $+functions[_urb_vulcano] )); then
+        _urb_vulcano_complete() { _urb_vulcano_words 2; }
+        compdef _urb_vulcano_complete _urb_vulcano
     fi
     if (( $+functions[_urb_ariadna] )); then
         _urb_ariadna_complete() { (( CURRENT == 2 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help; }

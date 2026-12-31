@@ -1,0 +1,12 @@
+nombre = "ssh-fallos"
+titulo = "Muchos accesos fallidos por SSH desde la misma IP"
+version = 1
+mitre = "T1110"
+tipo = "muchas"
+agrupa = "ip"
+veces = 10
+segundos = 300
+
+[busca]
+evento = "ssh_auth"
+resultado = "failure"

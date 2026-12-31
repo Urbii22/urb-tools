@@ -440,7 +440,7 @@ test_jano_completion_and_context() {
     sed -n '/^    _urb_jano_words() {/,/^    }/p' "$URB_HOME/godmode/zsh/.zshrc" >"$HOME/f.zsh"
     assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(urb jano marca ""); CURRENT=4; _urb_jano_words 3')" '-- H-001'
     assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(urb blue jano reloj ""); CURRENT=5; _urb_jano_words 4')" '-- SRC-001'
-    assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(jano ""); CURRENT=2; _urb_jano_words 2')" 'marca acepta'
+    assert_contains "$(zsh -fc 'source "$HOME/f.zsh"; compadd() { print -r -- "$@"; }; words=(jano ""); CURRENT=2; _urb_jano_words 2')" 'marca normal regla acepta'
 }
 
 test_jano_hostile_names_and_volume() {

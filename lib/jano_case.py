@@ -26,8 +26,24 @@ def mark(db, case, fact):
         if db.execute("DELETE FROM case_facts WHERE case_id=? AND fact_id=?", (case, fact["id"])).rowcount:
             blue_cli.history(db, "case", case, f"JANO: {ident} deja de estar marcado")
             return False
+        if db.execute("SELECT 1 FROM case_normal WHERE case_id=? AND fact_id=?", (case, fact["id"])).fetchone():
+            raise ValueError(f"{ident} está dado por normal: quítaselo antes de marcarlo como parte del incidente")
         db.execute("INSERT INTO case_facts VALUES(?,?,?)", (case, fact["id"], now()))
         blue_cli.history(db, "case", case, f"JANO: marcado {ident} · {fact['text']}")
+        return True
+
+
+def normal(db, case, fact):
+    """Pone o quita el hecho como actividad legítima confirmada. VULCANO mide con esto las falsas alarmas."""
+    ident = visible("H", fact["id"])
+    with db:
+        if db.execute("DELETE FROM case_normal WHERE case_id=? AND fact_id=?", (case, fact["id"])).rowcount:
+            blue_cli.history(db, "case", case, f"JANO: {ident} deja de ser normal")
+            return False
+        if db.execute("SELECT 1 FROM case_facts WHERE case_id=? AND fact_id=?", (case, fact["id"])).fetchone():
+            raise ValueError(f"{ident} está marcado como parte del incidente: quítale la marca antes de darlo por normal")
+        db.execute("INSERT INTO case_normal VALUES(?,?,?)", (case, fact["id"], now()))
+        blue_cli.history(db, "case", case, f"JANO: {ident} es actividad normal confirmada")
         return True
 
 

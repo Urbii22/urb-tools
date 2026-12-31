@@ -2,6 +2,7 @@
 """Datos inventados para `urb demo`. Solo escribe donde se le dice.
 
   demo_data.py accesos <auth.log>        12 fallos y un acceso, para JANO
+  demo_data.py webs <ataque.log> <normal.log>  registros web, para VULCANO
   demo_data.py antigua <blue.sqlite3>    base de BLUE con el formato de la 1.0
   demo_data.py memoria <pendiente> <carpeta>   comandos lanzados, para MÍMIR
   demo_data.py escaneo <scan.xml> <puerto>     resultado de nmap, si no está nmap
@@ -28,6 +29,21 @@ def logins(path):
         for n in range(13):
             stamp = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(START + (n * 2 if n < 12 else 30)))
             out.write(f"{stamp} srv sshd[1]: {'Failed' if n < 12 else 'Accepted'} password for root from 203.0.113.9 port 4000 ssh2\n")
+
+
+def webs(attack, quiet):
+    """Uno con 60 páginas buscadas a ciegas en 30 s; otro, un día de visitas con enlaces rotos."""
+    def line(second, ip, path, status):
+        stamp = time.strftime("%d/%b/%Y:%H:%M:%S +0000", time.gmtime(START + second))
+        return f'{ip} - - [{stamp}] "GET {path} HTTP/1.1" {status} 512 "-" "Mozilla/5.0"\n'
+    with open(attack, "w", encoding="utf-8", newline="\n") as out:
+        out.writelines(line(n / 2, "203.0.113.9", f"/copia{n}", 404) for n in range(60))
+        out.write(line(31, "203.0.113.9", "/.env.bak", 200))
+    with open(quiet, "w", encoding="utf-8", newline="\n") as out:
+        for n in range(200):
+            out.write(line(90000 + n * 120, f"10.0.0.{n % 9 + 10}", f"/noticia/{n}", 200))
+        # Una galería con las fotos movidas: 12 fallos seguidos sin mala intención
+        out.writelines(line(120000 + n, "10.0.0.15", f"/fotos/{n}.jpg", 404) for n in range(12))
 
 
 def old_store(path):
@@ -99,4 +115,4 @@ def web(port_file):
 
 
 if __name__ == "__main__":
-    {"accesos": logins, "antigua": old_store, "memoria": memory, "escaneo": scan, "web": web}[sys.argv[1]](*sys.argv[2:])
+    {"accesos": logins, "antigua": old_store, "memoria": memory, "escaneo": scan, "web": web, "webs": webs}[sys.argv[1]](*sys.argv[2:])
