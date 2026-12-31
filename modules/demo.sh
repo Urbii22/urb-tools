@@ -7,14 +7,14 @@
 [[ -n "${_URB_DEMO_LOADED:-}" ]] && return 0
 _URB_DEMO_LOADED=1
 
-DEMO_TOOLS=(mimir odin ariadna jano)
+DEMO_TOOLS=(mimir odin ariadna jano vulcano)
 
 demo_help() {
     ui_wrap <<'EOF'
 urb demo — comprueba las herramientas nuevas con datos inventados
 
   urb demo                 Comprueba todas y te deja abrir la que quieras
-  urb jano demo            Solo una (también mimir, odin y ariadna)
+  urb jano demo            Solo una (también mimir, odin, ariadna y vulcano)
   urb demo --comprobar     Solo las comprobaciones, sin abrir nada
                            (también: urb jano demo --comprobar)
 
@@ -184,6 +184,59 @@ workspace use web
 jano
    Abajo avisa de un reloj adelantado: pulsa r y contesta s.
    Los hechos pasan a poner WEB+PCAP."
+}
+
+# --- VULCANO ------------------------------------------------------------------------
+_demo_vulcano_prepare() {
+    _demo_py webs "$DEMO_HOME/ataque.log" "$DEMO_HOME/normal.log"
+    _ok blue workspace new reglas && _ok blue ingest web ataque.log && _ok blue ingest web normal.log &&
+        _ok blue cases new 'Buscan páginas a ciegas'
+}
+_demo_vulcano_alerts() { _ok blue alerts; [[ "$(grep -c '^A-' <<<"$OUT")" == "$1" ]] || { DEMO_WHY="debería haber $1 alertas"; return 1; }; }
+_demo_vulcano_rule() {
+    _demo_vulcano_prepare && _ok jano --texto && _demo_id H '203.0.113.9' || return 1
+    _ok jano marca "$REPLY" && _ok vulcano normal SRC-002 && _ok jano regla "$REPLY" buscan-paginas && _has 'codigo = 404' &&
+        _ok vulcano buscan-paginas && _has 'salta a los'
+}
+_demo_vulcano_number() {
+    _ok vulcano cambia buscan-paginas --veces 10 --segundos 60 && _has '1/1 malos   1 falsa' &&
+        _ok vulcano cambia buscan-paginas --veces 20 && _has '✔ no salta' '0 falsas'
+}
+_demo_vulcano_draft() {
+    _d vulcano activa ssh-fallos; (( RC == 1 )) && _has 'es un borrador' || { DEMO_WHY="${DEMO_WHY:-ha activado un borrador}"; return 1; }
+    _ok vulcano prueba buscan-paginas && _has 'Estado: probada' && _demo_vulcano_alerts 0
+}
+_demo_vulcano_active() {
+    _ok vulcano activa buscan-paginas && _ok blue detect run && _has '1 created' && _demo_vulcano_alerts 1 && _has 'buscan-paginas v3' || return 1
+    # Cambiar la regla no toca la alerta, ni la versión que está activa
+    _ok vulcano cambia buscan-paginas --veces 50 && _ok blue detect run && _has '0 created' && _demo_vulcano_alerts 1 && _has 'buscan-paginas v3'
+}
+_demo_vulcano_once() {
+    _ok vulcano prueba web-archivos-delicados && _ok vulcano web-archivos-delicados && _has 'con una vez basta' '✔ no salta'
+}
+_demo_vulcano_sigma() {
+    _ok vulcano sigma web-404-masivos --output regla.yml || return 1
+    OUT="$(<"$DEMO_HOME/regla.yml")"; _has 'sc-status: 404' 'type: event_count' 'gte: 20'
+}
+_demo_vulcano_steps() {
+    _step 'De un hecho de JANO sale una regla, y salta con él' _demo_vulcano_rule
+    _step 'Al cambiar el número se ven aciertos y falsas alarmas' _demo_vulcano_number
+    _step 'Un borrador no se activa, y probar no crea alertas' _demo_vulcano_draft
+    _step 'Activa crea la alerta; cambiar la regla no la altera' _demo_vulcano_active
+    _step 'Reglas en las que una vez basta' _demo_vulcano_once
+    _step 'Se exporta en Sigma' _demo_vulcano_sigma
+}
+_demo_vulcano_hand() {
+    DEMO_PROFILE=blue DEMO_FIRST='vulcano web-404-masivos'
+    _demo_vulcano_prepare && _ok jano --texto && _demo_id H '203.0.113.9' && _ok jano marca "$REPLY" && _ok vulcano normal SRC-002 || return 1
+    DEMO_GUIDE="vulcano web-404-masivos
+   ◄ ► cambia el número: con 10 salta también con tráfico normal.
+   ↓ hasta una muestra y Enter: qué la hizo saltar.
+   p guarda la prueba · a la activa · s Sigma · q volver
+detect run
+   Ahora sí crea la alerta. Mírala con: alerts
+jano
+   Sobre un hecho, v crea una regla con él."
 }
 
 # --- MÍMIR ----------------------------------------------------------------------------
