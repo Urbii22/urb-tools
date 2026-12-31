@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('js');if(/^#(aquiles|vulcano|tartaro)$/.test(location.hash))location.replace('viene.html'+location.hash)</script>
+<script>document.documentElement.classList.add('js');if(/^#(aquiles|tartaro)$/.test(location.hash))location.replace('viene.html'+location.hash)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="urb.css">
@@ -30,7 +30,7 @@
 <main id="contenido">
 <section class="hero">
   <h1>Dioses en tu terminal</h1>
-  <div class="say"><p>URB-Tools es una suite de ciberseguridad para Kali Linux. ODÍN encuentra el comando, ARIADNA guarda el mapa de tu auditoría y JANO reconstruye un incidente.</p><div class="get"><a class="btn" href="instalar.html">Instalar URB-Tools</a><p>Versión <a href="https://github.com/Urbii22/urb-tools/tree/v1.0">1.0</a>. Gratis y de código abierto.</p></div></div>
+  <div class="say"><p>URB-Tools es una suite de ciberseguridad para Kali Linux. ODÍN encuentra el comando, ARIADNA guarda el mapa de tu auditoría JANO reconstruye un incidente y VULCANO lo convierte en una regla.</p><div class="get"><a class="btn" href="instalar.html">Instalar URB-Tools</a><p>Versión <a href="https://github.com/Urbii22/urb-tools/tree/v1.0">1.0</a>. Gratis y de código abierto.</p></div></div>
   <div class="trio">
     <a class="god" href="#god"><img src="img/odin.png" width="1260" height="1818" alt="Odín con sombrero de ala, barba larga y lanza" class="hi" fetchpriority="high"><div class="t"><b>GOD</b><span>Tu Zsh, siempre en marcha</span></div></a>
     <a class="red" href="#red"><img src="img/ariadna.png" width="1560" height="987" alt="Ariadna y Teseo ante el laberinto de Creta" class="cen"><div class="t"><b>RED</b><span>Laboratorios y auditorías</span></div></a>
@@ -225,12 +225,30 @@ Events: E-001, E-002, E-003 <i>… E-012</i>
     <p style="margin-top:2.5rem"><span class="state">Disponible</span></p>
     <p class="calls" style="margin-top:1rem">Se abre con <code>urb jano</code>, <code>urb blue timeline</code> o <code>urb jan</code>.</p>
   </div>
+  <div class="tool" id="vulcano">
+    <div class="pic" data-w><img src="img/vulcano.png" width="1560" height="1293" alt="Apolo visita a Vulcano en su fragua"></div>
+    <div class="in">
+      <h2 class="name">VULCANO</h2>
+      <p class="lead" data-r>Forja una regla con lo que viste en JANO.</p>
+      <p>La pruebas contra casos malos y tráfico normal antes de activarla, y ves qué pasaría con otro número.</p>
+      <pre class="term" data-ui tabindex="0" aria-label="Prueba de una regla en VULCANO"><b>web-404-masivos</b> v1
+Salta  ≥ 20 veces en 60 s
+  malo   C-001    ✔ salta a los 9 s
+  normal SRC-002  ✔ no salta
+<i>  ≥ 10  1/1 malos  1 falsa</i>
+<span class="y">  ≥ 20  1/1 malos  0 falsas</span>
+<i>  ≥ 100 0/1 malos  0 falsas</i></pre>
+      <p>Cuando te convenza, la exportas en formato Sigma.</p>
+      <p><span class="state">Disponible</span></p>
+      <p class="calls">Se abre con <code>urb vulcano</code>, <code>urb blue rules</code> o <code>urb vul</code>.</p>
+    </div>
+  </div>
 </section>
 
 <section class="black next" id="viene">
   <h2>Lo que viene</h2>
-  <p class="lead">Tres herramientas más, camino de la 2.0. Todavía no están en la versión que instalas.</p>
-  <nav aria-label="Herramientas que vienen"><a class="red" href="viene.html#aquiles">AQUILES</a><a class="blue" href="viene.html#vulcano">VULCANO</a><a class="paper" href="viene.html#tartaro">TÁRTARO</a></nav>
+  <p class="lead">Dos herramientas más, camino de la 2.0. Todavía no están en la versión que instalas.</p>
+  <nav aria-label="Herramientas que vienen"><a class="red" href="viene.html#aquiles">AQUILES</a><a class="paper" href="viene.html#tartaro">TÁRTARO</a></nav>
   <a class="btn" href="viene.html">Ver cómo serán</a>
 </section>
 
