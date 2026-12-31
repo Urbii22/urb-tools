@@ -54,7 +54,7 @@ urb_help() {
         palette)          palette_help; return 0 ;;
         productivity)     productivity_help; return 0 ;;
         tasks|task)       tasks_help; return 0 ;;
-        theme)            theme_main list; echo 'urb theme set NAME (or SETTINGS > Themes)'; return 0 ;;
+        theme)            theme_help; return 0 ;;
         update)           update_help; return 0 ;;
         backup)           backup_help; return 0 ;;
         demo)             demo_help; return 0 ;;
@@ -94,7 +94,7 @@ ${C_BOLD}COMMANDS${C_RESET}
   ${T_KEY}palette${C_RESET} [text]       Find actions, favorites and recent commands (dashboard P)
   ${T_KEY}productivity${C_RESET} [NAME]  Notes, tasks and snippets (dashboard T)
   ${T_KEY}tasks${C_RESET} [action]      List, add and complete tasks across workspaces
-  ${T_KEY}theme${C_RESET} list|set NAME  Choose a color theme
+  ${T_KEY}theme${C_RESET} list|set|new|edit  Colors, borders and logo
   ${T_KEY}update${C_RESET} check|apply   Check GitHub main or update with backup
   ${T_KEY}about${C_RESET}               Identify this copy and compare with your Git clone
   ${T_KEY}guide${C_RESET}               Guía interactiva en español (dashboard ?)
