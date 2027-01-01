@@ -327,10 +327,14 @@ if (( $+functions[compdef] )); then
         case "${words[2]}" in
             blue)
                 if (( CURRENT == 3 )); then
-                    compadd -- workspace ingest sources iocs timeline jano rules vulcano events detect alerts cases status --help --no-anim --kill --check --session
+                    compadd -- workspace ingest sources link iocs timeline jano rules vulcano events detect alerts cases status --help --no-anim --kill --check --session
                 else
                     case "${words[3]}" in
-                        workspace) (( CURRENT == 4 )) && compadd -- new use list status ;;
+                        workspace) if (( CURRENT == 4 )); then compadd -- new use list status sensitive
+                                   elif [[ "${words[4]}" == sensitive ]]; then compadd -- on off; fi ;;
+                        link) if (( CURRENT == 4 )); then compadd -- list add remove show copy
+                              elif (( CURRENT == 5 )) && [[ "${words[4]}" == (add|remove) ]]; then compadd -- ${HOME}/urb-labs/*(N/:t)
+                              else compadd -- --copy --lab --case; fi ;;
                         ingest) if (( CURRENT == 4 )); then compadd -- windows linux web pcap; else compadd -- --tz --year --host --ip --from --to --whole; _files; fi ;;
                         events)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == show ]]; then
@@ -367,7 +371,8 @@ if (( $+functions[compdef] )); then
                 fi
                 case "${words[3]}" in
                     lab)
-                        if (( CURRENT == 4 )); then compadd -- new use list path
+                        if (( CURRENT == 4 )); then compadd -- new use list path sensitive
+                        elif [[ "${words[4]}" == sensitive ]]; then compadd -- on off
                         elif [[ "${words[4]}" == (use|path) ]]; then compadd -- ${HOME}/urb-labs/*(N/:t)
                         fi ;;
                     target)  (( CURRENT == 4 )) && compadd -- set show ;;
