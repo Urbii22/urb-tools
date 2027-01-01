@@ -20,7 +20,8 @@ _istart() {
     # shellcheck disable=SC2064
     trap "kill $IPID 2>/dev/null" EXIT
     for (( i = 0; i < 100; i++ )); do [[ -s "$m/puerto" ]] && break; sleep 0.1; done
-    export URB_ODIN_CLAUDE_URL="http://127.0.0.1:$(<"$m/puerto")" URB_ODIN_DEEPSEEK_URL="http://127.0.0.1:$(<"$m/puerto")"
+    URB_ODIN_CLAUDE_URL="http://127.0.0.1:$(<"$m/puerto")"; URB_ODIN_DEEPSEEK_URL="$URB_ODIN_CLAUDE_URL"
+    export URB_ODIN_CLAUDE_URL URB_ODIN_DEEPSEEK_URL
     export ANTHROPIC_API_KEY=clave-inventada-1 DEEPSEEK_API_KEY=clave-inventada-2
     for kind in claude codex; do
         printf '#!/bin/sh\nexec python3 "%s/odin_motor.py" %s "%s" "$@"\n' "$FIXTURES" "$kind" "$m" >"$HOME/bin/$kind"; chmod +x "$HOME/bin/$kind"

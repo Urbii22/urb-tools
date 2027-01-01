@@ -69,3 +69,29 @@ P
     _curb blue link remove uno >/dev/null
     assert_contains "$(_curb ariadna rastro)" 'Ningún espacio de BLUE puede leer'
 }
+
+test_cross_screens_80x24() {
+    command -v tmux >/dev/null || { echo '      (sin tmux: no se prueba la pantalla)'; return 0; }
+    _csetup
+    _curb blue link add uno >/dev/null
+    (cd urb-labs/uno && _curb red lab use uno && _curb ariadna alcance --permitir 192.0.2.1 --autoriza yo &&
+        _curb ariadna paso 'Fuerza bruta SSH' --resultado falla) >/dev/null 2>&1
+    local sock="urbtest-cross-$$-$RANDOM" i
+    _xs() { tmux -L "$sock" capture-pane -p; }
+    _xw() { for (( i = 0; i < 80; i++ )); do [[ "$(_xs)" == *"$1"* ]] && return 0; sleep 0.1; done; _fail "no aparece: $1 en [$(_xs)]"; }
+    # shellcheck disable=SC2064
+    trap "tmux -L $sock kill-server 2>/dev/null" EXIT
+    tmux -L "$sock" -f /dev/null new-session -d -x 80 -y 24 -c "$HOME" \
+        "URB_PROFILE=red '$URB_HOME/bin/urb' --no-color ariadna; echo fin-uno; read -r; '$URB_HOME/bin/urb' --no-color mimir 192.0.2.1; echo fin-dos; exec sleep 30"
+    _xw 'Fuerza bruta' || return
+    assert_contains "$(_xs)" 'r rastro'
+    tmux -L "$sock" send-keys r; _xw 'Mapa con el rastro en BLUE' || return
+    assert_contains "$(_xs)" 'sin datos de esa hora'
+    tmux -L "$sock" send-keys r; sleep 0.5; assert_not_contains "$(_xs)" 'sin datos de esa hora'
+    tmux -L "$sock" send-keys q; _xw 'fin-uno' || return
+    tmux -L "$sock" send-keys Enter; _xw 'F-001 Panel sin clave' || return
+    assert_contains "$(_xs)" 'C-001 Incidente'; assert_contains "$(_xs)" 'hallazgo'
+    assert_eq "$(_xs | awk 'length($0) > 80')" ''
+    tmux -L "$sock" send-keys End Up Enter; _xw 'Procedencia:' || return
+    tmux -L "$sock" send-keys q; sleep 0.5; tmux -L "$sock" send-keys q; _xw 'fin-dos'
+}
