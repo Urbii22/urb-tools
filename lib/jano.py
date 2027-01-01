@@ -18,6 +18,7 @@ import jano_case
 from blue_iocs import Watch
 from blue_store import clean, normalize_ip, now, open_database, parse_id, parse_timezone, visible
 from jano_facts import ENGINE, Context, count, logins, watched
+from jano_system import actions
 from jano_limits import read_limits
 from jano_net import clock, network
 
@@ -27,7 +28,7 @@ SHOWN = "noise=0"
 # --- Eventos ----------------------------------------------------------------------
 class Event:
     __slots__ = ("id", "t", "end", "label", "host", "type", "user", "ip", "result", "proto", "port", "dst", "dport",
-                 "name", "method", "path", "status", "out", "back", "packets", "source", "stream", "state", "agent", "location")
+                 "name", "method", "path", "status", "out", "back", "packets", "source", "stream", "state", "agent", "location", "message")
 
     def __init__(self, row):
         offset = row["clock_offset"]
@@ -42,6 +43,8 @@ class Event:
         self.method, self.path, self.status = row["method"], row["path"], row["status"]
         self.out, self.back, self.packets = row["bytes_out"] or 0, row["bytes_in"] or 0, row["packets"] or 0
         self.stream = row["stream"]
+        # Solo hace falta el texto de lo que no es un acceso
+        self.message = clean(row["message"])[:2000] if self.label == "LOG" and not self.result else ""
         extra = json.loads(row["detail"] or "{}")
         self.state, self.agent, self.location = extra.get("estado", ""), extra.get("agente", ""), extra.get("destino", "")
 
@@ -57,7 +60,7 @@ def iso(seconds):
 def build(events, ctx):
     """Todos los hechos, por hora. Los eventos sin hora fiable no entran."""
     timed = sorted((e for e in events if e.t is not None), key=lambda e: (e.t, e.id))
-    facts = [fact for rule in (logins, watched, network) for fact in rule(timed, ctx)]
+    facts = [fact for rule in (logins, watched, actions, network) for fact in rule(timed, ctx)]
     facts.sort(key=lambda f: (f.start, f.kind, f.key))
     return facts
 
@@ -267,6 +270,18 @@ def fold(text):
 
 
 # --- Qué cubren los datos ------------------------------------------------------------
+# Lo que ningún hecho explica
+PLAIN = ("e.result='' AND e.event_type NOT IN ('conn','dns','http','web') "
+         "AND NOT EXISTS (SELECT 1 FROM fact_events f JOIN facts h ON h.id=f.fact_id WHERE f.event_id=e.id AND h.stale=0)")
+
+
+def unexplained(db, words):
+    """Identificadores de las líneas sin clasificar que contienen esas palabras."""
+    wanted = fold(words).split()
+    return [r[0] for r in db.execute(f"SELECT e.id,e.host,e.username,e.message FROM events e WHERE {PLAIN} ORDER BY e.id")
+            if all(w in fold(" ".join(map(str, r[1:]))) for w in wanted)]
+
+
 def coverage(db, zone):
     """Una línea por fuente: tramo, cantidad, y lo que no se ha podido leer o situar."""
     lines, gap, offers = [], float(read_limits()["HUECO_SEGUNDOS"]), proposals(db)
@@ -282,8 +297,7 @@ def coverage(db, zone):
         text += " · " + (count(extra["packets"], "paquete", "paquetes") if "packets" in extra else count(source["records"], "línea", "líneas"))
         if source["scope"]:
             text += f" · solo {source['scope']}"
-        plain = db.execute("SELECT count(*) FROM events WHERE source_id=? AND result='' AND event_type NOT IN ('conn','dns','http','web')",
-                           (source["id"],)).fetchone()[0]
+        plain = db.execute(f"SELECT count(*) FROM events e WHERE source_id=? AND {PLAIN}", (source["id"],)).fetchone()[0]
         for number, what in ((source["rejected"], "sin leer"), (lost, "sin hora fiable: no salen en la línea temporal"),
                              (plain, "sin clasificar")):
             if number:
@@ -342,6 +356,10 @@ def show_list(db, args, zone):
     named = db.execute("SELECT count(*) FROM jano_log").fetchone()[0]
     if named:
         print(f"\n{count(named, 'ajuste tuyo', 'ajustes tuyos')} de relojes o nombres, con su fecha: urb jano historial")
+    loose = unexplained(db, args.filter) if args.filter else []
+    if loose:
+        print(f"\nAdemás, {count(len(loose), 'línea sin clasificar lo menciona', 'líneas sin clasificar lo mencionan')}: "
+              + ", ".join(visible("E", i) for i in loose[:5]) + ("…" if len(loose) > 5 else "") + f". Verla: urb blue events show {visible('E', loose[0])}")
     print("\nCubre:")
     for line in coverage(db, zone):
         print("  " + line)

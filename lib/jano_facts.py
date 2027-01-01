@@ -11,7 +11,7 @@ import statistics
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-ENGINE = "1"
+ENGINE = "2"
 SERVICE_USERS = {"system", "local service", "network service", "anonymous logon", "-", ""}
 
 
