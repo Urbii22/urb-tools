@@ -119,6 +119,18 @@ def active(db):
     return rules
 
 
+def would_fire(db):
+    """[(regla, avisos, sin probar)] de las que están en borrador y habrían saltado. No crea nada."""
+    # Las que desactivó la persona no se vuelven a ofrecer
+    running, found = {rule.name for rule in active(db)} | {r[0] for r in db.execute("SELECT name FROM rule_active")}, []
+    for rule in read_all()[0].values():
+        if rule.name not in running:
+            hits = len(fire(matches(db, rule)[0], rule))
+            if hits:
+                found.append((rule.name, hits, state(db, rule) == "borrador"))
+    return found
+
+
 def factory(name):
     path = FACTORY / f"{name}.toml"
     return parse(path.read_text("utf-8"), path)
@@ -164,7 +176,7 @@ def deactivate(db, name):
     with db:
         if name == ALWAYS:         # sin fila seguiría activa
             db.execute("INSERT OR REPLACE INTO rule_active VALUES(?,0,?)", (name, now()))
-        elif not db.execute("DELETE FROM rule_active WHERE name=?", (name,)).rowcount:
+        elif not db.execute("UPDATE rule_active SET version=0,created=? WHERE name=? AND version>0", (now(), name)).rowcount:   # 0: la apagó la persona
             raise ValueError(f"{name} no está activa")
 
 

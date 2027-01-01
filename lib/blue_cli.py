@@ -315,9 +315,9 @@ def main():
                     if since is None: raise ValueError('--since requires an ISO timestamp with timezone, e.g. 2026-11-12T10:00+01:00')
                     conditions.append('timestamp_utc>=?'); values.append(since)
                 query = 'SELECT * FROM events' + (' WHERE ' + ' AND '.join(conditions) if conditions else '') + ' ORDER BY timestamp_utc IS NULL,timestamp_utc DESC,id DESC LIMIT ?'
-                print('ID | UTC (unknown last) | HOST | TYPE | USER | IP | RESULT')
+                print('ID | UTC (unknown last) | HOST | TYPE | USER | IP | RESULT')   # sin resultado, la línea original
                 for r in db.execute(query, (*values,args.limit)):
-                    print(f'{visible("E",r["id"])} | {r["timestamp_utc"] or "unknown"} | {r["host"]} | {r["event_type"]} | {r["username"]} | {r["ip"]} | {r["result"]}')
+                    print(f'{visible("E",r["id"])} | {r["timestamp_utc"] or "unknown"} | {r["host"]} | {r["event_type"]} | {r["username"]} | {r["ip"]} | {r["result"] or clean(r["message"])[:160]}')
         elif args.command == 'detect':
             import vulcano
             if args.action == 'rules':
@@ -335,6 +335,9 @@ def main():
                     total = [a + b for a, b in zip(total, result)]
                     if len(rules) > 1: print(f'{rule.name} v{rule.version}: {result[0]} created, {result[1]} updated, {result[2]} merged')
                 print(f'Alerts: {total[0]} created, {total[1]} updated, {total[2]} merged; {total[3]} event(s) lack {"IP" if len(rules) == 1 and rules[0].group == "ip" else "a group"} or usable time')
+                for name, hits, draft in [] if custom else vulcano.would_fire(db):
+                    print(f'{name} no está activa, pero habría avisado {hits} {"vez" if hits == 1 else "veces"}. Actívala: urb vulcano activa {name}{" --sin-probar" if draft else ""}'
+                          + (f' · Antes puedes probarla: urb vulcano prueba {name}' if draft else ''))
         elif args.command == 'alerts':
             if args.action == 'list':
                 for r in db.execute('SELECT a.*,count(ae.event_id) AS n FROM alerts a LEFT JOIN alert_events ae ON ae.alert_id=a.id GROUP BY a.id ORDER BY a.id'):

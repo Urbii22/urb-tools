@@ -244,3 +244,20 @@ test_vulcano_screen_forge() {
     tmux -L "$VSOCK" kill-server 2>/dev/null
     assert_eq "$(_URB blue alerts)" ''
 }
+
+# Una regla en borrador que habría saltado se dice; no crea alertas ni insiste si la desactivas
+test_vulcano_says_when_a_draft_would_fire() {
+    local i out
+    _URB blue workspace new caso >/dev/null
+    for i in $(seq 10 25); do echo "2026-12-31T02:10:$i+00:00 web01 sshd[9]: Failed password for admin from 203.0.113.50 port 41 ssh2"; done >"$HOME/a.log"
+    _URB blue ingest linux "$HOME/a.log" >/dev/null
+    out="$(_URB blue detect run)"
+    assert_contains "$out" '0 created'; assert_contains "$out" 'ssh-fallos no está activa, pero habría avisado 1 vez'
+    assert_eq "$(_URB blue alerts)" ''
+    # El comando que propone funciona tal cual
+    assert_contains "$out" 'urb vulcano activa ssh-fallos --sin-probar'
+    assert_ok _URB vulcano activa ssh-fallos --sin-probar
+    assert_contains "$(_URB blue detect run)" '1 created'
+    assert_ok _URB vulcano desactiva ssh-fallos
+    assert_not_contains "$(_URB blue detect run)" 'ssh-fallos no está activa'
+}
