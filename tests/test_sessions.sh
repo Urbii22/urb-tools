@@ -28,10 +28,20 @@ _pty() {
 }
 _rc_of() { grep -a -o 'URB_RC=[0-9]*' "$1" | tail -n 1 | cut -d= -f2; }
 
-_keys_detach() { sleep 2.5; printf '\002d'; sleep 1.5; }
-_keys_exit()   { sleep 2.5; printf 'exit\r'; sleep 1.5; }
-_keys_ctrl_d() { sleep 2.5; printf '\004'; sleep 1.5; }
-_keys_list_then_detach() { sleep 2.5; printf '"$URB_HOME/bin/urb" --no-color sessions > "$HOME/inside.txt"\r'; sleep 2; printf '\002d'; sleep 1.5; }
+# Espera, como mucho 20 s, a que se vea el prompt de RED (╚═❯): con un arranque lento
+# la pantalla también se queda quieta y las teclas llegarían antes que la shell.
+_prompt_ready() {
+    local i
+    sleep 2.5
+    for (( i = 0; i < 100; i++ )); do
+        grep -aq '╚' -- "${_screen:?}" && { command sleep 0.3; return 0; }
+        command sleep 0.2
+    done
+}
+_keys_detach() { _prompt_ready; printf '\002d'; sleep 1.5; }
+_keys_exit()   { _prompt_ready; printf 'exit\r'; sleep 1.5; }
+_keys_ctrl_d() { _prompt_ready; printf '\004'; sleep 1.5; }
+_keys_list_then_detach() { _prompt_ready; printf '"$URB_HOME/bin/urb" --no-color sessions > "$HOME/inside.txt"\r'; sleep 2; printf '\002d'; sleep 1.5; }
 
 test_blue_session_is_independent_of_red_and_god() {
     _have_deps || return 0
@@ -234,11 +244,11 @@ test_lifecycle_detach_exit_ctrl_d_external_and_server_loss() {
     assert_contains "$(cat "$HOME/l3.txt")" "its last shell exited"
     tmux -L "$URB_RED_SOCKET" has-session 2>/dev/null && _fail "Ctrl+D should end the session"
     # 4) Cierre externo de la sesión (kill-session) mientras está conectada
-    _keys_external() { sleep 2.5; tmux -L "$URB_RED_SOCKET" kill-session -t red; sleep 1.5; }
+    _keys_external() { _prompt_ready; tmux -L "$URB_RED_SOCKET" kill-session -t red; sleep 1.5; }
     ( cd "$HOME" && _pty "$HOME/l4.txt" "$URB_HOME/bin/urb --no-color red --no-anim" _keys_external )
     assert_contains "$(cat "$HOME/l4.txt")" "or it was closed"
     # 5) Pérdida del servidor tmux mientras está conectada → error explícito
-    _keys_loss() { sleep 2.5; tmux -L "$URB_RED_SOCKET" kill-server; sleep 1.5; }
+    _keys_loss() { _prompt_ready; tmux -L "$URB_RED_SOCKET" kill-server; sleep 1.5; }
     ( cd "$HOME" && _pty "$HOME/l5.txt" "$URB_HOME/bin/urb --no-color red --no-anim" _keys_loss )
     assert_contains "$(cat "$HOME/l5.txt")" "ended unexpectedly"
     assert_eq "$(_rc_of "$HOME/l5.txt")" "1"
