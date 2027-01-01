@@ -283,8 +283,8 @@ AI_LEVEL="apagada"      # apagada | consulta | accion
 AI_ENGINE=""            # claude-api | deepseek | claude | codex | local
 AI_MODEL_CLAUDE_API="claude-haiku-5-5"
 AI_MODEL_DEEPSEEK="deepseek-flash"
-AI_MODEL_CLAUDE="haiku"
-AI_MODEL_CODEX=""       # vacío: el que use Codex
+AI_MODEL_CLAUDE="sonnet"   # o haiku, que gasta menos
+AI_MODEL_CODEX="gpt-6-luna"
 AI_LOCAL_URL="http://127.0.0.1:11434"
 AI_LOCAL_MODEL=""
 ```
@@ -905,12 +905,12 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
   |---|---|---|---|---|
   | Claude Code, Sonnet | — | 20 | 20 | 18 |
   | Claude Code, Haiku | 17 | 39 de 40 en dos pasadas | 20 | 16 |
-  | Codex | 16 | 20 | 20 | 18 |
+  | Codex, `gpt-6.3-astra` | 16 | 20 | 20 | 18 |
   | Buscador, sin IA | 15 | 18 | 17 | 10 |
 
   Qué fallaba: el modelo solo recibía los nombres de los comandos. Ahora recibe `commands/odin.index`, con los argumentos y para qué sirve cada uno, y una prueba avisa si falta alguno. Además, la medición de «antes» contaba como fallo que el modelo pidiera mirar el manual.
 
-  Con cuidado al leerlo: los fallos de las 20 primeras ya se conocían al hacer el cambio, así que pesan más las otras dos tandas. Codex se midió antes del último retoque de las instrucciones. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
+  Con cuidado al leerlo: los fallos de las 20 primeras ya se conocían al hacer el cambio, así que pesan más las otras dos tandas. Codex se midió antes del último retoque de las instrucciones y con su modelo mayor, que agotó el límite de 5 horas de un plan Plus. Por eso ahora usa `gpt-6-luna`, **todavía sin medir**. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
 
 ### MÍMIR · `urb god mimir`
 La memoria de tu terminal. Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba con esto?» y «¿dónde apunté aquello?». Es de uso general, no solo de ciberseguridad. A ODÍN le preguntas lo que no sabes; a MÍMIR, lo que ya hiciste.

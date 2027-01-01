@@ -46,8 +46,16 @@ def with_engine(engine, model, question):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     engine, model, chosen = (sys.argv[1:] + ["", "", ""])[:3]
-    for name in [chosen] if chosen else SETS:
-        cases = [line.rstrip("\n").split("|", 1) for line in (TESTS / f"fixtures/{name}.txt").open(encoding="utf-8") if line.strip() and line[0] != "#"]
+    sets = {name: [line.rstrip("\n").split("|", 1) for line in (TESTS / f"fixtures/{name}.txt").open(encoding="utf-8") if line.strip() and line[0] != "#"]
+            for name in ([chosen] if chosen else SETS)}
+    if engine:
+        import odin_engines
+        model = model or odin_engines.model_of(engine)
+        total = sum(map(len, sets.values()))
+        print(f"{engine} con el modelo {model or '(sin elegir)'}: {total} preguntas, unos {total * 15} mil tokens de tu cuenta.")
+        if input("¿Empiezo? [s/N] ").strip().casefold() not in ("s", "si", "sí"):
+            return print("No se ha enviado nada.")
+    for name, cases in sets.items():
 
         def one(case):
             start = time.time()

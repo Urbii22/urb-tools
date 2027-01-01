@@ -70,7 +70,8 @@ def api(name, default):
 
 
 def model_of(engine):
-    return setting(MODELS[engine], {"claude-api": "claude-haiku-5-5", "deepseek": "deepseek-flash", "claude": "haiku"}.get(engine, ""))
+    # Nunca el que traiga Codex: suele ser el mayor y agota el límite del plan
+    return setting(MODELS[engine]) or {"claude-api": "claude-haiku-5-5", "deepseek": "deepseek-flash", "claude": "sonnet", "codex": "gpt-6-luna"}.get(engine, "")
 
 
 def seconds():
@@ -392,7 +393,7 @@ def models(engine):
     elif engine == "local":
         names = [m.get("name") for m in call(local_url()[0] + "/api/tags", direct=True, timeout=5, retry=False).get("models") or []]
     else:
-        names = ["haiku", "sonnet", "opus"] if engine == "claude" else []
+        names = ["sonnet", "haiku"] if engine == "claude" else ["gpt-6-luna"]
     return [n for n in names if isinstance(n, str) and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,100}", n)]
 
 

@@ -313,3 +313,23 @@ SH
     _iurb odin clave deepseek borra >/dev/null
     assert_contains "$(_iurb odin qué tal 2>&1)" 'falta la clave'
 }
+
+# El modelo que trae Codex por defecto agota el límite del plan: URB manda siempre uno pequeño
+test_odin_ia_default_models_are_the_agreed_ones() {
+    assert_eq "$(python3 -B - "$URB_HOME" <<'P'
+import os, sys
+sys.path.insert(0, sys.argv[1] + "/lib")
+import odin_engines as e
+for name in e.MODELS.values():
+    os.environ.pop(name, None)
+print(e.model_of("codex"), e.model_of("claude"), *e.models("claude"), *e.models("codex"))
+os.environ["AI_MODEL_CODEX"] = ""
+print(e.model_of("codex"))
+P
+)" $'gpt-6-luna sonnet sonnet haiku gpt-6-luna\ngpt-6-luna'
+    assert_eq "$(grep -E '^AI_MODEL_(CODEX|CLAUDE)=' "$URB_HOME/config/default.conf")" $'AI_MODEL_CLAUDE="sonnet"\nAI_MODEL_CODEX="gpt-6-luna"'
+    # Medir con un motor gasta de tu cuenta: dice cuánto y, sin un sí, no envía nada
+    local out; out="$(PATH=/usr/bin:/bin python3 -B "$URB_HOME/tests/medir_odin.py" codex <<<n)"
+    assert_contains "$out" 'codex con el modelo gpt-6-luna: 58 preguntas'
+    assert_contains "$out" 'No se ha enviado nada'
+}

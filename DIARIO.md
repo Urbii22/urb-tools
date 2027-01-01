@@ -1024,6 +1024,7 @@ Ramas apiladas, cada una con su pieza. `feat/sprint-2.0` las lleva todas.
 - **Rastro con `r`, no con `j`:** `j` ya baja en la lista.
 - **20 preguntas a ODÍN, sin ajustar nada a ellas:** Claude Code 17, Codex 16 y el buscador 15.
 - **El autor pide llegar a 20:** el modelo solo veía los nombres de los comandos. Con `commands/odin.index` (argumentos y para qué sirve cada uno) e instrucciones más claras, Claude Code con Sonnet acierta 58 de 58 en tres tandas, dos de ellas nuevas. Detalle en la especificación; se repite con `tests/medir_odin.py`.
+- **Modelos por defecto, elegidos por el autor:** Sonnet o Haiku en Claude Code y `gpt-6-luna` en Codex. Antes Codex usaba el suyo (`gpt-6.3-astra`) y las mediciones agotaron el límite de 5 horas. `gpt-6-luna` está sin medir. La medición ahora pide confirmación.
 
 | Feature | Código | Tests | Instalado | Probado en vivo |
 |---|---|---|---|---|

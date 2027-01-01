@@ -153,8 +153,8 @@ _odin_pick_model() {
         printf '\n'
     fi
     if [[ -z "$value" ]]; then
-        ui_prompt value "Nombre del modelo$([[ "$engine" == codex ]] && printf ' (vacío: el que use Codex)')" "" "$(cfg "$key")" || return 1
-        [[ -n "$value" || "$engine" == codex ]] || return 1
+        ui_prompt value "Nombre del modelo" "" "$(cfg "$key")" || return 1
+        [[ -n "$value" ]] || return 1
     fi
     if ! settings_validate "$key" "$value" || ! config_set "$key" "$value"; then ui_pause; return 1; fi
 }
