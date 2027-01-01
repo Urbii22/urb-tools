@@ -441,6 +441,7 @@ _demo_session() {
     if (( ! auto )) && [[ -t 0 && -t 1 ]]; then
         trap : INT      # Ctrl+C es de la terminal que se abre, no de la demo
         while :; do
+            ui_drain_input   # lo tecleado durante las comprobaciones no es una respuesta
             if (( ${#tools[@]} == 1 )); then _demo_label "${tools[0]}"; printf '\nEnter: probar %s a mano · q: salir ' "${REPLY%% *}"
             else
                 printf '\nProbar a mano:'
