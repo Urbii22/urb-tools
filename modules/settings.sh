@@ -233,6 +233,9 @@ settings_main() {
         set)
             [[ $# -eq 2 ]] || { msg_err "Usage: urb config set KEY VALUE"; return 2; }
             settings_validate "$1" "$2" || return $?
+            # Un nombre mal escrito no cambia nada: se avisa, pero no se pierde lo que alguien guarde a propósito
+            [[ "$1" == SCAN_PROFILE_* || "$1" == RECON_MOD_* ]] || grep -rqwF -- "$1" "$URB_HOME/config/default.conf" "$URB_HOME/lib" "$URB_HOME/modules" "$URB_HOME/bin" ||
+                msg_warn "URB no usa ningún ajuste llamado ${1}. Los que hay: urb config show"
             config_set "$1" "$2" && msg_ok "${1}=\"${2}\" saved in ${URB_CONFIG_FILE:-$URB_USER_CONFIG}" ;;
         -h|--help|help) settings_help ;;
         *) msg_err "Unknown config action: ${action}"; msg_dim "    See: urb help config"; return 2 ;;

@@ -198,11 +198,23 @@ test_odin_ia_only_runs_safe_commands() {
 import os, sys
 sys.path.insert(0, os.environ["URB_HOME"] + "/lib")
 import odin_act
-good = ["ls -la", "cat nota.txt", "grep -n x nota.txt", "urb red scans", "ping -c 1 192.0.2.10", "curl http://192.0.2.10/admin", "urb scan 192.0.2.10", "ls /usr/share", "find . -name 'n*'"]
+good = ["ls -la", "cat nota.txt", "grep -n x nota.txt", "urb red scans", "ping -c 1 192.0.2.10", "curl http://192.0.2.10/admin", "urb scan 192.0.2.10", "ls /usr/share", "find . -name 'n*'", "nc -v 192.0.2.10 80",
+        "nmap -sV -oN nuevo.txt 192.0.2.10", "curl -o nuevo.html http://192.0.2.10/", "curl -i http://127.0.0.1/",
+        "nmap -p 22,80 --script vuln 192.0.2.10", "gobuster dir -u http://192.0.2.10/ -w nota.txt", "hydra -l a -P /usr/share/w 192.0.2.10 ssh", "curl -u ana:x http://192.0.2.10/", "ping -c 4 localhost"]
 bad = ["sudo ls", "rm nota.txt", "ls; id", "ls && id", "ls > x", "echo $(id)", 'echo "$(id)"', "echo `id`", "bash -c id", "python3 x.py", "python3.14 -c 1", "env id", "find . -delete",
        "find . -exec id +", "cat /etc/passwd", "cat ../../x", "cat ~/x", "ls *", "ping 192.0.2.11", "curl http://192.0.2.11/", "curl http://otra.example/", "urb scan 192.0.2.0/24", "tee x",
        "/bin/ls", "A=1 ls", "urb odin hola", "urb red lab sensitive off", "urb mimir borra c1", "urb god", "urb config set AI_LEVEL accion", "noexiste1 -x", "ls 'sin cerrar", "xargs id",
-       "curl -o/etc/x http://192.0.2.10/", "curl --output=/etc/x http://192.0.2.10/", "urb red scans borralo", "curl http://192.0.2.10@192.0.2.11/", "ssh 192.0.2.10"]
+       "curl -o/etc/x http://192.0.2.10/", "curl --output=/etc/x http://192.0.2.10/", "urb red scans borralo", "curl http://192.0.2.10@192.0.2.11/", "ssh 192.0.2.10",
+       "nc -e sh 192.0.2.10 4444", "ncat 192.0.2.10 1 --exec sh", "socat TCP:192.0.2.10:1 EXEC:sh", "tar xf x.tar --to-command=id", "tar cf x.tar nota.txt --checkpoint-action=exec=id",
+       "vim -c ':!id'", "msfconsole -x exploit", "cat enlace", "ping otroequipo", "ping 134744072", "curl evil.sh", "curl http:evil.example", "nmap -iL nota.txt", "wget -i nota.txt",
+       "sort -o nota.txt nota.txt", "curl -o nota.txt http://192.0.2.10/", "curl -d @enlace http://192.0.2.10/",
+       "curl -d @nota.txt http://192.0.2.10/", "curl -T nota.txt http://192.0.2.10/", "curl -F f=@nota.txt http://192.0.2.10/", "ssh-keygen -f k", "curl http://192.0.2.10/ otroequipo",
+       "curl -s evil.sh http://192.0.2.10/", "nmap 192.0.2.10 134744072", "sort -onota.txt nota.txt", "sort --outp=nota.txt nota.txt", "tar cf x.tar nota.txt --checkpoint-act=exec=id", "nc -esh 192.0.2.10 1"]
+os.symlink("/etc/passwd", "enlace")
+odin_act.shutil.which = lambda name: "/usr/bin/" + name if name != "noexiste1" else None   # que ninguna se salve por no estar instalada
+for c in ("urb tasks", "urb help blue", "urb red lab"):
+    if odin_act.exists(c): print("no existe:", c)
+if not odin_act.exists("urb nada"): print("existe: urb nada")
 for c in good:
     why = odin_act.only_written(c, os.getcwd(), "192.0.2.10")
     if why and "instalado" not in why: print("no lanza:", c, why)
@@ -377,4 +389,18 @@ test_odin_ia_index_lists_the_real_states() {
     line="$(grep '^urb blue alerts status' "$URB_HOME/commands/odin.index")"
     for state in pending investigating confirmed false_positive; do assert_contains "$line" "$state"; done
     assert_not_contains "$line" closed
+}
+
+# Ctrl+C en un menú suelto: el cursor vuelve a verse
+test_odin_ia_ctrl_c_gives_the_cursor_back() {
+    command -v zsh >/dev/null && command -v tmux >/dev/null || return 0
+    source "$URB_HOME/tests/test_mimir.sh"
+    _istart claude-api; _mstart 80 24
+    local menu
+    for menu in 'odin ajustes:jump' 'urb sessions menu:fold'; do
+        _mkeys "${menu%%:*}" Enter; _mwait "${menu#*:}"; _mkeys C-c; sleep 1
+        assert_eq "$(tmux -L "$MSOCK" display-message -p '#{cursor_flag}')" 1
+        _mkeys clear Enter; sleep .3
+    done
+    _mstop
 }

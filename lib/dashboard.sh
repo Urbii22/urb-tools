@@ -740,9 +740,10 @@ _dash_guide() {
         UI_MENU_HINT=""
         ui_resume
         _dash_activate "$DASH_SEL"
-        return
+        return 0
     done
     ui_resume
+    return 1        # ha salido sin elegir nada
 }
 
 # --- Bucle principal --------------------------------------------------------------
@@ -769,7 +770,11 @@ dashboard_run() {
     _dash_boot
     _dash_collect_static
     _dash_collect
-    if [[ "${3:-}" == guide ]]; then _dash_guide; _dash_collect; fi
+    if [[ "${3:-}" == guide ]]; then
+        # Quien abre «urb guide» y sale sin elegir vuelve a su terminal, no al panel
+        _dash_guide || { _dash_cleanup; ui_remove_traps; return 0; }
+        _dash_collect
+    fi
     UI_NEED_CLEAR=1
     last=$SECONDS
 

@@ -389,6 +389,13 @@ ui_install_traps() {
     trap '_UI_RESIZED=1' WINCH
 }
 
+# Para menús sueltos: si quien llama no cuida de la terminal, Ctrl+C la deja como
+# estaba. Devuelve 0 si ha puesto el trap, y entonces hay que quitarlo al salir.
+ui_guard_int() {
+    [[ -z "$(trap -p INT)" ]] || return 1
+    trap 'ui_mouse_end; printf "\e[0m\e[?25h"; ui_tty_restore; exit 130' INT
+}
+
 ui_remove_traps() { trap - EXIT INT QUIT TERM HUP TSTP WINCH; }
 
 # =============================================================================
@@ -564,6 +571,8 @@ ui_menu() {
 
     if [[ ! -t 0 || ! -t 1 ]]; then msg_err "Interactive menu needs a terminal."; return 1; fi
     UI_NEED_CLEAR=1
+    local own=0
+    ui_guard_int && own=1
     stty -echo </dev/tty 2>/dev/null || true
     printf '\e[?25l'
     local rc=1
@@ -583,6 +592,7 @@ ui_menu() {
             *) : ;;
         esac
     done
+    (( own )) && trap - INT
     # Volver a modo "texto" para que el módulo pueda imprimir y pedir datos
     printf '\e[0m\e[2J\e[H\e[?25h'
     if [[ -n "$_UI_STTY" ]]; then stty "$_UI_STTY" </dev/tty 2>/dev/null || true
