@@ -15,6 +15,7 @@ urb ariadna — ARIADNA · Campaña (también: urb red campaign, urb ari)
   ariadna F-003                Va al paso que dio ese hallazgo (o 80, 80/login, P-002)
   ariadna --texto [--todo]     El mapa en texto (--todo: también lo descartado)
   ariadna caminos              Lo que queda por probar, lo último primero
+  ariadna rastro               Qué pasos dejaron rastro en JANO y cuáles vio VULCANO
 
   ariadna paso "texto" [--en 80] [--resultado funciona|falla|pendiente]
           [--nota "…"] [--hallazgo F-003] [--acceso "admin"]
@@ -30,7 +31,8 @@ urb ariadna — ARIADNA · Campaña (también: urb red campaign, urb ari)
   ariadna demo                 Compruébala con datos inventados
 
 En pantalla: ↑↓ mover · ←→ plegar · Enter ver y apuntar · n paso · x descartar
-             c solo caminos · t todo · v visto · a alcance · e exportar · q salir
+             c solo caminos · t todo · r rastro · v visto · a alcance · e exportar
+             q salir
 
 ● funcionó o visto   ○ no funcionó   ◌ sin probar
 Si apuntas un acceso nuevo, vuelve a proponer lo que falló antes en ese equipo.
@@ -41,7 +43,7 @@ EOF
 _ari_py() {
     local py command="$1"; shift
     py="$(svc_python)" || { msg_err "ARIADNA necesita python3 (sudo apt install python3)."; return 127; }
-    "$py" -B "$URB_HOME/lib/ariadna.py" "$command" "$LAB_ROOT" "$@"
+    URB_LABS_ROOT="$(urb_labs_dir)" URB_BLUE_ROOT="$(cfg BLUE_DIR '~/urb-blue')" "$py" -B "$URB_HOME/lib/ariadna.py" "$command" "$LAB_ROOT" "$@"
 }
 
 # Pone al día el inventario de nmap. En un subproceso: el bloqueo del
@@ -60,6 +62,7 @@ _ari_load() {
     urb_is_utf8 || opt+=(--ascii)
     (( ARI_PATHS )) && opt+=(--paths)
     (( ARI_ALL )) && opt+=(--all)
+    (( ARI_TRACE )) && opt+=(--trace)
     for i in "${!ARI_TOGGLE[@]}"; do opt+=("--toggle=$i"); done
     fresh="$(_ari_refresh)" || ARI_NOTE="$fresh"
     ARI_STAMP="$(_ari_stamp)"
@@ -91,7 +94,7 @@ _ari_draw() {
     textw=$(( inner - fromw ))
     (( ARI_SEL >= visible )) && first=$(( ARI_SEL - visible + 1 ))
     ui_head 1 2 "$w" "${G_DIAM} URB ${G_ARROW} ARIADNA ${G_SEP} ${ARI_LAB} ${G_SEP} ${ARI_HEAD}" "ΑΡΙΑΔΝΗ"
-    part="Mapa"; (( ARI_PATHS )) && part="Caminos abiertos"; (( ARI_ALL && !ARI_PATHS )) && part="Mapa con lo descartado"
+    part="Mapa"; (( ARI_TRACE )) && part="Mapa con el rastro en BLUE"; (( ARI_PATHS )) && part="Caminos abiertos"; (( ARI_ALL && !ARI_PATHS )) && part="Mapa con lo descartado"
     ui_box 2 2 "$w" "$h" "$part"
     if (( n == 0 )); then
         line="El mapa está vacío. Sal y lanza: urb red recon initial"
@@ -123,8 +126,8 @@ _ari_draw() {
     if [[ -n "$ARI_NOTE" ]]; then ui_note $(( UI_ROWS - 1 )) "$ARI_NOTE" "$w"
     elif [[ -n "$ARI_WARN" ]]; then ui_note $(( UI_ROWS - 1 )) "$ARI_WARN" "$w"
     else ui_fit line "" "$w"; ui_at $(( UI_ROWS - 1 )) 2 "$line"; fi
-    line="Enter ver y apuntar  n paso  x descartar  c caminos  t todo  ? ayuda  q salir"
-    (( w >= 110 )) && line="↑↓ mover  ←→ plegar  Enter ver y apuntar  n paso  x descartar  c caminos  t todo  v visto  ? ayuda  q salir"
+    line="Enter ver y apuntar  n paso  x descartar  c caminos  r rastro  ? ayuda  q salir"
+    (( w >= 110 )) && line="↑↓ mover  ←→ plegar  Enter ver y apuntar  n paso  x descartar  c caminos  t todo  r rastro  v visto  ? ayuda  q salir"
     ui_fit line "$line" "$w"
     ui_at "$UI_ROWS" 2 "${T_DIM}${line}${C_RESET}"
     ui_flush
@@ -200,7 +203,7 @@ _ari_ask_scope() {
 }
 
 _ari_screen() {
-    local ref="$1" ARI_LAB ARI_NOTE="" ARI_WARN="" ARI_HEAD="" ARI_STAMP="" ARI_SEL=0 ARI_PATHS="${2:-0}" ARI_ALL=0
+    local ref="$1" ARI_LAB ARI_NOTE="" ARI_WARN="" ARI_HEAD="" ARI_STAMP="" ARI_SEL=0 ARI_PATHS="${2:-0}" ARI_ALL=0 ARI_TRACE="${3:-0}"
     local ARI_RESULT ARI_ACCESS n out id tick=0 found=""
     local -a ARI_ID=() ARI_KIND ARI_COLOR ARI_PREFIX ARI_MARK ARI_LABEL ARI_DESC ARI_FROM ARI_FOLD
     local -A ARI_TOGGLE=()
@@ -236,6 +239,7 @@ _ari_screen() {
             '?') ui_suspend; ariadna_help | ui_read; ui_resume; continue ;;
             c|C) ARI_PATHS=$(( !ARI_PATHS )); _ari_load; continue ;;
             t|T) ARI_ALL=$(( !ARI_ALL )); _ari_load; continue ;;
+            r|R) ARI_TRACE=$(( !ARI_TRACE )); _ari_load; continue ;;
             v|V) _ari_do seen; _ari_load; continue ;;
             e|E) _ari_do export; continue ;;
             a|A) ui_suspend
@@ -285,7 +289,7 @@ _ari_result_word() {
 
 ariadna_main() {
     ui_tool red '▣'      # el laberinto
-    local action="${1:-}" text=0 paths=0 ref="" ARI_RESULT
+    local action="${1:-}" text=0 paths=0 trace=0 ref="" ARI_RESULT
     local -a opt=()
     case "$action" in -h|--help|help|ayuda) ariadna_help; return 0 ;; demo) shift; demo_main ariadna "$@"; return $? ;; esac
     _red_require_lab || return 1
@@ -341,6 +345,7 @@ ariadna_main() {
             elif (( $# )); then msg_err "Uso: urb ariadna exporta [--output <fichero.md>]"; return 2; fi
             _ari_refresh >/dev/null; _ari_py export "${opt[@]}"; return $? ;;
         caminos|paths) paths=1; shift ;;
+        rastro|trace) trace=1; shift ;;
     esac
     while (( $# )); do
         case "$1" in
@@ -353,12 +358,13 @@ ariadna_main() {
     done
     if (( ! text )) && [[ -t 0 && -t 1 ]]; then
         svc_python >/dev/null || { _ari_py show; return 127; }
-        _ari_screen "$ref" "$paths"; return $?
+        _ari_screen "$ref" "$paths" "$trace"; return $?
     fi
     _ari_refresh >/dev/null
     if [[ -n "$ref" ]]; then _ari_py show "--id=$ref" | ui_wrap; return "${PIPESTATUS[0]}"; fi
     urb_is_utf8 || opt+=(--ascii)
     (( paths )) && opt+=(--paths)
+    (( trace )) && opt+=(--trace)
     _ari_py text "${opt[@]}" | ui_wrap
     return "${PIPESTATUS[0]}"
 }

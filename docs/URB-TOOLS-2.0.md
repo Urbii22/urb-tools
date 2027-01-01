@@ -620,7 +620,7 @@ ARIADNA · dvwa · sesión 2                    3 caminos abiertos
 - **Pasos a mano:** lo que hagas fuera de AQUILES se añade con `n`. No se adivina ni se lee tu historial.
 - **De qué paso sale cada uno:** AQUILES apunta desde dónde se lanzó cada acción. Si no se sabe, va por orden de hora y sin rama.
 - **Buscar uno:** `ariadna F-003` va directa al paso que dio ese hallazgo.
-- **Con JANO:** `j` marca qué pasos dejaron rastro y cuáles detectó VULCANO. Es un extra, no la pantalla principal.
+- **Con JANO:** `r` (o `ariadna rastro`) marca qué pasos dejaron rastro y cuáles detectó VULCANO, con los espacios de BLUE vinculados al laboratorio. No es `j` porque esa tecla ya baja en la lista. Es un extra, no la pantalla principal.
 - **Al terminar,** el mismo mapa es la reconstrucción del ataque: se exporta en Markdown y `urb red report` puede incluirlo.
 - **Imprescindible:** el mapa con nmap, la capa web, los caminos abiertos y el alcance. **Deseable:** reabrir caminos.
 - **En el mundo real:** sirve para cualquier objetivo con permiso. Al crearlo se apunta el alcance: IP y dominios permitidos, quién autoriza y hasta cuándo. Lo que se descubra fuera del alcance sale en gris y no se puede tocar desde aquí.

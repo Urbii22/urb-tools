@@ -561,12 +561,23 @@ def color(node):
     return node.state
 
 
+def traced(args, nodes):
+    """Con --trace, añade a cada paso si dejó rastro en BLUE y devuelve el resumen."""
+    if not args.trace:
+        return ""
+    import ariadna_trace
+    found, text = ariadna_trace.traces(args.lab, nodes)
+    for ident, (_, what) in found.items():
+        nodes[ident].note = ", ".join(filter(None, (what, nodes[ident].note)))
+    return text
+
+
 def cmd_rows(args):
     campaign, nodes, roots = build(args.lab)
     glyphs = ASCII if args.ascii else GLYPHS
     rows = [(n, "", 0) for n in paths(nodes)] if args.paths else tree(roots, args.ascii, args.all, set(args.toggle))
     print(summary(campaign, nodes))
-    print(notice(campaign))
+    print(traced(args, nodes) or notice(campaign))
     for node, prefix, folded in rows:
         label = node.label
         if args.paths and node.kind == "page":
@@ -582,8 +593,9 @@ def cmd_text(args):
     campaign, nodes, roots = build(args.lab)
     glyphs = ASCII if args.ascii else GLYPHS
     print(f"ARIADNA · {clean(metadata(args.lab).get('name', args.lab.name), 60)} · {summary(campaign, nodes)}")
-    if notice(campaign):
-        print(notice(campaign))
+    about = traced(args, nodes) or notice(campaign)
+    if about:
+        print(about)
     print()
     if args.paths:
         for node in paths(nodes):
@@ -843,7 +855,7 @@ def main():
         parser.add_argument("--" + name)
     parser.add_argument("--result", choices=RESULTS, default="pendiente")
     parser.add_argument("--toggle", action="append", default=[])
-    for name in ("ascii", "all", "paths"):
+    for name in ("ascii", "all", "paths", "trace"):
         parser.add_argument("--" + name, action="store_true")
     args = parser.parse_args()
     try:
