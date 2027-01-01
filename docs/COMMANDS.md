@@ -583,6 +583,10 @@ Claves principales (valores por defecto entre paréntesis):
 | `DISCOVER_PRIVATE_ONLY` (`1`) | Descubrimiento solo en redes privadas |
 | `MONITOR_INTERVAL` (`2`), `MONITOR_PROCS` (`12`) | Monitor |
 | `LOGS_LIMIT` (`200`) | Líneas máximas de `urb logs` |
+| `AI_LEVEL` (`apagada`), `AI_ENGINE` | IA de ODÍN: `apagada`, `consulta` o `accion`, y el motor. Mejor desde `odin ajustes` |
+| `AI_MODEL_CLAUDE_API`, `AI_MODEL_DEEPSEEK`, `AI_MODEL_CLAUDE`, `AI_MODEL_CODEX` | Modelo de cada motor. Con `AI_MODEL_CODEX` vacío, el que use Codex |
+| `AI_LOCAL_URL` (`http://127.0.0.1:11434`), `AI_LOCAL_MODEL`, `AI_LOCAL_KEEP` (`5m`) | Ollama: dirección, modelo y cuánto sigue cargado sin usarlo |
+| `AI_TIMEOUT` (`90`) | Segundos que ODÍN espera una respuesta |
 | `GOD_HUD_POSITION` (`top`), `GOD_MOUSE` (`1`) | HUD y ratón de God Mode / URB Red. Con `1` la rueda desplaza la salida y arrastrar copia al portapapeles (xclip/xsel/wl-copy; Shift + arrastrar: selección de QTerminal); con `0` la rueda envía ↑/↓ y recorre el historial de Zsh. Se aplica al abrir o reconectar |
 
 **Precedencia:** valor explícito en el comando > tu configuración > valor por defecto.
