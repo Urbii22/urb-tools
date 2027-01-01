@@ -94,6 +94,13 @@ def workspace(args):
                         continue
     elif args.action == 'status':
         print(f'Workspace: {active()}')
+    elif args.action == 'sensitive':
+        import blue_links
+        path = active()
+        if args.value:
+            blue_links.set_sensitive(path, args.value == 'on')
+        on = blue_links.workspace_sensitive(path)
+        print(f'{path.name}: ' + ('sensible. Sus datos no salen a la nube, tampoco con ODÍN' if on else 'sin marcar como sensible'))
 
 
 def ref(db, table, value, prefix):
@@ -106,6 +113,10 @@ def ref(db, table, value, prefix):
 def summary(db, path):
     counts = [db.execute('SELECT count(*) FROM ' + table).fetchone()[0] for table in ('sources', 'events', 'alerts', 'cases')]
     print(f'Workspace: {path.name}\nSources: {counts[0]}  Events: {counts[1]}  Alerts: {counts[2]}  Cases: {counts[3]}')
+    import blue_links
+    links = [clean(l['name']) for l in blue_links.allowed(path)]
+    if links: print('Linked labs: ' + ', '.join(links))
+    if blue_links.workspace_sensitive(path): print('Sensitive: yes (never sent to the cloud)')
 
 
 def update_hud(db, path):
@@ -239,9 +250,12 @@ def main():
     for action in ('new', 'use'):
         a.add_parser(action).add_argument('name')
     a.add_parser('list'); a.add_parser('status')
+    a.add_parser('sensitive').add_argument('value', nargs='?', choices=('on', 'off'))
     sub.add_parser('status'); sub.add_parser('sources')
     p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux', 'web', 'pcap')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
     p.add_argument('--ip', default=''); p.add_argument('--from', dest='since', default=''); p.add_argument('--to', dest='until', default=''); p.add_argument('--whole', action='store_true'); p.add_argument('--host', default='', help='web server name')
+    p = sub.add_parser('link'); p.add_argument('action', nargs='?', default='list', choices=('list', 'add', 'remove', 'show', 'copy')); p.add_argument('value', nargs='?')
+    p.add_argument('--copy', action='store_true'); p.add_argument('--lab'); p.add_argument('--case')
     p = sub.add_parser('iocs'); p.add_argument('action', nargs='?', default='list', choices=('add', 'list', 'remove')); p.add_argument('value', nargs='?')
     p = sub.add_parser('events'); p.add_argument('action', nargs='?', choices=('show',)); p.add_argument('event', nargs='?'); p.add_argument('--id'); p.add_argument('--user'); p.add_argument('--ip'); p.add_argument('--since'); p.add_argument('--limit', type=int, default=50)
     p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int); p.add_argument('--window', type=int, help='window in seconds')
@@ -339,6 +353,9 @@ def main():
                     print('Alert updated')
         elif args.command == 'cases':
             cases(db, path, args)
+        elif args.command == 'link':
+            import blue_links
+            blue_links.command(db, path, args, ref, add_evidence, history)
         if (args.command == 'ingest' or (args.command == 'detect' and args.action == 'run') or
                 (args.command == 'alerts' and args.action == 'status') or
                 (args.command == 'cases' and args.action not in ('list', 'show'))):

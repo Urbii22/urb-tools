@@ -13,6 +13,7 @@ urb blue — offline SOC workspace
   urb blue status                   Workspace, events, alerts and cases
   urb blue workspace new|use <name> Create/select a workspace
   urb blue workspace list|status    List or inspect workspaces
+  urb blue workspace sensitive on|off   Its data never leaves for the cloud
   urb blue ingest windows|linux <file> [--tz UTC|+01:00] [--year YYYY]
   urb blue ingest web <access.log> [--host NAME]   Apache or Nginx
   urb blue ingest pcap <file> [--ip IP] [--from TIME] [--to TIME] [--whole]
@@ -26,6 +27,11 @@ urb blue — offline SOC workspace
   urb blue cases link C-001 --alert A-001
   urb blue cases note C-001 "text" | evidence C-001 <file>
   urb blue cases status C-001 <status> | close C-001
+  urb blue link                     RED labs this workspace may read (none by default)
+  urb blue link add <lab> [--copy]  Allow reading it, or also copying evidence
+  urb blue link show F-001 [--lab <lab>]       A finding, read through the link
+  urb blue link copy F-001 --case C-001        Copy its evidence into a case
+  urb blue link remove <lab>        Revoke it; copies you already have stay
 
 Windows CSV: Timestamp,EventID,Host,User,IP,Message (UTF-8).
 Timezone-free timestamps require --tz for use in detection; legacy syslog
@@ -48,6 +54,6 @@ blue_main() {
             local py root
             py="$(svc_python)" || { msg_err 'python3 is required for URB BLUE'; return 127; }
             root="$(cfg BLUE_DIR '~/urb-blue')"
-            URB_BLUE_ROOT="$root" "$py" -B "$URB_HOME/lib/blue_cli.py" "$@" ;;
+            URB_BLUE_ROOT="$root" URB_LABS_ROOT="$(urb_labs_dir)" "$py" -B "$URB_HOME/lib/blue_cli.py" "$@" ;;
     esac
 }
