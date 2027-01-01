@@ -48,7 +48,8 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
 **Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio), antes de esta unión, y le gusta.
-**Pruebas (WSL sin `tshark`, 01/01/2027):** 361 de 361 tests en `d255753`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+**Pruebas (WSL sin `tshark`, 01/01/2027):** 367 de 367 tests en `d94fae3`, cinco ficheros a la vez, y los 24 de JANO tras el último arreglo, que añade uno (368 en total) · `shellcheck -S warning` sin avisos.
+**Revisión de extremo a extremo (01/01/2027):** hecha por Claude Code; fallos corregidos en `fix/revision-e2e`, unida a `feat/sprint-2.0`. Detalle y prueba para Kali al final de `DIARIO.md`. Queda aparte la mezcla de inglés y español en RED y los menús.
 **Siguiente paso:** subir `feat/sprint-2.0`, probarla en Kali con la guía de abajo y, si el autor lo pide, llevarla a `main`. Después, AQUILES.
 
 ## Guía de revisión en Kali

@@ -1041,3 +1041,39 @@ Ramas apiladas, cada una con su pieza. `feat/sprint-2.0` las lleva todas.
 Resultado (WSL, sin tshark): 361 de 361 tests en `d255753`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
 
 Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
+
+## 2027-01-01 · Correcciones de la revisión de extremo a extremo (rama `fix/revision-e2e`)
+
+Claude Code revisó todo `feat/sprint-2.0` a petición del autor: instalación limpia, 147 comandos, pantallas a 80×24, datos hostiles y ODÍN con Sonnet. Estos son los fallos y su arreglo.
+
+- **JANO no veía nada después del acceso.** De syslog solo se leían los accesos por SSH. Ahora `lib/jano_system.py` saca hechos de `sudo`, `su`, cuentas, grupos, contraseñas y `cron`, y de los eventos de Windows equivalentes. Se clasifica al leer, así que sirve con casos ya importados y no cambia la base.
+- **Líneas sin clasificar.** Al filtrar, JANO dice cuáles contienen la palabra, y `urb blue events` enseña su texto. ODÍN tiene instrucción de no concluir «no hubo actividad» si quedan líneas o huecos.
+- **Reglas de fábrica sin activar.** 16 fallos de SSH daban 0 alertas sin explicación. `detect run` avisa de las que habrían saltado y da el comando. Siguen sin activarse solas. Las que apaga la persona no se vuelven a ofrecer.
+- **Nivel Acción.** Dejaba lanzar `nc -e`, `tar --checkpoint-action`, enlaces que salen de la carpeta, listas de destinos, envíos de ficheros o máquinas que no son el objetivo. Ahora solo los escribe. Ante la duda, escribe.
+- **Interfaz.** Ctrl+C en un menú suelto devuelve el cursor, `urb monitor` cabe en 80 columnas, `q` sale de `urb guide` y `urb config set` avisa de un nombre que URB no usa.
+- **Encontrado al arreglarlo:** el primer patrón de «descarga y ejecuta» tardaba 1,5 s con una orden llena de `|`. Corregido, con prueba.
+
+Queda como pieza aparte la mezcla de inglés y español en RED, los menús y las copias.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| JANO: `sudo`, cuentas, grupos y `cron` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL, y con ODÍN y Sonnet · ⏳ Kali |
+| Aviso de reglas sin activar | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Nivel Acción más estricto | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con Sonnet (lanza `ls`, `rm` solo lo escribe) · ⏳ Kali |
+| Cursor, monitor, guía y configuración | ✅ | ✅ WSL, 80×24 | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL, sin tshark; 10 pruebas de JANO se omiten sin él): 367 de 367 tests en `d94fae3`, cinco ficheros a la vez, y los 24 de JANO tras el último arreglo, que añade uno (368 en total) · `shellcheck -S warning` sin avisos.
+
+Para probarlo en Kali, con datos inventados:
+
+```bash
+cat >/tmp/prueba.log <<'L'
+2026-12-31T02:15:20+00:00 web01 sshd[950]: Accepted password for admin from 203.0.113.50 port 4100 ssh2
+2026-12-31T02:16:05+00:00 web01 sudo: admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/usr/sbin/useradd -m soporte
+L
+urb blue workspace new prueba && urb blue workspace use prueba
+urb blue ingest linux /tmp/prueba.log
+urb jano --texto        # tiene que salir «admin ejecuta como root en web01»
+urb monitor             # en una ventana de 80 columnas
+urb odin ajustes        # Ctrl+C: el cursor vuelve
+```
