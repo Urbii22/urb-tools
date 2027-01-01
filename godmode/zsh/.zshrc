@@ -199,11 +199,11 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     # Abre urb y recoge lo elegido en la herramienta: el comando queda escrito en la
     # línea, nunca se lanza. También puede cambiar la carpeta de esta shell.
     _urb_pick() {
-        local id="$1" out rc content
+        local last=$? id="$1" out rc content
         if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$@"; return; fi
         out="$(command mktemp "${TMPDIR:-/tmp}/urb-pick.XXXXXXXX")" || return 1
         {
-            URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
+            URB_LAST_RC=$last URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
             content="$(<"$out")"
         } always { command rm -f -- "$out" }
         case "$content" in
@@ -497,7 +497,10 @@ if (( $+functions[compdef] )); then
             ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help ;;
             jano|jan) _urb_jano_words 3 ;;
             vulcano|vul) _urb_vulcano_words 3 ;;
-            odin|odi) (( CURRENT == 3 )) && compadd -- demo --texto --help ;;
+            odin|odi)
+                if (( CURRENT == 3 )); then compadd -- nuevo sigue olvida deshaz permisos ajustes clave probar demo --manual --texto --help
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == clave ]]; then compadd -- claude-api deepseek
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == permisos ]]; then compadd -- retira; fi ;;
             demo) compadd -- "${_urb_tool_ids[@]}" --comprobar --help ;;
             mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra demo --texto --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;

@@ -22,6 +22,13 @@ settings_validate() {
             msg_err "Invalid START_MODE: '$val'."
             msg_dim "    Valid values: ${URB_START_MODES[*]}"
             return 2 ;;
+        AI_LEVEL) [[ "$val" =~ ^(apagada|consulta|accion)$ ]] || { msg_err "AI_LEVEL: apagada, consulta o accion"; return 2; } ;;
+        AI_ENGINE) [[ "$val" =~ ^(claude-api|deepseek|claude|codex|local)?$ ]] || { msg_err "AI_ENGINE: claude-api, deepseek, claude, codex o local"; return 2; } ;;
+        AI_MODEL_*|AI_LOCAL_MODEL) [[ "$val" =~ ^([A-Za-z0-9][A-Za-z0-9_.:/-]{0,99})?$ ]] || { msg_err "Ese nombre de modelo no vale"; return 2; } ;;
+        AI_LOCAL_URL) [[ "$val" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || { msg_err "Dirección no válida. Ejemplo: http://127.0.0.1:11434"; return 2; } ;;
+        AI_LOCAL_KEEP) [[ "$val" =~ ^[0-9]{1,3}m$ ]] || { msg_err "AI_LOCAL_KEEP son minutos: 5m"; return 2; } ;;
+        AI_TIMEOUT) [[ "$val" =~ ^[0-9]{2,3}$ ]] && (( 10#$val >= 10 && 10#$val <= 600 )) || { msg_err "AI_TIMEOUT: de 10 a 600 segundos"; return 2; } ;;
+        *KEY*|*SECRET*|*TOKEN*) msg_err "Las claves no se guardan en urb.conf. Usa: odin clave claude-api|deepseek"; return 2 ;;
     esac
     return 0
 }
@@ -151,7 +158,16 @@ doctor_lab() {
     if [[ -w "$dir" ]]; then _doctor_say ok Permisos "Se puede escribir en ${dir/#$HOME/\~}"
     else _doctor_say bad Permisos "No puedes escribir en ${dir/#$HOME/\~}" "ls -ld ${dir@Q}"; fi
 
-    if _odin_search "escanear puertos" 2>/dev/null; then _doctor_say ok ODÍN "Busca en el manual, sin IA ni red"
+    if _odin_search "escanear puertos" 2>/dev/null; then
+        if ! odin_ai_on; then _doctor_say ok ODÍN "Busca en el manual, sin IA ni red"
+        else
+            local name good why where
+            IFS=$'\x1f' read -r _ name good why _ where < <(_odin_ai listos "$(cfg AI_ENGINE)" 2>/dev/null)
+            if [[ "$good" != 1 ]]; then _doctor_say warn ODÍN "$name: ${why:-no responde}. Mientras tanto busca en el manual" "odin ajustes"
+            elif [[ -n "${LAB_ROOT:-}" && "$where" != "este equipo" && "$(lab_meta_get "$LAB_ROOT" sensitive 2>/dev/null)" == 1 ]]; then
+                _doctor_say warn ODÍN "$name está fuera y el laboratorio es sensible: solo usará el manual" "odin ajustes"
+            else _doctor_say ok ODÍN "$name, nivel $(cfg AI_LEVEL). Compruébalo con: odin probar"; fi
+        fi
     else _doctor_say warn ODÍN "No encuentra su manual: la instalación está incompleta" "urb update"; fi
 
     printf '\n'
@@ -242,6 +258,7 @@ settings_menu() {
             "About URB|Running version, installation and data paths" \
             "Personal backups|Create, preview or restore a ZIP" \
             "Menu mouse|Click and wheel ($mouse) · M on dashboard" \
+            "IA|ODÍN: nivel, motor, modelo y clave (ahora: $(cfg AI_LEVEL apagada))" \
             "Back|Return to dashboard" || return 0
         case "$UI_CHOICE" in
             0) settings_paths; settings_show ;;
@@ -258,6 +275,7 @@ settings_menu() {
             7) urb_about ;;
             8) backup_menu; continue ;;
             9) settings_toggle_mouse || ui_pause; continue ;;
+            10) odin_settings; ui_init_theme; continue ;;
             *) return 0 ;;
         esac
         ui_pause

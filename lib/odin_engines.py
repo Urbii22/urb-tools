@@ -63,6 +63,12 @@ def setting(name, default=""):
     return os.environ.get(name, "") or default
 
 
+def api(name, default):
+    """Dirección de la API. Solo se puede cambiar por una de este equipo (pruebas)."""
+    other = os.environ.get(name, "")
+    return other if re.fullmatch(r"http://127\.0\.0\.1:\d+", other) else default
+
+
 def model_of(engine):
     return setting(MODELS[engine], {"claude-api": "claude-haiku-5-5", "deepseek": "deepseek-flash", "claude": "haiku"}.get(engine, ""))
 
@@ -180,7 +186,7 @@ def ask_claude_api(system, messages, model, thread):
     if re.fullmatch(r"claude-(opus-5(-5|-6)?|sonnet-5-[56]|fable-5-[12])", model):
         body["fallbacks"] = "default"
         headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
-    data = call(setting("URB_ODIN_CLAUDE_URL", "https://api.anthropic.com") + "/v1/messages", headers, body)
+    data = call(api("URB_ODIN_CLAUDE_URL", "https://api.anthropic.com") + "/v1/messages", headers, body)
     stop, usage = data.get("stop_reason"), data.get("usage") or {}
     if stop == "refusal":
         raise EngineError("el modelo ha rechazado la pregunta por sus normas de seguridad", "Explica que es un laboratorio autorizado, o elige otro modelo en: odin ajustes")
@@ -196,7 +202,7 @@ def ask_claude_api(system, messages, model, thread):
 
 # --- API de DeepSeek -----------------------------------------------------------------
 def ask_deepseek(system, messages, model, thread):
-    data = call(setting("URB_ODIN_DEEPSEEK_URL", "https://api.deepseek.com") + "/chat/completions",
+    data = call(api("URB_ODIN_DEEPSEEK_URL", "https://api.deepseek.com") + "/chat/completions",
                 {"Authorization": "Bearer " + require_key("deepseek")},
                 {"model": model, "messages": [{"role": "system", "content": system}, *messages], "stream": False,
                  "max_tokens": 8000, "thinking": {"type": "disabled"}, "response_format": {"type": "json_object"}})
@@ -378,10 +384,10 @@ def ready(engine):
 def models(engine):
     """Modelos que ofrece ese motor a esta cuenta."""
     if engine == "claude-api":
-        data = call(setting("URB_ODIN_CLAUDE_URL", "https://api.anthropic.com") + "/v1/models?limit=100", claude_headers(), timeout=15)
+        data = call(api("URB_ODIN_CLAUDE_URL", "https://api.anthropic.com") + "/v1/models?limit=100", claude_headers(), timeout=15)
         names = [m.get("id") for m in data.get("data", [])]
     elif engine == "deepseek":
-        data = call(setting("URB_ODIN_DEEPSEEK_URL", "https://api.deepseek.com") + "/models", {"Authorization": "Bearer " + require_key("deepseek")}, timeout=15)
+        data = call(api("URB_ODIN_DEEPSEEK_URL", "https://api.deepseek.com") + "/models", {"Authorization": "Bearer " + require_key("deepseek")}, timeout=15)
         names = [m.get("id") for m in data.get("data", [])]
     elif engine == "local":
         names = [m.get("name") for m in call(local_url()[0] + "/api/tags", direct=True, timeout=5, retry=False).get("models") or []]
