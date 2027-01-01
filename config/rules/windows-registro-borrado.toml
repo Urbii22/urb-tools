@@ -1,7 +1,7 @@
 nombre = "windows-registro-borrado"
 titulo = "Alguien ha borrado el registro de seguridad de Windows"
-version = 1
-mitre = "T1070.001"
+version = 2
+mitre = "T1685.005"
 tipo = "una"
 agrupa = "equipo"
 segundos = 3600
