@@ -12,6 +12,7 @@ from pathlib import Path
 
 import blue_links
 import odin
+from nmap_services import parse_scan
 from odin_store import DATA
 
 HOME = Path(os.environ.get("URB_HOME") or Path(__file__).resolve().parent.parent)
@@ -200,12 +201,22 @@ class Reader:
         if name in simple:
             kind, *args = simple[name]
             text, origin = self.urb(*args, kind=kind)
+            if name == "escaneos":
+                # Con la lista sola no se sabe qué ha cambiado: va también la comparación de los dos últimos
+                last = sorted(set(re.findall(r"^\s*(S-\d+)\b", text, re.M)), key=lambda s: int(s[2:]))[-2:]
+                text += self.compare(last) if len(last) == 2 else ""
             return Piece("datos", f"{name} de {Path(origin[1]).name}", text, origin)
         if name.startswith("manual:"):
             return manual_for(name[7:])
         if name == "historial":
             return history(question)
         return None
+
+    def compare(self, pair):
+        try:
+            return f"\nCambios de {pair[0]} a {pair[1]}:\n" + self.urb("red", "scans", "diff", *pair, kind="red")[0]
+        except Denied as why:
+            return f"\nNo se han podido comparar {pair[0]} y {pair[1]}: {why}\n"
 
     def record(self, kind, ident):
         if kind == "F":
@@ -223,6 +234,11 @@ class Reader:
             return Piece("datos", ident, blue_links.finding_text(lab, ident, fields), self.check(["red", str(lab)]))
         args = {"S": ("red", "red", "scans", "show"), "E": ("blue", "blue", "events", "show"), "A": ("blue", "blue", "alerts", "show"), "C": ("blue", "blue", "cases", "show")}[kind]
         text, origin = self.urb(*args[1:], ident, kind=args[0])
+        if kind == "S" and ".gnmap " not in text:
+            # Sin ese fichero, la orden no enseña los puertos; el XML también los tiene
+            base = re.search(r"scans/([A-Za-z0-9][A-Za-z0-9._:,+-]*\.xml) ", text)
+            ports = parse_scan(self.lab() / "scans" / base[1])[1] if base else []
+            text += "".join(f"\n{p['host']} {p['port']}/{p['proto']} {p['state']} {p['service']} {p['product']} {p['version']}".rstrip() for p in ports)
         if kind == "C":
             try:   # Un caso se entiende por sus hechos, nunca por sus paquetes
                 text += "\nHechos de JANO:\n" + self.urb("jano", "--caso", ident, "--texto", kind="blue")[0]
@@ -320,6 +336,8 @@ def guess(question, scope):
         wanted.append("hallazgos")
     if re.search(r"\b(servicios?|puertos? abiertos?)\b", text) and scope.kind == "red":
         wanted.append("servicios")
+    if scope.kind == "red" and re.search(r"\b(ha|han) cambiado\b|\b(puertos?|servicios?) nuevos?\b|\bnuevos? (puertos?|servicios?)\b", text):
+        wanted.append("escaneos")
     if STUCK.search(text):
         wanted += ["mapa", "hallazgos"] if scope.kind == "red" else ["alertas", "casos"] if scope.kind == "blue" else []
     if PAST.search(text):

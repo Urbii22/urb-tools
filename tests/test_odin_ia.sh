@@ -333,3 +333,48 @@ P
     assert_contains "$out" 'codex con el modelo gpt-6-luna: 58 preguntas'
     assert_contains "$out" 'No se ha enviado nada'
 }
+
+# Dos escaneos que solo tienen el XML: se ven sus puertos y qué ha cambiado, sin pedir la orden
+test_odin_ia_sees_what_changed_between_scans() {
+    local out day ports
+    _istart claude; _igrant claude pregunta datos; _ireply 'El 8080 es nuevo'
+    mkdir -p scans
+    for day in 30 31; do
+        ports='<port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>'
+        [[ $day == 31 ]] && ports+='<port protocol="tcp" portid="8080"><state state="open"/><service name="http" product="Apache Tomcat" version="9.0.30"/></port>'
+        printf '<?xml version="1.0"?><nmaprun scanner="nmap"><host><status state="up"/><address addr="192.0.2.10" addrtype="ipv4"/><ports>%s</ports></host><runstats><finished exit="success"/></runstats></nmaprun>' "$ports" >"scans/192.0.2.10_default_202612$day-100000.xml"
+    done
+    _iurb odin 'ha cambiado algo desde ayer' >/dev/null 2>&1
+    out="$(_isent | tail -n 1)"; assert_contains "$out" 'Cambios de S-001 a S-002'; assert_contains "$out" '8080/tcp | newly observed open'
+    _iurb odin 'qué tiene S-002' >/dev/null 2>&1
+    assert_contains "$(_isent | tail -n 1)" '192.0.2.10 8080/tcp open http Apache Tomcat 9.0.30'
+}
+
+# Al renovar el hilo, las seis últimas van casi enteras y las anteriores, en una línea
+test_odin_ia_renewed_thread_keeps_the_old_part() {
+    local out i file
+    _istart claude; _igrant claude pregunta charla datos; _ireply 'Vale'
+    _iurb odin 'mi profe se llama Ramiro' >/dev/null 2>&1
+    file="$(ls "$XDG_DATA_HOME"/urb-tools/odin/hilo-*.json)"
+    python3 - "$file" <<'P'
+import json, sys
+data = json.load(open(sys.argv[1])); first = data["turns"][0]
+data["turns"] += [{**first, "q": f"relleno {n}"} for n in range(14)]
+data["live"]["count"] = 15
+json.dump(data, open(sys.argv[1], "w"))
+P
+    _iurb odin 'cómo se llamaba' >/dev/null 2>&1
+    out="$(_isent | tail -n 1)"
+    assert_contains "$out" '--session-id'; assert_contains "$out" 'Persona: mi profe se llama Ramiro → ODÍN: Vale'
+    assert_contains "$out" 'Persona: relleno 13'; assert_not_contains "$out" 'Persona: relleno 13 →'
+}
+
+# Los estados que ve el modelo son los que acepta la aplicación
+test_odin_ia_index_lists_the_real_states() {
+    local state line
+    line="$(grep '^urb red findings status' "$URB_HOME/commands/odin.index")"
+    for state in $(sed -n 's/^FND_STATUSES=(\(.*\))$/\1/p' "$URB_HOME/lib/findings.sh"); do assert_contains "$line" "$state"; done
+    line="$(grep '^urb blue alerts status' "$URB_HOME/commands/odin.index")"
+    for state in pending investigating confirmed false_positive; do assert_contains "$line" "$state"; done
+    assert_not_contains "$line" closed
+}

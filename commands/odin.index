@@ -122,7 +122,7 @@ urb red services refresh :: actualiza la lista de servicios con los escaneos gua
 urb red findings :: hallazgos del laboratorio: vulnerabilidades y fallos encontrados
 urb red findings add "<título>" [--desc "texto"] :: registra una vulnerabilidad encontrada en el objetivo
 urb red findings show <F-001> :: un hallazgo con sus notas, evidencias e historial
-urb red findings status <F-001> <estado> :: cambia el estado de un hallazgo
+urb red findings status <F-001> <estado> :: cambia el estado de un hallazgo: pending, investigating, suspected, confirmed, discarded o checked
 urb red findings note <F-001> "<texto>" :: añade una nota a un hallazgo
 urb red findings evidence <F-001> <fichero> :: adjunta un fichero o imagen como prueba de un hallazgo
 urb red findings link <F-001> --service <host:puerto/tcp> :: relaciona un hallazgo con el servicio afectado
@@ -155,7 +155,7 @@ urb blue detect run :: pasa las reglas activas por los eventos y crea alertas
 urb blue detect rules :: reglas de detección disponibles
 urb blue alerts :: alertas y su estado
 urb blue alerts show <A-001> :: eventos que forman una alerta
-urb blue alerts status <A-001> <estado> :: cambia el estado de una alerta: investigating, closed o false_positive
+urb blue alerts status <A-001> <estado> :: cambia el estado de una alerta: pending, investigating, confirmed o false_positive
 urb blue cases :: casos de investigación
 urb blue cases new "<título>" :: abre un caso para investigar un incidente
 urb blue cases show <C-001> :: todo lo registrado en un caso

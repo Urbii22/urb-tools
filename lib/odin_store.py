@@ -12,7 +12,7 @@ from pathlib import Path
 
 DATA = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "urb-tools"
 ROOT = DATA / "odin"
-MAX_TURNS, MAX_IDLE, RECOVER = 15, 3600, 6
+MAX_TURNS, MAX_IDLE, RECOVER, RECALL = 15, 3600, 6, 20   # RECALL: las anteriores, en una línea
 KEEP_TURNS = 200
 
 
@@ -74,9 +74,9 @@ class Thread:
                      "thread": "", "messages": [], "total": [0, 0]}
 
     def recoverable(self, permitted):
-        """Hasta seis preguntas anteriores cuyos datos sigues pudiendo usar."""
+        """Preguntas anteriores cuyos datos sigues pudiendo usar: las seis últimas van casi enteras y las demás, en una línea."""
         since = max((i for i, t in enumerate(self.turns) if t.get("cut")), default=-1)
-        return [t for t in self.turns[since + 1:] if all(permitted(o) for o in t.get("origins", []))][-RECOVER:]
+        return [t for t in self.turns[since + 1:] if all(permitted(o) for o in t.get("origins", []))][-RECOVER - RECALL:]
 
 
 def ids_of(turns):
