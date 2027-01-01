@@ -5,6 +5,7 @@ Las de «una vez basta» son una regla Sigma normal. Las de «muchas veces» añ
 una correlación, que no todos los conversores admiten: se avisa.
 """
 import datetime as dt
+import fnmatch
 import json
 import os
 import uuid
@@ -66,7 +67,7 @@ def export(rule):
             keywords.append([forms[name](str(v)) for v in values])
             continue
         if name == "resultado" and kind == "windows":
-            continue        # lo dice el EventID
+            continue        # lo dice el EventID, más abajo
         if name not in names:
             raise ValueError(f"Sigma no tiene un campo para «{name}» en esa fuente")
         for sign, suffix in ((">=", "|gte"), ("<=", "|lte"), ("", "")):
@@ -75,10 +76,15 @@ def export(rule):
                 raise ValueError(f"Sigma no mezcla valores y límites en «{name}»")
             if chosen:
                 detection.append((names[name] + suffix, [int(v[2:]) if sign else int(v) if name == "evento" and str(v).isdigit() else v for v in chosen]))
-    if kind == "windows" and "resultado" in rule.match and "evento" not in rule.match:
-        ids = {"failure": 4625, "success": 4624}
-        wanted = rule.match["resultado"]
-        detection.append(("EventID", [ids[w] for w in (wanted if isinstance(wanted, list) else [wanted])]))
+    if kind == "windows" and "resultado" in rule.match:
+        # En Windows el resultado sale del EventID (blue_ingest): solo lo tienen estos dos
+        wanted, events = rule.match["resultado"], rule.match.get("evento", "*")
+        wanted, events = (v if isinstance(v, list) else [v] for v in (wanted, events))
+        ids = [number for word, number in (("failure", 4625), ("success", 4624))
+               if any(fnmatch.fnmatchcase(word, str(w)) for w in wanted) and any(fnmatch.fnmatchcase(str(number), str(e)) for e in events)]
+        if not ids:
+            raise ValueError("ese evento nunca tiene ese resultado en Windows: la regla no puede saltar")
+        detection = [d for d in detection if d[0] != "EventID"] + [("EventID", ids)]
     if not detection and not keywords:
         raise ValueError("para exportarla, la regla tiene que buscar algo más que la fuente")
 

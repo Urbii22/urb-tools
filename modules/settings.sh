@@ -122,7 +122,7 @@ doctor_lab() {
         dev=""; [[ "$route" =~ \ dev\ ([^\ ]+) ]] && dev="${BASH_REMATCH[1]}"
         if [[ -z "$dev" ]]; then _doctor_say bad Ruta "No hay camino hasta $target. ¿Está la VPN o la red levantada?" "urb network"
         # Una red privada que sale por la puerta de enlace suele ser una VPN sin conectar
-        elif [[ "$route" == *" via "* && ! "$dev" =~ ^(tun|tap|wg) && "$target" =~ ^10\. ]]; then
+        elif [[ "$route" == *" via "* && ! "$dev" =~ ^(tun|tap|wg) && "$target" =~ ^(10|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\. ]]; then
             _doctor_say warn Ruta "Se sale por $dev, tu red normal. Si el laboratorio va por VPN, no está conectada" "ip route get $target"
         else _doctor_say ok Ruta "Se llega por $dev"; fi
     fi

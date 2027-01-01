@@ -192,6 +192,11 @@ test_vulcano_sigma() {
     assert_status 1 _vul sigma windows_4625 --output "$HOME/r.yml"
     _vul nueva suelta codigo=1 >/dev/null
     assert_contains "$(_vul sigma suelta 2>&1)" 'de qué fuente es'
+    # El resultado no se pierde al combinarlo con varios eventos
+    _vul nueva raro fuente=windows evento=4624,4625 resultado=failure >/dev/null
+    out="$(_vul sigma raro 2>&1)"; assert_contains "$out" 'EventID: 4625'; assert_not_contains "$out" '4624'
+    _vul nueva nunca fuente=windows evento=4624 resultado=failure >/dev/null
+    assert_contains "$(_vul sigma nunca 2>&1)" 'no puede saltar'
     # Si hay un lector de YAML, lo que sale tiene que ser YAML de verdad
     python3 -c 'import yaml' 2>/dev/null || return 0
     python3 -c 'import sys,yaml; d=list(yaml.safe_load_all(open(sys.argv[1]))); assert d[1]["correlation"]["rules"]==[d[0]["name"]]' "$HOME/r.yml" || _fail 'YAML'

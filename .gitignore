@@ -21,5 +21,8 @@ urb.conf
 .DS_Store
 Thumbs.db
 
+# Cachés de Python
+__pycache__/
+
 # Cachés de autocompletado de Zsh
 .zcompdump*

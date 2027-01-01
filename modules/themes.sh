@@ -306,8 +306,11 @@ _theme_list() {
     (( ${#THEME_OWN[@]} )) && printf 'Tuyos: %s\n' "${THEME_OWN[*]}"
     for e in red blue god; do [[ -f "$URB_CONFIG_DIR/theme-$e" ]] && printf 'Solo en %s: %s\n' "${e^^}" "$(head -c 40 "$URB_CONFIG_DIR/theme-$e" | tr -cd 'a-z0-9-')"; done
     printf 'Estilo: %s\n' "$URB_STYLE"
-    [[ -n "$URB_APPEARANCE_BAD" ]] && msg_warn "Tema con valores no válidos o que falta:$URB_APPEARANCE_BAD. Se usa el de fábrica."
-    return 0
+    _theme_warn
+}
+
+_theme_warn() {
+    [[ -z "$URB_APPEARANCE_BAD" ]] || msg_warn "Tema con valores no válidos o que falta:$URB_APPEARANCE_BAD. Se usa el de fábrica."
 }
 
 theme_help() {
@@ -343,7 +346,11 @@ theme_main() {
              theme_own
              if (( $# == 2 )) && [[ "$2" =~ ^[a-z0-9-]+$ && " ${THEMES[*]} ${THEME_OWN[*]} " == *" $2 "* ]]; then
                  if [[ -n "$env" && "$2" == classic ]]; then rm -f -- "$URB_CONFIG_DIR/theme-$env" && msg_ok "${env^^} vuelve al tema común"
-                 else theme_save "$2" "$env" && msg_ok "Theme: $2${env:+ (solo en ${env^^})}"; fi
+                 else
+                     theme_save "$2" "$env" || return 1
+                     msg_ok "Theme: $2${env:+ (solo en ${env^^})}"
+                     urb_appearance "$2"; _theme_warn
+                 fi
              else msg_err "Choose a name from 'urb theme list'."; return 2; fi ;;
         style|estilo) shift; style_main "$@" ;;
         new|nuevo) (( $# == 2 || $# == 3 )) || { theme_help; return 2; }
