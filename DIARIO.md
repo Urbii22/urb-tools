@@ -977,3 +977,29 @@ urb theme style mitico
 ```
 
 En QTerminal, mirar que se vean ᚢᚱᛒ, `⌂`, `◐◑`, `▟▙`, `◉`, `≋` y `▣`, y que los emblemas no tengan huecos entre líneas.
+
+## 2027-01-01 · Correcciones de la segunda revisión en Kali y unión (rama `feat/civilizaciones`)
+
+`feat/integracion` se une en `feat/civilizaciones`, que queda con todo lo pendiente de llevar a `main`. Conflictos en `.zshrc`, `modules/themes.sh` y el relevo: se conservan la portada y el estilo de una rama y el aviso de tema roto de la otra.
+
+Correcciones de la revisión del 31/12, hechas en `feat/integracion`:
+
+- **VULCANO:** exportar a Sigma una regla con varios eventos ya no pierde el resultado.
+- **`urb doctor lab`:** sospecha de la VPN en todas las redes privadas.
+- **RED:** dice por qué no se puede elegir un laboratorio, y distingue `urb` de una errata.
+- **Temas:** avisa si el tema está roto o falta.
+- **Pruebas:** no dejan cachés de Python ni un límite de `tshark` olvidado.
+
+**Pruebas de sesiones:** `test_sessions_states_attached_detached_none` y `test_lifecycle_detach_exit_ctrl_d_external_and_server_loss` volvieron a fallar sin otras pruebas a la vez. No era un fallo de URB: tecleaban cuando la pantalla llevaba un momento quieta, aunque zsh siguiera arrancando. Con un `.zshrc` que tarda 5 s fallaban las dos; ahora esperan al prompt y pasan.
+
+**Arranque en WSL:** zsh tarda unos 3 s con el `PATH` de Windows (55 carpetas), porque `.zshrc` busca cada nombre corto con `whence`. Sin medir en Kali.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Correcciones de la revisión | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Unión de las dos ramas | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Espera de las pruebas de sesiones | ✅ | ✅ WSL, arranque normal y lento | — | — |
+
+Resultado (WSL, sin tshark): 336 de 336 tests, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).

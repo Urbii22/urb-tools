@@ -6,7 +6,7 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **En `main`:** MÍMIR, ODÍN sin IA, ARIADNA, JANO, `urb demo` y la web nueva, unidos desde `feat/demo` el 31/12/2026. `URB_VERSION` sigue en 1.0.
 
-**Sin unir a `main`:** `feat/integracion` junta `feat/vulcano`, `feat/aspecto` (temas propios y marco de cada entorno) y `feat/doctor-lab`. Se prueba esa rama; las otras tres separan los cambios.
+**Sin unir a `main`:** `feat/civilizaciones` lo lleva todo: VULCANO, temas propios, marco de cada entorno, `urb doctor lab`, los estilos mítico y sobrio y las correcciones de la segunda revisión en Kali. Se prueba esa rama; las demás separan los cambios.
 
 **Encima de esa:** `feat/civilizaciones` añade los estilos mítico y sobrio (`urb theme style`). `urb_world` en `lib/appearance.sh` decide el adorno, el signo y el borde; las escenas están en `godmode/animations/fx.sh` y la portada en `godmode/zsh/.zshrc`. Pruebas: `tests/run.sh style`. Falta verla en Kali; los pasos están al final de `DIARIO.md`.
 
@@ -36,20 +36,20 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 
 **Sin empezar:** AQUILES (falta elegir y validar su motor), TÁRTARO (necesita Podman probado en Kali) y la IA de ODÍN, JANO y VULCANO.
 
-**Formatos compartidos:** cambia la base de BLUE (formato 2 en `main`, 3 en `feat/integracion`). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
+**Formatos compartidos:** cambia la base de BLUE (formato 2 en `main`, 3 en `feat/civilizaciones`). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Integración:** revisada en WSL con las cuatro piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
-**Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos en esta rama, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio) y le gusta.
-**Pruebas de las correcciones (WSL):** 325 de 327. Faltan por repetir solas `test_sessions_states_attached_detached_none` y `test_lifecycle_detach_exit_ctrl_d_external_and_server_loss`, que otras veces han fallado por la carga del equipo.
-**Siguiente paso:** repetir esas dos pruebas (`bash tests/run.sh sessions`), unir `feat/integracion` en `feat/civilizaciones`, pasar allí la suite, anotar las correcciones en `DIARIO.md` y, si el autor lo pide, llevarlo a `main`.
+**Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio), antes de esta unión, y le gusta.
+**Pruebas (WSL sin `tshark`, 01/01/2027):** 336 de 336 en `feat/civilizaciones`, con las correcciones unidas. Las dos pruebas de sesiones que fallaban tecleaban antes de que zsh terminara de arrancar; ya esperan al prompt.
+**Siguiente paso:** subir `feat/civilizaciones`, probarla en Kali con la guía de abajo y, si el autor lo pide, llevarla a `main`.
 
 ## Guía de revisión en Kali
 
 ```bash
 git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
 git fetch origin
-git switch feat/integracion && git pull
+git switch feat/civilizaciones && git pull
 ./install.sh
 bash tests/run.sh
 urb demo                                 # comprueba las cinco y deja abrir cada una
@@ -59,4 +59,8 @@ urb theme set mio --en red
 urb red                                  # greca al entrar; dentro, escribe urb, nmap y una orden que no exista
 urb doctor lab
 urb theme set classic --en red           # lo deja como estaba
+urb theme style sobrio && urb red        # sin adornos ni portada
+urb theme style mitico
+echo roto > ~/.config/urb-tools/theme-red && urb red   # avisa de que el tema falta
+urb theme set classic --en red
 ```
