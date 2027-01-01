@@ -21,7 +21,7 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 | Heredado de la 1.0 | `lib/ui.sh`, paleta, notas y tareas | El manual y los ejemplos | Laboratorios, escaneos, servicios, hallazgos e informe | Workspaces, importación, casos y evidencias de BLUE |
 | Datos | `mimir.db`, versión 1 | Ninguno | `<lab>/ariadna/campaign.json` y `<lab>/scans/web/`, versión 1 | `blue.sqlite3`, versión 2 |
 | Pruebas | `tests/run.sh mimir` | `tests/run.sh odin` | `tests/run.sh ariadna` | `tests/run.sh jano` (con `tshark` para las capturas) |
-| Límites | Lo `sensible` sale en la búsqueda solo estando dentro. Los comandos se apuntan igual: usar `mimir pausa` | Con 20 preguntas no usadas para ajustarlo, el comando sale primero en 11 y entre los tres primeros en 16 | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira | Con tráfico cifrado se ve con quién se habla, no qué |
+| Límites | Lo `sensible` sale en la búsqueda solo estando dentro. Los comandos se apuntan igual: usar `mimir pausa` | Sin IA, el comando sale entre los tres primeros en 18 de 20, 17 de 20 y 10 de 18 según la tanda. Un comando nuevo necesita su línea en `commands/odin.index` | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira | Con tráfico cifrado se ve con quién se habla, no qué |
 | Falta de la especificación | Nada | Ver la tabla siguiente | AQUILES | Nada |
 
 | Campo | VULCANO | Temas y marco | `urb doctor lab` |

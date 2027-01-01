@@ -1,0 +1,22 @@
+# Segunda tanda para medir, escrita antes de mejorar la IA. Misma norma: no usarla
+# para elegir palabras de commands/odin.words ni para retocar las instrucciones.
+quiero practicar con una máquina nueva de hack the box|^urb (red lab new|ctf new)
+ver si ha aparecido algún puerto desde ayer|^urb red scans( diff)?
+guardar una captura de pantalla como prueba de un fallo|^urb red findings evidence
+por dónde sigo atacando|^urb ariadna( caminos)?
+ese aviso es una falsa alarma, cómo lo marco|^urb (blue alerts status|jano normal)
+pasar mi regla de detección al siem de la empresa|^urb vulcano sigma
+la hora de un servidor no cuadra con la de los demás|^urb jano reloj
+copiar mi configuración antes de formatear|^urb backup create
+ver quién ha intentado entrar por ssh|^urb logs (ssh|auth)
+parar de guardar lo que escribo un rato|^urb mimir pausa
+falta algún programa por instalar|^urb doctor
+que blue pueda leer los fallos que encontré en red|^urb blue link add
+no quiero tantos adornos en la pantalla|^urb theme (style|edit)
+comprobar si llego a una máquina|^urb network ping
+marcar una tarea como terminada|^urb tasks done
+este laboratorio tiene datos de un cliente, que no salgan fuera|^urb red lab sensitive
+probar si mi regla salta con tráfico normal|^urb vulcano
+sacar los formularios y páginas de una web|^urb red recon web
+unir dos hallazgos con el servicio afectado|^urb red findings link
+cerrar una sesión que se quedó colgada|^urb (sessions kill|red --kill|god --kill)

@@ -297,8 +297,8 @@ def last_output():
 
 # --- Manual ----------------------------------------------------------------------------------
 def manual_index():
-    """Solo los nombres, para que el modelo sepa qué existe; el detalle va aparte."""
-    return "\n".join(sorted(odin.corpus()))
+    """Cada comando con sus argumentos y para qué sirve: con el nombre solo, el modelo no acierta."""
+    return "\n".join(f"{syntax} — {text}" for syntax, text in odin.index().values())
 
 
 def manual_for(question, limit=8):

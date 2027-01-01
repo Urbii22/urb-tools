@@ -899,13 +899,18 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
 - **No decide si algo está demostrado:** explica y relaciona. Eso lo valoras tú con la evidencia.
 - **Prueba:** 20 preguntas reales con su comando correcto, para comparar motores y saber cuántas acierta cada uno.
 
-  Resultado del 1 de enero de 2027, sin ajustar nada a las preguntas. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
+  Resultado del 1 de enero de 2027: el comando correcto está entre los tres propuestos. Se repite con `python3 tests/medir_odin.py <motor> <modelo>`.
 
-  | Motor | Aciertos | Tiempo medio | Tokens de media |
-  |---|---|---|---|
-  | Claude Code (Haiku) | 17 de 20 | 5,4 s | 6.343 |
-  | Codex | 16 de 20 | 6,5 s | 15.598 |
-  | Buscador, sin IA | 15 de 20 | — | — |
+  | Motor | 20 primeras, antes | 20 primeras | 20 nuevas | 18 escritas por Codex |
+  |---|---|---|---|---|
+  | Claude Code, Sonnet | — | 20 | 20 | 18 |
+  | Claude Code, Haiku | 17 | 39 de 40 en dos pasadas | 20 | 16 |
+  | Codex | 16 | 20 | 20 | 18 |
+  | Buscador, sin IA | 15 | 18 | 17 | 10 |
+
+  Qué fallaba: el modelo solo recibía los nombres de los comandos. Ahora recibe `commands/odin.index`, con los argumentos y para qué sirve cada uno, y una prueba avisa si falta alguno. Además, la medición de «antes» contaba como fallo que el modelo pidiera mirar el manual.
+
+  Con cuidado al leerlo: los fallos de las 20 primeras ya se conocían al hacer el cambio, así que pesan más las otras dos tandas. Codex se midió antes del último retoque de las instrucciones. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
 
 ### MÍMIR · `urb god mimir`
 La memoria de tu terminal. Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba con esto?» y «¿dónde apunté aquello?». Es de uso general, no solo de ciberseguridad. A ODÍN le preguntas lo que no sabes; a MÍMIR, lo que ya hiciste.

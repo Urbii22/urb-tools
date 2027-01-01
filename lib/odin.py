@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MANUALS = (("docs/EXAMPLES.md", "ejemplos"), ("docs/COMMANDS.md", "manual"), ("docs/ATAJOS.md", "atajos"))
 WORDS = ROOT / "commands/odin.words"
+INDEX = ROOT / "commands/odin.index"
 STOP = set("""a al algo ahora ante aqui asi como con cual cuales cuando de del desde donde el ella en entre era es esa ese
 eso esta este esto estan estoy fue ha hace hacer hacia han has hay he la las le lo los mas me mi mis mucho muy no nos o os
 para pero poder por porque puedo que quien quiero se ser si sin sobre son su sus tambien te tiene tu tus un una uno
@@ -125,6 +126,17 @@ def route(command):
     return " ".join(words[:depth])
 
 
+def index():
+    """Comando → (sintaxis, para qué sirve), de commands/odin.index."""
+    known = {}
+    if INDEX.is_file():
+        for line in INDEX.read_text("utf-8").splitlines():
+            syntax, mark, text = line.partition(" :: ")
+            if mark and not line.startswith("#"):
+                known[route(syntax)] = (syntax, text)
+    return known
+
+
 def corpus():
     """Un documento por comando, con todo lo que el manual dice de él."""
     documents = {}
@@ -208,10 +220,11 @@ def search(question, limit=5):
             results.append(("urb mimir " + " ".join(words), "Buscarlo en lo que ya lanzaste, tus notas y tus tareas", "MÍMIR"))
     documents = []
     frequency = Counter()
-    asked = asked_as()
+    asked, known = asked_as(), index()
     for path, uses in corpus().items():
         words = tokens(path)
-        fields = ((set(words), 1.7), (asked.get(path, set()), 1.6), (set(tokens(" ".join(u[1] for u in uses))), 1.0),
+        fields = ((set(words), 1.7), (asked.get(path, set()), 1.6), (set(tokens(known.get(path, ("", ""))[1])), 1.3),
+                  (set(tokens(" ".join(u[1] for u in uses))), 1.0),
                   (set(tokens(" ".join(u[2] for u in uses))), 0.5),
                   (set(tokens(" ".join(u[0] for u in uses))), 0.4))
         documents.append((path, uses, fields))

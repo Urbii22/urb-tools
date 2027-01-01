@@ -27,20 +27,41 @@ P
     assert_eq "$out" bien
 }
 
-# Con preguntas que no se han usado para ajustar las palabras: 16 de 20 el 31/12/2026
+# Con preguntas que no se han usado para ajustar las palabras, entre los tres primeros: 18 y 17 de 20 el 01/01/2027
 test_odin_unseen_questions_and_keywords() {
     local out
     out="$(python3 -B - "$URB_HOME" <<'P'
 import re, sys
 sys.path.insert(0, sys.argv[1] + "/lib")
 import odin
-cases = [l.rstrip("\n").split("|", 1) for l in open(sys.argv[1] + "/tests/fixtures/odin_sin_ajustar.txt", encoding="utf-8") if l.strip() and l[0] != "#"]
-hits = sum(any(re.search(e, r[0]) for r in odin.search(q)[:3]) for q, e in cases)
-print("bien" if hits >= 15 else f"{hits} de {len(cases)}")
+for name, least in (("odin_sin_ajustar", 17), ("odin_nuevas", 16)):
+    cases = [l.rstrip("\n").split("|", 1) for l in open(f"{sys.argv[1]}/tests/fixtures/{name}.txt", encoding="utf-8") if l.strip() and l[0] != "#"]
+    hits = sum(any(re.search(e, r[0]) for r in odin.search(q)[:3]) for q, e in cases)
+    print("bien" if hits >= least else f"{hits} de {len(cases)}")
 print("sobran:", *sorted(set(odin.asked_as()) - set(odin.corpus())))
 P
 )"
-    assert_eq "$out" $'bien\nsobran:'
+    assert_eq "$out" $'bien\nbien\nsobran:'
+}
+
+# La IA solo conoce los comandos de odin.index: uno nuevo del manual tiene que estar ahí
+test_odin_index_covers_the_manual() {
+    local out
+    out="$(python3 -B - "$URB_HOME" <<'P'
+import sys
+sys.path.insert(0, sys.argv[1] + "/lib")
+import odin
+ALIAS = set("""ari|backup|blue --help|blue detect|blue ingest|blue rules|blue timeline|blue workspace|config|ctf|demo --comprobar|god --help|god ask
+god recall|help guide|help red|help serve|jan|jano demo|logs|network|odi|palette atajos|palette cpu|palette rutas|red campaign|red recon
+red recon full versions scripts|red recon quick full|red recon quick versions|red recon slow versions|red recon versions quick|serve --bind|serve --dir
+serve --port|sessions popup|tasks --general|tasks --workspace|vul|vulcano paginas-a-ciegas|workspace""".replace("\n", "|").split("|"))
+index, manual = odin.index(), set(odin.corpus())
+print("faltan:", *sorted(c for c in manual - set(index) if c[4:] not in ALIAS))
+print("sobran:", *sorted(set(index) - manual))
+print("vacíos:", *(c for c, (_, text) in index.items() if len(text) < 10 or len(text) > 130))
+P
+)"
+    assert_eq "$out" $'faltan:\nsobran:\nvacíos:'
 }
 
 test_odin_only_suggests_existing_commands() {

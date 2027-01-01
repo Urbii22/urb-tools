@@ -1,0 +1,192 @@
+# Qué hace cada comando, en una línea. Lo usan ODÍN con IA y su buscador. Son datos.
+# Formato: comando [argumentos] :: para qué sirve. Di qué hace, no con qué palabras se pide.
+# Una prueba avisa si falta un comando del manual o sobra alguno aquí.
+urb dashboard :: menú principal de URB
+urb guide :: guía rápida con las teclas y lo básico
+urb help <tema> :: ayuda de un comando
+urb manual :: manual completo para leer
+urb manual atajos :: todas las teclas y atajos de URB, tmux y zsh
+urb manual examples :: ejemplos de uso paso a paso
+urb manual path :: dónde están los ficheros del manual
+urb palette :: buscador de acciones de URB para lanzarlas desde una lista
+urb demo :: prueba las herramientas con datos inventados, sin tocar los tuyos
+urb about :: qué copia de URB se está ejecutando y dónde guarda los datos
+urb version :: versión instalada de URB
+urb update check :: mira si hay una versión nueva de URB, sin instalarla
+urb update apply :: instala la versión nueva de URB
+urb doctor :: comprueba qué programas y dependencias faltan en el equipo
+urb doctor lab :: comprueba si está todo listo antes de empezar un laboratorio
+urb odin <pregunta> :: pregunta a ODÍN; odin ajustes configura su IA
+urb config show :: enseña la configuración actual
+urb config edit :: abre la configuración en un editor
+urb config set <CLAVE> <VALOR> :: cambia un valor de la configuración
+urb config init :: crea tu fichero de configuración
+urb config path :: dónde están los ficheros de configuración
+urb theme list :: temas de color disponibles y el actual
+urb theme set <tema> [--en red|blue|god] :: cambia el tema de colores
+urb theme style <mitico|sobrio> [--en red|blue|god] :: pone o quita los adornos, emblemas y escenas
+urb theme new <nombre> [base] :: crea un tema propio a partir de otro
+urb theme edit <nombre> :: editor visual de un tema propio: colores, bordes, marcador y logo
+urb backup create :: copia de seguridad de tu configuración, notas, tareas y espacios de trabajo
+urb backup list :: copias de seguridad que tienes
+urb backup show <fichero> :: qué contiene una copia de seguridad
+urb backup restore <fichero> :: recupera los datos de una copia de seguridad
+urb monitor :: CPU, memoria, disco y procesos en vivo
+urb monitor procs [-n N] :: procesos que más CPU o memoria consumen
+urb monitor --once :: una foto del consumo del equipo, en texto
+urb monitor --history :: gráficas de CPU y memoria
+urb network summary :: IP de este equipo, puerta de enlace, VPN, DNS e interfaces
+urb network interfaces :: tarjetas de red con su MAC y sus IP
+urb network routes :: tabla de rutas
+urb network gateway :: puerta de enlace y si responde
+urb network connections [--listen|--established] :: conexiones y puertos abiertos en este equipo
+urb network check :: comprueba si hay Internet, DNS y HTTPS
+urb network ping <equipo> :: comprueba si un equipo responde
+urb network discover [CIDR] :: busca los equipos encendidos en la red local
+urb logs summary :: resumen de accesos y errores de este equipo
+urb logs auth :: accesos correctos, fallidos y uso de sudo en este equipo
+urb logs ssh :: accesos e intentos fallidos por SSH en este equipo
+urb logs errors :: errores del sistema en este equipo
+urb logs search <texto> :: busca un texto en los registros de este equipo
+urb serve [--port N] [--dir carpeta] [--bind IP] :: comparte una carpeta por HTTP para descargar ficheros desde otra máquina
+urb layout [N] :: abre una pestaña dividida en varias terminales a la vez, de 2 a 9 paneles
+urb layout add <god|red|blue|claude|codex> :: añade otra terminal a la pestaña actual
+urb layout show <N> :: enseña la configuración de una división en paneles
+urb layout edit <N> :: cambia qué abre cada panel
+urb layout reset <N> :: devuelve una división en paneles a como venía
+urb sessions :: sesiones de GOD, RED y BLUE abiertas y su estado
+urb sessions menu :: menú para elegir, abrir o cerrar sesiones
+urb sessions attach <god|red|blue> [sesión] :: vuelve a una sesión que dejaste abierta
+urb sessions info <god|red|blue> [sesión] :: ventanas y programas de una sesión
+urb sessions kill <god|red|blue> [sesión] :: cierra una sesión
+urb workspace list :: espacios de trabajo: conjuntos de pestañas y carpetas guardados
+urb workspace new <nombre> [N] :: guarda un espacio de trabajo nuevo
+urb workspace open <nombre> :: abre un espacio de trabajo guardado
+urb workspace last :: abre el último espacio de trabajo
+urb workspace reopen :: abre otra vez el espacio de trabajo en otra pestaña
+urb workspace show <nombre> :: qué contiene un espacio de trabajo
+urb workspace edit <nombre> :: modifica un espacio de trabajo
+urb workspace duplicate <nombre> <copia> :: copia un espacio de trabajo
+urb workspace favorite <nombre> :: marca un espacio de trabajo como favorito
+urb workspace check <nombre> :: revisa un espacio de trabajo sin abrirlo
+urb workspace delete <nombre> :: borra un espacio de trabajo
+urb productivity :: notas, tareas y fragmentos de código de GOD
+urb tasks list [--all] :: tareas pendientes; con --all, también las terminadas
+urb tasks add "<texto>" :: apunta una tarea o recordatorio
+urb tasks done <ID> :: marca una tarea como terminada
+urb tasks reopen <ID> :: vuelve a poner una tarea como pendiente
+urb tasks menu :: panel para gestionar las tareas
+urb mimir [texto] :: busca en comandos que ya lanzaste, notas, tareas, hallazgos y casos
+urb mimir --texto [texto] :: lo mismo, en texto
+urb mimir favorito <M-12> :: marca un comando guardado como favorito
+urb mimir borra <M-12> :: borra de la memoria un comando guardado, por ejemplo si llevaba una clave; --todo la vacía
+urb mimir pausa :: deja de guardar los comandos que escribes
+urb mimir reanuda :: vuelve a guardar los comandos que escribes
+urb mimir estado :: si se están guardando los comandos, cuántos hay y dónde
+urb god :: abre el entorno GOD: terminal general
+urb god --status :: sesiones de GOD
+urb god --kill [sesión] :: cierra una sesión de GOD
+urb god --check :: comprueba que GOD puede abrirse
+urb god --no-anim :: abre GOD sin animaciones
+urb red :: abre el entorno RED: auditorías y laboratorios
+urb red --session :: sesiones de RED
+urb red --kill [sesión] :: cierra una sesión de RED
+urb red --check :: comprueba que RED puede abrirse
+urb red --no-anim :: abre RED sin animaciones
+urb red status :: resumen del laboratorio activo: objetivo, escaneos, hallazgos y notas
+urb red lab new <nombre> [--target IP] :: crea un laboratorio para una máquina o auditoría y lo activa
+urb red lab list :: laboratorios que tienes
+urb red lab use <nombre> :: cambia a otro laboratorio
+urb red lab path [nombre] :: carpeta de un laboratorio
+urb red lab sensitive <on|off> :: marca el laboratorio como sensible: sus datos no salen a la nube
+urb red target set <IP> :: fija el objetivo del laboratorio
+urb red target show :: objetivo del laboratorio
+urb red recon initial :: primer escaneo del objetivo con nmap: equipos, puertos y versiones
+urb red recon quick :: escaneo rápido del objetivo, solo los puertos más habituales
+urb red recon full :: escaneo de todos los puertos del objetivo
+urb red recon versions :: escaneo de servicios y sus versiones
+urb red recon scripts :: escaneo con los scripts de nmap
+urb red recon os :: detecta el sistema operativo del objetivo
+urb red recon udp :: escaneo de puertos UDP
+urb red recon slow :: escaneo lento, con menos carga para el objetivo
+urb red recon web :: recorre la web del objetivo: páginas, enlaces y formularios
+urb scan <objetivo> [--profile quick] :: escanea una IP con nmap sin necesidad de laboratorio
+urb scan profiles :: perfiles de escaneo disponibles
+urb scan results :: resultados de escaneos hechos sin laboratorio
+urb red scans :: escaneos del laboratorio con su fecha
+urb red scans show <S-001> :: detalle de un escaneo
+urb red scans diff <S-001> <S-002> :: qué ha cambiado entre dos escaneos: puertos nuevos, cerrados o distintos
+urb red services :: puertos abiertos y servicios del objetivo, según los escaneos
+urb red services show <servicio> :: versión, origen e historial de un servicio
+urb red services refresh :: actualiza la lista de servicios con los escaneos guardados
+urb red findings :: hallazgos del laboratorio: vulnerabilidades y fallos encontrados
+urb red findings add "<título>" [--desc "texto"] :: registra una vulnerabilidad encontrada en el objetivo
+urb red findings show <F-001> :: un hallazgo con sus notas, evidencias e historial
+urb red findings status <F-001> <estado> :: cambia el estado de un hallazgo
+urb red findings note <F-001> "<texto>" :: añade una nota a un hallazgo
+urb red findings evidence <F-001> <fichero> :: adjunta un fichero o imagen como prueba de un hallazgo
+urb red findings link <F-001> --service <host:puerto/tcp> :: relaciona un hallazgo con el servicio afectado
+urb red findings unlink <F-001> --service <host:puerto/tcp> :: quita la relación entre un hallazgo y un servicio
+urb red notes :: notas generales del laboratorio
+urb red notes add "<texto>" :: añade una nota general al laboratorio, sin relación con una prueba concreta
+urb red notes edit :: abre las notas del laboratorio en un editor
+urb red report generate [--map] :: genera el informe de la auditoría con hallazgos y evidencias
+urb red report preview :: enseña el informe sin guardarlo
+urb ariadna :: mapa de la auditoría: qué se ha visto, qué se ha probado y qué queda
+urb ariadna caminos :: qué queda por probar en el objetivo, lo más reciente primero
+urb ariadna paso "<texto>" [--en 80/login] [--resultado funciona|falla] :: apunta en el mapa algo que has intentado y si funcionó o no
+urb ariadna resultado <puerto|80/login> <funciona|falla|pendiente> ["nota"] :: apunta si funcionó o no una prueba sobre un puerto o página del mapa
+urb ariadna descarta <puerto> "<motivo>" :: quita un camino del mapa y guarda el motivo
+urb ariadna rastro :: qué pasos del ataque quedaron en los registros de BLUE y cuáles se detectaron
+urb ctf new <nombre> [--target IP] :: crea la carpeta de un reto CTF
+urb ctf list :: retos y laboratorios que tienes
+urb ctf path <nombre> :: carpeta de un reto
+urb blue :: abre el entorno BLUE: análisis de incidentes
+urb blue status :: resumen del espacio de BLUE activo
+urb blue workspace new <nombre> :: crea un espacio de BLUE para investigar un incidente
+urb blue workspace sensitive <on|off> :: marca el espacio de BLUE como sensible: sus datos no salen a la nube
+urb blue ingest linux <fichero> :: importa registros de Linux, como auth.log
+urb blue ingest windows <fichero> :: importa eventos de Windows
+urb blue ingest web <fichero> :: importa registros de Apache o Nginx
+urb blue ingest pcap <fichero> :: importa una captura de tráfico para analizarla
+urb blue sources :: ficheros importados, con su origen y calidad
+urb blue events [--id 4625] :: eventos importados, uno a uno
+urb blue detect run :: pasa las reglas activas por los eventos y crea alertas
+urb blue detect rules :: reglas de detección disponibles
+urb blue alerts :: alertas y su estado
+urb blue alerts show <A-001> :: eventos que forman una alerta
+urb blue alerts status <A-001> <estado> :: cambia el estado de una alerta: investigating, closed o false_positive
+urb blue cases :: casos de investigación
+urb blue cases new "<título>" :: abre un caso para investigar un incidente
+urb blue cases show <C-001> :: todo lo registrado en un caso
+urb blue cases link <C-001> --alert <A-001> :: añade una alerta a un caso
+urb blue iocs add <lista.csv> :: carga indicadores de compromiso: IP y dominios sospechosos
+urb blue iocs list :: listas de indicadores cargadas
+urb blue iocs remove <L-001> :: quita una lista de indicadores
+urb blue link :: laboratorios de RED que puede leer este espacio de BLUE
+urb blue link add <laboratorio> [--copy] :: permite a BLUE leer los hallazgos de un laboratorio de RED
+urb blue link show <F-001> :: lee desde BLUE un hallazgo de RED
+urb blue link copy <F-001> --case <C-001> :: copia a un caso las evidencias de un hallazgo de RED
+urb blue link remove <laboratorio> :: retira el permiso para leer un laboratorio de RED
+urb jano :: línea temporal de un incidente: qué pasó y cuándo, según los registros y capturas importados
+urb jano --texto [--filtro palabra] :: la línea temporal en texto, con filtro
+urb jano acepta <H-012> :: acepta la explicación que sugiere un hecho
+urb jano descarta <H-012> "<motivo>" :: descarta la explicación que sugiere un hecho
+urb jano marca <H-012> :: añade un hecho a la historia del caso
+urb jano normal <H-012> :: confirma que un hecho es actividad normal
+urb jano evidencia <H-012> :: guarda en el caso los registros o paquetes originales de un hecho
+urb jano exporta [--output fichero] :: exporta la historia del caso a Markdown
+urb jano historial :: cambios hechos a mano en relojes y nombres
+urb jano nombra <IP> <nombre> :: pone nombre a un equipo de la línea temporal
+urb jano regla <H-012> [nombre] :: crea una regla de detección a partir de un hecho
+urb jano reloj :: detecta y corrige servidores con la hora adelantada o atrasada
+urb jano wireshark <H-012> :: abre en Wireshark los paquetes de un hecho
+urb vulcano :: reglas de detección: estado, aciertos y falsas alarmas
+urb vulcano --texto :: las reglas y su estado, en texto
+urb vulcano nueva <regla> <campo=valor> [--veces N --segundos N] :: crea una regla de detección
+urb vulcano cambia <regla> <campo=valor> :: modifica una regla
+urb vulcano prueba <regla> :: prueba una regla con casos malos y tráfico normal, sin crear alertas
+urb vulcano activa <regla> :: activa una regla para que cree alertas
+urb vulcano desactiva <regla> :: desactiva una regla
+urb vulcano normal <SRC-002> :: marca un fichero importado entero como tráfico normal
+urb vulcano sigma <regla> [--output fichero] :: exporta una regla en formato Sigma para llevarla a un SIEM
