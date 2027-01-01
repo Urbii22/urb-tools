@@ -5,7 +5,7 @@
 #  Solo se añade una herramienta cuando ya funciona.
 #  Formato: id|entorno|por lo que hace|en pantalla|descripción|búsqueda en la paleta
 # =============================================================================
-odin|god|ask|ODÍN · Asistente|Dices qué quieres hacer y te da el comando del manual|asistente preguntar pregunta ayuda como
+odin|god|ask|ODÍN · Asistente|Dices qué quieres hacer y te da el comando del manual|asistente preguntar pregunta ayuda como ia
 ariadna|red|campaign|ARIADNA · Campaña|El mapa de tu auditoría: qué has visto, qué has probado y qué queda|mapa auditoria caminos alcance pasos campaign
 mimir|god|recall|MÍMIR · Memoria|Busca comandos que ya lanzaste, notas y tareas|memoria historial comandos recordar history
 jano|blue|timeline|JANO · Forense|Convierte los registros de un caso en una línea temporal de hechos|forense linea temporal cronologia logs pcap incidente timeline

@@ -43,6 +43,7 @@ ${C_BOLD}USAGE${C_RESET}
   urb config init            Create your config file from the defaults (never overwrites)
   urb config edit            Open your config in \$EDITOR (nano / vi fallback)
   urb config set KEY VALUE   Change one value in your config
+  urb odin ajustes           ODÍN: AI level, engine, model and key
   urb config set START_MODE dashboard|god|red|blue
                              What plain 'urb' opens (default: dashboard)
   urb doctor                 Check dependencies and environment

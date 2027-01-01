@@ -28,14 +28,14 @@
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="bar"><a class="mark" href="index.html">URB-Tools</a><a href="viene.html">Lo que viene</a><a href="manual.html">Manual</a><a href="seguridad.html" aria-current="page">Seguridad</a><a href="https://github.com/Urbii22/urb-tools">GitHub</a><a class="btn" href="instalar.html">Instalar</a></header>
 <main id="contenido">
-<section class="top"><h1>Tus datos no salen de aquí</h1><p class="lead">Las cuatro herramientas disponibles trabajan con reglas fijas y archivos locales, sin IA.</p><p>Solo <code>recon web</code> usa la red, y únicamente para hablar con el objetivo.</p></section>
+<section class="top"><h1>Tus datos no salen sin tu permiso</h1><p class="lead">De fábrica, todas las herramientas trabajan con archivos locales y sin IA.</p><p>Solo usan la red <code>recon web</code>, para hablar con el objetivo, y ODÍN, si activas la IA.</p></section>
 <section aria-label="Qué guarda cada herramienta"><div class="quad">
-  <div class="god"><img src="img/odin.png" width="1260" height="1818" alt="Odín" style="object-position:50% 12%"><div class="t"><h2 style="font-size:var(--lead)">ODÍN</h2><p>Busca en el manual instalado. No usa la red ni ejecuta el comando que propone.</p></div></div>
+  <div class="god"><img src="img/odin.png" width="1260" height="1818" alt="Odín" style="object-position:50% 12%"><div class="t"><h2 style="font-size:var(--lead)">ODÍN</h2><p>De fábrica busca en el manual instalado, sin red. Con la IA activada, solo lanza un comando si eliges el nivel Acción y lo confirmas.</p></div></div>
   <div class="god" style="--ground:#fff"><img src="img/mimir.png" width="1080" height="1326" alt="Odín bebe del pozo de Mímir" ><div class="t"><h2 style="font-size:var(--lead)">MÍMIR</h2><p>Guarda comandos, carpeta y resultado en una base que solo puede leer tu usuario. No guarda la salida. El filtro de claves puede fallar: puedes borrar entradas o pausarlo.</p></div></div>
   <div class="red"><img src="img/ariadna.png" width="1560" height="987" alt="El laberinto de Creta" style="object-position:28% 100%"><div class="t"><h2 style="font-size:var(--lead)">ARIADNA</h2><p>Ordena lo que ya tienes en el laboratorio. <code>recon web</code> solo pide páginas enlazadas del objetivo, dentro del alcance y con topes.</p></div></div>
   <div class="blue"><img src="img/jano.png" width="1260" height="1266" alt="Las dos caras de Jano" style="object-fit:contain;padding:7%"><div class="t"><h2 style="font-size:var(--lead)">JANO</h2><p>Lee las capturas sin root. No guarda el contenido de los formularios al importar. Las evidencias que tú guardas sí llevan las líneas y paquetes originales.</p></div></div>
 </div></section>
-<section class="pad"><div class="split"><div><h2>Cuando llegue la IA a ODÍN</h2><p><span class="state dev"><span>En desarrollo</span></span></p></div><div class="in" style="padding:0"><p class="lead" style="max-width:40ch">Será opcional. Verás el destino y los fragmentos antes de permitir un envío.</p><p>Un caso marcado como sensible nunca saldrá a la nube. El manual, el historial y el análisis seguirán funcionando sin ella.</p></div></div></section>
+<section class="pad"><div class="split"><div><h2>La IA de ODÍN</h2><p><span class="state">Disponible</span></p></div><div class="in" style="padding:0"><p class="lead" style="max-width:40ch">Es opcional y viene apagada. Ves el destino y los fragmentos antes de permitir un envío.</p><p>Un caso marcado como sensible no sale a la nube. Las claves se guardan en el llavero del sistema, no en la configuración. El manual, el historial y el análisis funcionan sin ella.</p></div></div></section>
 <section class="black pad"><h2>Seis reglas que no se saltan</h2>
   <dl class="words two" style="margin-top:2.5rem">
   <div data-r><dt>Nada es simulado</dt><dd>CPU, RAM, red, sesiones y puertos salen de <code>/proc</code>, <code>ip</code>, <code>ss</code>, <code>ps</code>, nmap y los registros reales.</dd></div>
@@ -57,6 +57,7 @@
 │   ├── scans.sh     <i>índice S-NNN</i>
 │   ├── blue_*.py    <i>BLUE sin conexión</i>
 │   ├── odin.py      <i>busca en el manual</i>
+│   ├── odin_*.py    <i>IA opcional</i>
 │   ├── mimir.py     <i>notas e historial</i>
 │   ├── ariadna.py   <i>mapa de la auditoría</i>
 │   └── jano*.py     <i>línea temporal</i>

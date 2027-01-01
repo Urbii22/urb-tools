@@ -324,7 +324,7 @@ _demo_odin_hand() {
 odin qué pruebas tiene F-003
 odin
    Pregunta lo que quieras con tus palabras. Enter vacío sale.
-   Aún no lleva IA: si usas palabras que no están en el manual, puede fallar."
+   Aquí busca en el manual, sin IA. Para conversar, sal y usa: odin ajustes"
 }
 
 # --- ARIADNA ------------------------------------------------------------------------------

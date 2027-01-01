@@ -178,7 +178,7 @@ Para buscar la palabra en MÍMIR usa `mimir -- demo`.
 
 ## ODÍN — qué comando necesito
 
-Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De momento funciona **sin IA**: busca y ordena, no redacta. No usa la red, no lanza nada y necesita `python3`.
+Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De fábrica funciona **sin IA**: busca y ordena, no redacta, no usa la red y no lanza nada. Si quieres que converse y explique, activa la IA en `odin ajustes`. Necesita `python3`.
 
 `urb odin`, `urb god ask` y `urb odi` abren lo mismo. Dentro de URB basta con `odin` u `odi`, y en GOD también `ask`. No hacen falta comillas, ni siquiera con `?`.
 
@@ -192,7 +192,41 @@ Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de UR
 
 **Elegir.** Del `1` al `5` deja escrita esa respuesta, `Enter` la primera, `m` abre el manual y `q` sale. Los huecos como `<nombre>` no se escriben: el comando se corta ahí para que lo completes.
 
-**Límite.** Si tu pregunta usa palabras que no están en el manual ni en `commands/odin.words`, puede fallar: mira las cinco respuestas o prueba con otras palabras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
+**Límite.** Si tu pregunta usa palabras que no están en el manual ni en `commands/odin.words`, puede fallar: mira las cinco respuestas o prueba con otras palabras.
+
+### ODÍN con IA
+
+Con la IA activada, `odin` es una conversación: le cuentas qué pasa y contesta con lo que hay en tu terminal, tu laboratorio o tu caso. Sirve igual en GOD, RED y BLUE.
+
+| Orden | Qué hace |
+|---|---|
+| `odin ajustes` | Activar la IA: nivel, motor, modelo y clave. También en Settings → IA |
+| `odin explícame la salida anterior` | Lee lo último que ha salido en la terminal. Necesita estar dentro de URB |
+| `odin estoy atascado, ¿por dónde sigo?` | Mira los hallazgos y los escaneos del laboratorio, o tu caso de BLUE |
+| `comando \| odin - qué significa esto` | Le pasas la salida de otro programa |
+| `odin nuevo` · `odin sigue` · `odin olvida` | Empieza otra conversación, recuerda en qué estabas o la borra. Hay una por laboratorio o espacio |
+| `odin pon los bordes redondeados en RED` | Enseña el antes y el después de un ajuste y lo cambia si aceptas |
+| `odin deshaz` | Revierte el último cambio de ajustes |
+| `odin permisos` | Qué has dejado enviar y a quién. `odin permisos retira 2` lo quita |
+| `odin clave claude-api` | Guarda la clave en el llavero del sistema. También `deepseek`; con `borra` la quita |
+| `odin probar` | Una pregunta corta: dice si el motor responde y cuánto tarda |
+| `odin --manual …` | Solo el manual, aunque la IA esté activada |
+
+**Niveles.** `Apagada` es el buscador. `Consulta` lee y contesta, y tú lanzas los comandos. `Acción` propone un paso, te enseña el comando exacto y lo lanza si dices que sí; después sigue con el resultado. Lo que lleva `sudo`, borra, escribe en un fichero, abre un intérprete o sale de tu carpeta se queda escrito para que lo lances tú. Esa lista ayuda, pero no aísla: lo que aceptas se ejecuta con tu usuario.
+
+| Motor | Qué necesita | Dónde van tus datos |
+|---|---|---|
+| `claude-api` | Clave de la API. Se paga por uso | Anthropic |
+| `deepseek` | Clave de la API. Se paga por uso | DeepSeek |
+| `claude` | Claude Code con tu sesión iniciada | Anthropic |
+| `codex` | Codex con tu sesión iniciada | OpenAI |
+| `local` | Ollama, en este equipo o en otro tuyo | No salen de tus equipos |
+
+**Tus datos.** La primera vez enseña el destino y los fragmentos, y pregunta. El permiso vale para ese laboratorio, ese destino y ese tipo de dato. Lo marcado como [sensible](#datos-sensibles) no sale nunca a un servicio de fuera. Las claves que reconoce se tapan antes de enviar, pero ese filtro puede fallar. Las conversaciones se guardan en `~/.local/share/urb-tools/odin/`, solo legibles por tu usuario.
+
+**Claves.** Nunca se guardan en `urb.conf`. Van en el llavero (`sudo apt install libsecret-tools`) o en `ANTHROPIC_API_KEY` y `DEEPSEEK_API_KEY`.
+
+**Cada respuesta** dice el motor, el tiempo y los tokens, y URB comprueba que los comandos existen en el manual. Puede equivocarse: contrasta con la evidencia. Si el motor falla, ODÍN lo dice y busca en el manual; nunca cambia de motor por su cuenta.
 
 ## ARIADNA — el mapa de la auditoría
 
@@ -214,15 +248,18 @@ Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. N
 | `ariadna F-003` | Va al paso que dio ese hallazgo. También vale `80`, `80/login` o `P-002` |
 | `ariadna --texto` | El mapa en texto. `--todo` incluye lo descartado |
 | `ariadna caminos` | Caminos abiertos que quedan por probar, lo último primero |
+| `ariadna rastro` | Qué pasos dejaron rastro en los registros de BLUE y cuáles detectó VULCANO |
 | `ariadna paso "subir una shell" --en 80/upload --resultado falla` | Añade un paso a mano. Admite `--nota`, `--hallazgo F-003` y `--acceso "admin"` |
 | `ariadna resultado 22 falla "pide clave"` | Apunta el resultado de algo que ya está en el mapa |
 | `ariadna descarta 22 "motivo"` | Quita un camino y guarda por qué. `ariadna recupera 22` lo devuelve |
 | `ariadna alcance` | Qué está permitido, quién autoriza y hasta cuándo. Se cambia con `--permitir`, `--autoriza` y `--hasta AAAA-MM-DD` |
 | `ariadna exporta` | Guarda el mapa en Markdown en `reports/`. `--output` elige el fichero, sin sobrescribir |
 
-**En pantalla.** `↑↓` mover, `←→` plegar, `Enter` ver y apuntar el resultado, `n` paso, `x` descartar o recuperar, `c` solo caminos, `t` todo, `v` marcar como visto, `a` alcance, `e` exportar, `q` salir. Se refresca al terminar un escaneo.
+**En pantalla.** `↑↓` mover, `←→` plegar, `Enter` ver y apuntar el resultado, `n` paso, `x` descartar o recuperar, `c` solo caminos, `t` todo, `r` rastro en BLUE, `v` marcar como visto, `a` alcance, `e` exportar, `q` salir. Se refresca al terminar un escaneo.
 
 **Caminos que vuelven.** Si apuntas un acceso nuevo, lo que falló antes en ese equipo y las páginas que pedían permiso se proponen otra vez, con el motivo. Es una regla fija, no una predicción.
+
+**Rastro en BLUE.** Cruza la hora y el destino de cada paso con los espacios de BLUE que pueden leer este laboratorio (`urb blue link add <laboratorio>`). `dejó rastro` significa que hay registros que encajan, `detectado` que además saltó una alerta y `sin rastro en lo importado` que había datos de esa hora y nada encaja. Si no hay datos de esa hora, lo dice. Es una coincidencia, no una prueba: cuenta desde media hora antes de apuntar el paso.
 
 **Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`. `urb red recon` **avisa** si el objetivo está fuera o el permiso ha terminado, pero escanea igualmente. `urb scan` no lo mira.
 
@@ -230,13 +267,13 @@ Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. N
 
 ## MÍMIR — la memoria de tu terminal
 
-Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. No usa IA, no sale del equipo y necesita `python3`.
+Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. Si escribes algo, también en los hallazgos de RED y los casos de BLUE. No usa IA, no sale del equipo y necesita `python3`.
 
 **Formas de llamarlo.** `urb mimir`, `urb god recall` y `urb mim` abren lo mismo, con o sin tilde y en mayúsculas o minúsculas. Dentro de URB basta con `mimir` o `mim`, y en GOD también `recall`. Si ya tienes un comando con ese nombre, URB avisa y queda la forma con `urb`.
 
 | Orden | Qué hace |
 |---|---|
-| `urb mimir [texto]` | Busca en tus comandos, notas y tareas. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas |
+| `urb mimir [texto]` | Busca en tus comandos, notas, tareas, hallazgos y casos. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas. Una IP se busca exacta: `10.0.0.1` no encuentra `10.0.0.10` |
 | `urb mimir --texto [texto]` | Lista en texto, para scripts. `-n N` cambia el límite de 50. Sale con código 1 si no hay resultados |
 | `urb mimir -- pausa` | Busca una palabra que también es una orden |
 | `urb mimir favorito <M-12>` | Marca o desmarca un comando guardado como favorito |
@@ -245,11 +282,13 @@ Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿d
 | `urb mimir reanuda` | Vuelve a apuntar los comandos que lanzas |
 | `urb mimir estado` | Si la memoria está apuntando, cuántos comandos hay y dónde se guardan |
 
-**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
+**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota, una tarea, un hallazgo o un caso, `Enter` lo muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
 
 **Orden.** Primero los favoritos, después lo que funcionó y por último el resto, siempre de más a menos reciente. Un comando repetido sale una vez, con sus usos y la carpeta donde funcionó por última vez. `✔` significa que alguna vez terminó con código 0, `✘` que siempre ha fallado y `-` que se interrumpió.
 
 **Qué no se apunta.** Lo que empieza por un espacio, lo que parece llevar una clave o un token, las propias búsquedas y la salida de los comandos. El filtro de claves puede fallar en los dos sentidos: si se cuela algo, bórralo con `x`. MÍMIR tampoco importa tu historial anterior ni modifica el de Zsh.
+
+**Lo sensible.** Un laboratorio o espacio marcado como sensible solo sale en la búsqueda si estás dentro: en su carpeta o con él activo en su entorno.
 
 **Dónde está.** En `~/.local/share/urb-tools/mimir/`, solo legible por tu usuario. Se conservan los 20.000 comandos más recientes y todos los favoritos. `urb backup` no incluye esta base, porque puede contener datos delicados.
 
@@ -452,7 +491,7 @@ Si dos laboratorios vinculados tienen un `F-001`, pide que elijas con `--lab <la
 
 ### Datos sensibles
 
-`urb red lab sensitive on` marca el laboratorio activo y `urb blue workspace sensitive on` el espacio activo. ODÍN no manda nada de ellos a un servicio de fuera. Si copias una evidencia de un laboratorio sensible, el espacio de BLUE queda marcado también. Con `off` se quita y sin nada dice cómo está.
+`urb red lab sensitive on` marca el laboratorio activo y `urb blue workspace sensitive on` el espacio activo. ODÍN no manda nada de ellos a un servicio de fuera, y MÍMIR solo los encuentra estando dentro. Si copias una evidencia de un laboratorio sensible, el espacio de BLUE queda marcado también. Con `off` se quita y sin nada dice cómo está.
 
 ## Índice
 

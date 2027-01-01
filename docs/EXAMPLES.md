@@ -275,6 +275,8 @@ urb ariadna resultado 22 falla "pide clave"          # apuntar el resultado de u
 urb ariadna paso "admin por defecto" --en 80/login --acceso admin
 urb ariadna caminos                                  # qué queda por probar
 urb ariadna descarta 3306 "solo escucha en local"
+urb blue link add demo                               # en BLUE: permite leer este laboratorio
+urb ariadna rastro                                   # qué pasos se ven en tus registros
 urb red report generate --map                        # informe con el mapa dentro
 ```
 

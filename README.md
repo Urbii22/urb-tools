@@ -32,8 +32,8 @@ auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los dato
 | **Workspaces y paneles** (`urb ws`, `urb layout`) | ✅ operativo | Montan varios paneles en una pestaña de QTerminal, cada uno con su comando. Ver [Workspaces](#workspaces-urb-ws). |
 | **Paleta** (`urb palette`) | ✅ operativo | Busca cualquier acción del dashboard mientras escribes, con favoritos y recientes. |
 | **Notas y tareas** (`urb tasks`) | ✅ operativo | Notas, tareas y fragmentos, generales o de cada workspace. |
-| **ODÍN** (`urb odin`) | ✅ operativo | Dices qué quieres hacer y te da el comando del manual. |
-| **MÍMIR** (`urb mimir`) | ✅ operativo | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. |
+| **ODÍN** (`urb odin`) | ✅ operativo | Dices qué quieres hacer y te da el comando del manual. Con IA opcional, conversa y te explica lo que ves. |
+| **MÍMIR** (`urb mimir`) | ✅ operativo | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. También encuentra hallazgos y casos. |
 | **ARIADNA** (`urb ariadna`) | ✅ operativo | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
 | **JANO** (`urb jano`) | ✅ operativo | Convierte registros y capturas en una línea temporal que se entiende. |
 | **VULCANO** (`urb vulcano`) | ✅ operativo | Prueba una regla de detección con casos malos y tráfico normal antes de activarla. |
@@ -518,7 +518,9 @@ En **6 → Themes** puedes previsualizar siete temas o crear el tuyo: colores, b
 
 ### ODÍN: qué comando necesito (`urb odin`)
 
-`odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. Sin IA y sin red. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
+`odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. De fábrica va sin IA y sin red.
+
+Si activas la IA en `odin ajustes`, conversa: explica la última salida, mira tus hallazgos o tu caso y te dice por dónde seguir. Funciona con la API de Claude, DeepSeek, Claude Code, Codex o un modelo local con Ollama. Antes de enviar algo te enseña qué y a quién, y lo marcado como sensible no sale a ningún servicio de fuera. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
 
 ### ARIADNA: el mapa de la auditoría (`urb ariadna`)
 

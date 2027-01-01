@@ -799,7 +799,7 @@ VULCANO · web-404-masivos                                 borrador
 
 **Imprescindible:** el formato y el motor, probar sin guardar, la TUI con aciertos y falsas alarmas, y exportar a Sigma. **Deseable:** la tabla de otros números.
 
-**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
+**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las seis de fábrica, exportadas, pasan pySigma 2.6 sin errores y se convierten a Splunk. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
 
 En la 2.1: reglas de secuencia (varios fallos y después un acceso correcto).
 
@@ -898,6 +898,14 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
 - **Contenido hostil:** los logs y las respuestas de un objetivo pueden llevar órdenes para la IA. Se pasan como datos, nunca como instrucciones, y ningún texto leído de ahí puede iniciar un cambio.
 - **No decide si algo está demostrado:** explica y relaciona. Eso lo valoras tú con la evidencia.
 - **Prueba:** 20 preguntas reales con su comando correcto, para comparar motores y saber cuántas acierta cada uno.
+
+  Resultado del 1 de enero de 2027, sin ajustar nada a las preguntas. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
+
+  | Motor | Aciertos | Tiempo medio | Tokens de media |
+  |---|---|---|---|
+  | Claude Code (Haiku) | 17 de 20 | 5,4 s | 6.343 |
+  | Codex | 16 de 20 | 6,5 s | 15.598 |
+  | Buscador, sin IA | 15 de 20 | — | — |
 
 ### MÍMIR · `urb god mimir`
 La memoria de tu terminal. Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba con esto?» y «¿dónde apunté aquello?». Es de uso general, no solo de ciberseguridad. A ODÍN le preguntas lo que no sabes; a MÍMIR, lo que ya hiciste.
