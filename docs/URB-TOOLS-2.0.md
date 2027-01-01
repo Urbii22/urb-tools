@@ -908,6 +908,13 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
   | Codex, `gpt-6.3-astra` | 16 | 20 | 20 | 18 |
   | Buscador, sin IA | 15 | 18 | 17 | 10 |
 
+  Sonnet y Haiku en Claude Code, repetido con las 58 preguntas y las instrucciones definitivas. El coste es el que calcula Claude Code a precio de API; con un plan no se paga, pero sirve para comparar.
+
+  | Modelo | Aciertos | El primero de la lista | Tiempo medio | Coste por pregunta | Límite de 5 horas, plan Pro |
+  |---|---|---|---|---|---|
+  | Sonnet | 58 de 58 | 55 | 4,6 s | 0,014 $ | 4 puntos como mucho |
+  | Haiku | 56 de 58 | 47 | 6,5 s | 0,0014 $ | 1 punto como mucho |
+
   Qué fallaba: el modelo solo recibía los nombres de los comandos. Ahora recibe `commands/odin.index`, con los argumentos y para qué sirve cada uno, y una prueba avisa si falta alguno. Además, la medición de «antes» contaba como fallo que el modelo pidiera mirar el manual.
 
   Con cuidado al leerlo: los fallos de las 20 primeras ya se conocían al hacer el cambio, así que pesan más las otras dos tandas. Codex se midió antes del último retoque de las instrucciones y con su modelo mayor, que agotó el límite de 5 horas de un plan Plus. Por eso ahora usa `gpt-6-luna`, **todavía sin medir**. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
