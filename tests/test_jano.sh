@@ -515,6 +515,14 @@ L
     assert_contains "$(_URB blue events)" 'nombre recibido'
 }
 
+# Un registro preparado para atascar los patrones no bloquea la línea temporal
+test_jano_hostile_commands_do_not_hang() {
+    local i pad; pad="$(printf '%01000d' 0 | tr 0 '|')"; _jws
+    for i in $(seq 10 49); do echo "2026-12-31T02:16:$i+00:00 web01 sudo: a : TTY=x ; PWD=/ ; USER=root ; COMMAND=$(printf 'curl %.0s' {1..190})$pad"; done >"$HOME/s.log"
+    _URB blue ingest linux "$HOME/s.log" >/dev/null
+    assert_ok timeout 10 "$URB_HOME/bin/urb" --no-color jano --texto
+}
+
 test_jano_windows_accounts_and_cleared_log() {
     _jws
     printf 'Timestamp,EventID,Computer,User,IpAddress,Message\n2026-12-31T02:00:00Z,4720,PC1,ana,,x\n2026-12-31T02:01:00Z,1102,PC1,ana,,x\n' >"$HOME/w.csv"

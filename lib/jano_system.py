@@ -24,7 +24,6 @@ POWER = {"sudo", "wheel", "admin", "root", "adm", "docker", "lxd", "shadow", "di
 # Órdenes que conviene mirar: no son malas por sí mismas
 LOOK = (
     (r"\b(useradd|adduser|usermod|userdel|deluser|gpasswd|groupadd|passwd|chpasswd|visudo)\b|/etc/(passwd|shadow|sudoers)", "toca cuentas o permisos"),
-    (r"\b(curl|wget|fetch)\b.*\|\s*\S*(sh|python\d?|perl)\b|\b(base64)\b.*\|\s*\S*(sh|python\d?)\b", "descarga algo y lo ejecuta"),
     (r"\b(nc|ncat|netcat|socat)\b.*(-e|-c|exec)|/dev/tcp/", "abre una terminal hacia fuera"),
     (r"\b(curl|wget|scp|ftp|tftp)\b", "trae o envía algo por la red"),
     (r"(rm|truncate|shred)\b.*(/var/log|history)|history -c|journalctl.*--vacuum|(stop|disable|mask)\s+\S*(rsyslog|auditd|journald|fail2ban|ufw|firewalld)|\b(ufw\s+disable|setenforce\s+0)\b",
@@ -37,7 +36,14 @@ WINDOWS = {"4720": "se crea una cuenta", "4726": "se borra una cuenta", "4724": 
            "7045": "se instala un servicio", "4697": "se instala un servicio"}
 
 
+# En dos pasos: con un solo patrón, una orden llena de «|» tardaría segundos por línea
+FETCH = re.compile(r"\b(curl|wget|fetch|base64)\b")
+INTO_SHELL = re.compile(r"\|\s*(?:sudo\s+)?[^\s|]*(?:sh|python\d?|perl)\b")
+
+
 def suspicious(command):
+    if (m := FETCH.search(command)) and INTO_SHELL.search(command, m.end()):
+        return "descarga o descifra algo y lo ejecuta"
     return next((why for pattern, why in LOOK if re.search(pattern, command)), "")
 
 
