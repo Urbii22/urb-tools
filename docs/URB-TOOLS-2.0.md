@@ -834,7 +834,8 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
 
   URB detecta el ID, ejecuta su propio comando `show` y pasa al modelo solo ese texto. La respuesta dice de qué ID sale cada dato.
 - **Vínculo necesario:** los IDs son locales a cada laboratorio o workspace, así que un workspace de BLUE debe guardar a qué laboratorio de RED corresponde. Sin vínculo, ODÍN pregunta en vez de adivinar.
-- **Memoria:** una conversación por laboratorio o caso, sin que el usuario haga nada. Sin ninguno activo, una por sesión de URB.
+- **Memoria:** una conversación por laboratorio o caso, sin que el usuario haga nada. Sin ninguno activo, una por sesión de URB. El hilo del modelo se renueva a las 15 preguntas o tras una hora: pasan las 6 últimas casi enteras y hasta 20 anteriores en una línea cada una.
+- **Gasto de una sesión real** (01/01/2027, Sonnet en Claude Code, 20 preguntas encadenadas con datos inventados): 380.000 tokens, 92 % de caché, 0,26 $ a precio de API y entre 1 y 2 puntos del límite de 5 horas del plan Pro. Por pregunta cuesta casi lo mismo que una suelta: la caché abarata, pero la charla crece.
 
   ```
   odin <pregunta>

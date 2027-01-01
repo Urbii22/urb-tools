@@ -204,7 +204,7 @@ Con la IA activada, `odin` es una conversación: le cuentas qué pasa y contesta
 | `odin explícame la salida anterior` | Lee lo último que ha salido en la terminal. Necesita estar dentro de URB |
 | `odin estoy atascado, ¿por dónde sigo?` | Mira los hallazgos y los escaneos del laboratorio, o tu caso de BLUE |
 | `comando \| odin - qué significa esto` | Le pasas la salida de otro programa |
-| `odin nuevo` · `odin sigue` · `odin olvida` | Empieza otra conversación, recuerda en qué estabas o la borra. Hay una por laboratorio o espacio |
+| `odin nuevo` · `odin sigue` · `odin olvida` | Empieza otra conversación, recuerda en qué estabas o la borra. Hay una por laboratorio o espacio, aunque preguntes desde otra terminal |
 | `odin pon los bordes redondeados en RED` | Enseña el antes y el después de un ajuste y lo cambia si aceptas |
 | `odin deshaz` | Revierte el último cambio de ajustes |
 | `odin permisos` | Qué has dejado enviar y a quién. `odin permisos retira 2` lo quita |
