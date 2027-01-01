@@ -1003,3 +1003,38 @@ Correcciones de la revisión del 31/12, hechas en `feat/integracion`:
 Resultado (WSL, sin tshark): 336 de 336 tests, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
 
 Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
+
+## 2027-01-01 · IA de ODÍN, vínculo RED-BLUE y cierre de lo que no es AQUILES ni TÁRTARO (rama `feat/sprint-2.0`)
+
+Ramas apiladas, cada una con su pieza. `feat/sprint-2.0` las lleva todas.
+
+| Rama | Qué añade |
+|---|---|
+| `fix/demo-teclas`, `docs/odin-niveles` | La `q` de la demo y los niveles de ODÍN en la especificación |
+| `feat/vinculos` | `urb blue link`, copia de evidencias y marca `sensible` |
+| `feat/odin-ia` | Cinco motores, conversación, permisos, nivel Acción, cambios de ajustes y `odin deshaz` |
+| `feat/mimir-ariadna-cruce` | MÍMIR busca en hallazgos y casos. `ariadna rastro` |
+| `perf/arranque-zsh` | Abrir la terminal: de 2 s a 0,2 s en WSL |
+| `fix/vulcano-mitre` | `T1070.001` ya no existe en MITRE: ahora `T1685.005` |
+| `docs/odin-vinculos` | Manual, ejemplos, README y web |
+
+- **Arranque:** `whence -w` recorría todo el `PATH` por cada nombre corto. Ahora lo mira una tabla que se calcula una vez. Cierra lo anotado el mismo día sobre los 3 s en WSL.
+- **Sigma:** las seis reglas de fábrica exportadas se leen con pySigma 2.6 sin errores y se convierten a Splunk. El validador avisó de la técnica retirada. La regla pasa a la versión 2: quien tenga activa la 1 la conserva hasta que active la nueva.
+- **Resaltado al escribir:** visto en WSL con el plugin `zsh-syntax-highlighting` real.
+- **Rastro con `r`, no con `j`:** `j` ya baja en la lista.
+- **20 preguntas a ODÍN, sin ajustar nada a ellas:** Claude Code 17, Codex 16 y el buscador 15.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| ODÍN con Claude Code y Codex | ✅ | ✅ WSL | ⏳ Kali | ✅ Windows + WSL con datos inventados · ⏳ Kali |
+| ODÍN con la API de Claude, DeepSeek y Ollama | ✅ | ✅ WSL, servidor de mentira | ⏳ Kali | ⏳ falta una clave o un modelo real |
+| Claves en el llavero | ✅ | ✅ WSL, `secret-tool` de mentira | ⏳ Kali | ⏳ Kali |
+| Nivel Acción y cambios de ajustes | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Vínculo y marca sensible | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL · ⏳ Kali |
+| MÍMIR en RED y BLUE, `ariadna rastro` | ✅ | ✅ WSL, 80×24 | ✅ WSL temporal · ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Arranque de zsh | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Web | ✅ | — | No publicada | ✅ en local, 1024 y 375 px |
+
+Resultado (WSL, sin tshark): 356 de 356 tests en `afc8381`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).

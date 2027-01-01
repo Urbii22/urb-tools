@@ -6,9 +6,9 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **En `main`:** MÍMIR, ODÍN sin IA, ARIADNA, JANO, `urb demo` y la web nueva, unidos desde `feat/demo` el 31/12/2026. `URB_VERSION` sigue en 1.0.
 
-**Sin unir a `main`:** `feat/civilizaciones` lo lleva todo: VULCANO, temas propios, marco de cada entorno, `urb doctor lab`, los estilos mítico y sobrio y las correcciones de la segunda revisión en Kali. Se prueba esa rama; las demás separan los cambios.
+**Sin unir a `main`:** `feat/sprint-2.0` lo lleva todo y es la que se prueba. Incluye `feat/civilizaciones` (VULCANO, temas, estilos y `urb doctor lab`) y, encima, la IA de ODÍN, el vínculo RED-BLUE, MÍMIR y ARIADNA mirando RED y BLUE, y el arranque rápido. Qué hay en cada rama está al final de `DIARIO.md`. Solo `feat/civilizaciones` está subida.
 
-**Encima de esa:** `feat/civilizaciones` añade los estilos mítico y sobrio (`urb theme style`). `urb_world` en `lib/appearance.sh` decide el adorno, el signo y el borde; las escenas están en `godmode/animations/fx.sh` y la portada en `godmode/zsh/.zshrc`. Pruebas: `tests/run.sh style`. Falta verla en Kali; los pasos están al final de `DIARIO.md`.
+**De la 2.0 quedan por programar AQUILES y TÁRTARO.**
 
 `urb demo` comprueba las cinco herramientas con datos inventados (`modules/demo.sh`, `lib/demo_data.py`, `lib/demo_captures.py`). Cada herramienta nueva debe añadir sus funciones `_demo_<nombre>_steps` y `_demo_<nombre>_hand` y su nombre en `DEMO_TOOLS`.
 
@@ -21,8 +21,8 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 | Heredado de la 1.0 | `lib/ui.sh`, paleta, notas y tareas | El manual y los ejemplos | Laboratorios, escaneos, servicios, hallazgos e informe | Workspaces, importación, casos y evidencias de BLUE |
 | Datos | `mimir.db`, versión 1 | Ninguno | `<lab>/ariadna/campaign.json` y `<lab>/scans/web/`, versión 1 | `blue.sqlite3`, versión 2 |
 | Pruebas | `tests/run.sh mimir` | `tests/run.sh odin` | `tests/run.sh ariadna` | `tests/run.sh jano` (con `tshark` para las capturas) |
-| Límites | No hay marca `sensible`: usar `mimir pausa` en un caso delicado | Con 20 preguntas no usadas para ajustarlo, el comando sale primero en 11 y entre los tres primeros en 16 | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira | Con tráfico cifrado se ve con quién se habla, no qué |
-| Falta de la especificación | Buscar en RED y BLUE | IA, conversación y cambios de ajustes | AQUILES | IA |
+| Límites | Lo `sensible` sale en la búsqueda solo estando dentro. Los comandos se apuntan igual: usar `mimir pausa` | Con 20 preguntas no usadas para ajustarlo, el comando sale primero en 11 y entre los tres primeros en 16 | El alcance avisa en `urb red recon`, sin impedirlo. `urb scan` no lo mira | Con tráfico cifrado se ve con quién se habla, no qué |
+| Falta de la especificación | Nada | Ver la tabla siguiente | AQUILES | Nada |
 
 | Campo | VULCANO | Temas y marco | `urb doctor lab` |
 |---|---|---|---|
@@ -31,28 +31,49 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 | Heredado de la 1.0 | La regla `windows_4625`, alertas y casos | Los siete temas, `lib/ui.sh` y las animaciones | `urb doctor` y los laboratorios |
 | Datos | Reglas en TOML y `blue.sqlite3`, versión 3 | `theme`, `theme-<entorno>` y `themes/*.theme` en `~/.config/urb-tools` | Ninguno |
 | Pruebas | `tests/run.sh vulcano` | `tests/run.sh theme` | `tests/run.sh doctor` |
-| Límites | La sintaxis Sigma no se ha validado con otra herramienta | El resaltado al escribir no se ha visto con el plugin real | Con un objetivo por nombre no mira la ruta, para no hacer una consulta DNS |
-| Falta de la especificación | IA | HUD, prompt, paneles y columnas, previstos para la 2.1 | AQUILES |
+| Límites | No todos los conversores de Sigma admiten las reglas de «muchas veces» | El resaltado al escribir se ha visto con el plugin real en WSL, no en QTerminal | Con un objetivo por nombre no mira la ruta, para no hacer una consulta DNS |
+| Falta de la especificación | Nada | HUD, prompt, paneles y columnas, previstos para la 2.1 | AQUILES |
 
-**Sin empezar:** AQUILES (falta elegir y validar su motor), TÁRTARO (necesita Podman probado en Kali) y la IA de ODÍN, JANO y VULCANO.
+| Campo | ODÍN con IA | Vínculo y `sensible` | MÍMIR y ARIADNA con RED y BLUE |
+|---|---|---|---|
+| Estado | Probado en WSL. Real, solo con Claude Code y Codex | Probado en WSL | Probado en WSL |
+| Nuevo | `lib/odin_*.py` y «IA» en Ajustes | `lib/blue_links.py` | `lib/cross.py`, `lib/ariadna_trace.py` |
+| Datos | `~/.local/share/urb-tools/odin/`. Claves en el llavero | `.urb-links` en el espacio; `sensitive` en el laboratorio o el espacio | Ninguno: solo lee |
+| Pruebas | `tests/run.sh odin_ia` | `tests/run.sh links` | `tests/run.sh cross` |
+| Límites | El filtro de claves y la lista de comandos peligrosos pueden fallar. Lo aceptado corre con tu usuario | Lo ya copiado no se borra al retirar el permiso | El rastro coincide en hora y destino; no es una prueba |
+
+**Sin empezar:** AQUILES y TÁRTARO (necesita Podman probado en Kali).
 
 **Formatos compartidos:** cambia la base de BLUE (formato 2 en `main`, 3 en `feat/civilizaciones`). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
-**Integración:** revisada en WSL con las cuatro piezas juntas. Falta que MÍMIR busque en las notas y hallazgos de los laboratorios.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
 **Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio), antes de esta unión, y le gusta.
-**Pruebas (WSL sin `tshark`, 01/01/2027):** 336 de 336 en `feat/civilizaciones`, con las correcciones unidas. Las dos pruebas de sesiones que fallaban tecleaban antes de que zsh terminara de arrancar; ya esperan al prompt.
-**Siguiente paso:** subir `feat/civilizaciones`, probarla en Kali con la guía de abajo y, si el autor lo pide, llevarla a `main`.
+**Pruebas (WSL sin `tshark`, 01/01/2027):** 356 de 356 tests en `afc8381`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+**Siguiente paso:** subir `feat/sprint-2.0`, probarla en Kali con la guía de abajo y, si el autor lo pide, llevarla a `main`. Después, AQUILES.
 
 ## Guía de revisión en Kali
 
 ```bash
 git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
 git fetch origin
-git switch feat/civilizaciones && git pull
+git switch feat/sprint-2.0 && git pull
 ./install.sh
 bash tests/run.sh
 urb demo                                 # comprueba las cinco y deja abrir cada una
+# IA de ODÍN
+sudo apt install libsecret-tools         # el llavero
+urb odin ajustes                         # elige nivel Consulta y motor; la clave se pide sin mostrarla
+urb odin probar                          # responde y dice cuánto tarda
+urb red                                  # dentro: lanza algo que falle y después: odin explícame la salida anterior
+urb odin 'estoy atascado, ¿por dónde sigo?'  # enseña qué enviaría y a quién, y pregunta
+urb odin pon los bordes redondeados en RED  # antes y después; luego: urb odin deshaz
+urb odin ajustes                         # nivel Acción; pídele un paso y mira que pregunta antes de lanzarlo
+# RED y BLUE juntos (con un laboratorio y un espacio activos)
+urb blue link add <laboratorio>
+urb blue link show F-001
+urb ariadna rastro                       # en pantalla, r
+urb mimir <IP del objetivo>              # salen hallazgos y casos
+urb red lab sensitive on                 # ODÍN no debe enviar nada de él; con off se quita
 urb vulcano demo                         # la fragua: ← → cambia el número, ? ayuda
 urb theme new mio red                    # editor con vista previa; g guarda y q sale
 urb theme set mio --en red
