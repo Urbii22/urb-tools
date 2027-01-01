@@ -110,7 +110,7 @@ _odin_pick_engine() {
     while IFS=$'\x1f' read -r id name good why model where; do
         [[ -n "$where" ]] || continue
         ids+=("$id")
-        if (( good )); then items+=("$name|${G_OK} $why · los datos van a: $where"); else items+=("$name|${G_BAD} $why"); fi
+        if (( good )); then items+=("$name|${G_OK} envía a $where"); else items+=("$name|${G_BAD} $why"); fi
     done < <(_odin_ai listos)
     (( ${#ids[@]} )) || return 1
     ui_menu "ODÍN · MOTOR" "Quién contesta. Nunca se cambia solo de uno a otro" "${items[@]}" || return 1
@@ -125,8 +125,8 @@ _odin_pick_engine() {
 _odin_pick_level() {
     ui_menu "ODÍN · NIVEL" "Hasta dónde llega. El modelo nunca lanza nada por su cuenta" \
         "Apagada|Solo busca en el manual, sin IA ni red" \
-        "Consulta|Lee lo que le permitas, contesta y deja comandos escritos" \
-        "Acción|Además lanza en tu carpeta cada comando que aceptes" || return 1
+        "Consulta|Lee, contesta y deja comandos escritos" \
+        "Acción|Además lanza cada comando que aceptes" || return 1
     local -a levels=(apagada consulta accion)
     config_set AI_LEVEL "${levels[UI_CHOICE]}" || return 1
     (( UI_CHOICE == 0 )) || [[ -n "$(cfg AI_ENGINE)" ]] || _odin_pick_engine

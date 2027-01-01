@@ -266,3 +266,49 @@ test_odin_ia_screen_consult_and_action() {
     _mkeys 'echo eco-$((40+2))' Enter; _mwait 'eco-42'
     _mstop
 }
+
+test_odin_ia_screen_settings_and_change() {
+    command -v zsh >/dev/null && command -v tmux >/dev/null || return 0
+    source "$URB_HOME/tests/test_mimir.sh"
+    _istart claude-api accion; _icfg AI_ENGINE ''; _icfg AI_LEVEL apagada
+    _mstart 80 24
+    _mkeys 'odin ajustes' Enter; _mwait 'Apagada: solo el manual'
+    _mkeys Enter; _mwait 'deja comandos escritos'; _mkeys Down Down Enter
+    _mwait 'ODÍN · MOTOR'; assert_contains "$(_mscreen)" 'Anthropic (api.anthropic.com)'
+    assert_eq "$(_mscreen | awk 'length($0) > 80')" ''
+    _mkeys Enter; _mwait 'Acción: lanza lo que aceptes'; assert_contains "$(_mscreen)" 'clave en ANTHROPIC_API_KEY'
+    _mkeys Down Down Enter; _mwait 'modelo-dos'; _mkeys Down Enter;
+    _mwait 'Probar'; _mkeys q
+    assert_eq "$(_iurb config show | awk '$1 == "AI_MODEL_CLAUDE_API" {print $2}')" modelo-dos
+    _icfg AI_ENGINE local
+    _ireply 'Te propongo esto' '"ajustes":[{"clave":"god.border","valor":"double"},{"clave":"LABS_DIR","valor":"/tmp"}]'
+    _mkeys 'clear' Enter; _mkeys 'odin pon borde doble' Enter; _mwait '¿Aplicar?'
+    assert_contains "$(_mscreen)" 'GOD border'; assert_contains "$(_mscreen)" 'no es un ajuste'
+    _mkeys s Enter; _mwait 'Cambiado.'; _mwait 'Enter sale'; _mkeys Enter
+    assert_eq "$(cat "$XDG_CONFIG_HOME/urb-tools/theme-god")" odin-god
+    _mkeys 'odin deshaz' Enter; _mwait 'Deshecho'
+    assert_fail test -e "$XDG_CONFIG_HOME/urb-tools/theme-god"
+    _mstop
+}
+
+test_odin_ia_key_goes_to_the_keyring_only() {
+    local out
+    _istart deepseek; unset DEEPSEEK_API_KEY
+    # Un llavero de mentira: apunta sus argumentos aparte de lo que recibe
+    cat >"$HOME/bin/secret-tool" <<'SH'
+#!/bin/sh
+echo "$*" >>"$HOME/args"
+case "$1" in store) cat >"$HOME/llavero" ;; lookup) cat "$HOME/llavero" 2>/dev/null ;; clear) rm -f "$HOME/llavero" ;; esac
+SH
+    chmod +x "$HOME/bin/secret-tool"
+    out="$( { sleep 1; printf 'clave-pegada-9\n'; sleep 1; } | script -qfec "$URB_HOME/bin/urb --no-color odin clave deepseek" /dev/null)"
+    assert_contains "$out" 'Guardada en el llavero'
+    # script hace eco de lo que recibe antes de que se pida la clave: se mira solo lo que dice URB
+    assert_eq "$(<"$HOME/llavero")" clave-pegada-9
+    assert_not_contains "$(<"$HOME/args")" 'clave-pegada'
+    _igrant deepseek pregunta; _ireply hola
+    assert_contains "$(_iurb odin qué tal 2>/dev/null)" 'hola'
+    assert_contains "$(_isent)" 'Bearer clave-pegada-9'
+    _iurb odin clave deepseek borra >/dev/null
+    assert_contains "$(_iurb odin qué tal 2>&1)" 'falta la clave'
+}
