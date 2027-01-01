@@ -25,14 +25,31 @@ ADMIN = {"sudo", "su", "doas", "pkexec", "run0"}
 DELETE = {"rm", "rmdir", "unlink", "shred", "dd", "truncate", "wipefs", "fdisk", "parted", "mkswap"}
 RUNNERS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh", "perl", "ruby", "node", "lua", "php", "awk", "gawk", "mawk", "expect", "gdb",
            "env", "xargs", "nohup", "setsid", "timeout", "watch", "time", "nice", "stdbuf", "script", "parallel", "busybox", "eval", "exec", "ssh",
-           "docker", "podman", "make", "at", "batch", "crontab", "tmux", "screen", "osascript", "chroot", "unshare", "strace", "ltrace"}
+           "docker", "podman", "make", "socat", "vim", "vi", "nvim", "view", "ex", "ed", "emacs", "msfconsole", "java", "go", "cargo", "npx", "yarn", "pnpm",
+           "pwsh", "powershell", "nsenter", "flatpak", "snap", "gcc", "g++", "cc", "clang", "at", "batch", "crontab", "tmux", "screen", "osascript", "chroot", "unshare", "ssh-keygen", "strace", "ltrace"}
 CHANGES = {"tee", "mv", "cp", "ln", "install", "chmod", "chown", "chgrp", "kill", "pkill", "killall", "systemctl", "service", "iptables", "nft", "ip",
            "apt", "apt-get", "dpkg", "pip", "pip3", "pipx", "npm", "useradd", "usermod", "passwd", "reboot", "shutdown", "poweroff", "sed", "git", "rsync", "scp"}
+# Hablan con otra máquina: solo se lanzan si se ve que es tu objetivo
+NETWORK = {"curl", "wget", "ping", "ping6", "nmap", "masscan", "nc", "ncat", "netcat", "telnet", "ftp", "tftp", "sftp", "hydra", "medusa", "gobuster", "ffuf",
+           "feroxbuster", "dirb", "wfuzz", "nikto", "sqlmap", "whatweb", "wpscan", "traceroute", "tracepath", "smbclient", "enum4linux", "crackmapexec", "netexec", "rpcclient"}
+# Entre estos, una palabra suelta es otra máquina: curl http://objetivo otroequipo
+BARE = {"curl", "wget", "ping", "ping6", "nmap", "masscan", "nc", "ncat", "netcat", "telnet", "ftp", "tftp", "sftp", "traceroute", "tracepath", "whatweb"}
+TAKES_VALUE = re.compile(r"-[pcmtuHXebWUD]|-o[NXGAS]?|-O|--(script|script-args|top-ports|max-time|header|user|user-agent|data|request|min-rate|max-rate|output|output-document|port|cookie)")
+# Opciones con las que un programa inofensivo lanza otro. GNU acepta las largas abreviadas
+LAUNCHES = {name: re.compile(rule) for name, rule in {
+    "nc": r"-[a-zA-Z]*[ec].*|--.*exec", "ncat": r"-[a-zA-Z]*[ec].*|--.*exec", "netcat": r"-[a-zA-Z]*[ec].*|--.*exec",
+    "tar": r"--(to-|checkpoint-|use-|rsh|info|new-v).*|-[a-zA-Z]*[IF].*", "sort": r"--co.*", "zip": r"-TT.*|--unzip.*", "man": r"-[PH].*|--(pager|html).*",
+    "sqlite3": r"-cmd|\..*", "sqlmap": r"--(os-|eval).*", "tcpdump": r"-z.*", "wget": r"--use-askpass|-e.*|--execute", "ffuf": r"-input-(cmd|shell)"}.items()}
+OUTPUT = re.compile(r"-o[NXGAS]?|-O|--ou[a-z-]*")
+# -w, -c y -D solo escriben un fichero en estos
+OUTPUT_ONLY = {"tcpdump": ("-w",), "tshark": ("-w",), "curl": ("-c", "-D", "--cookie-jar", "--dump-header")}
+LISTS = {"nmap": r"-i[LR].*", "masscan": r"-iL.*|--includefile|-c|--conf", "wget": r"-[a-zA-Z]*i.*|--input.*|--config", "curl": r"-K.*|--config|--url-query", "hydra": r"-M.*", "nikto": r"-config"}
+UPLOADS = {"curl": r"-T.*|--upload-file|(-[dF]|--(data|form)[a-z-]*=?)?[^@]*=?@.+", "wget": r"--(post|body)-file"}
 SHELL_ONLY = {"cd", "export", "source", ".", "alias", "unset", "set", "history", "jobs", "fg", "bg", "ulimit", "umask"}
 URB_KEEP = {"odin", "odi", "god", "update", "config", "theme", "dashboard", "tui", "demo", "serve", "ws", "workspace", "backup", "uninstall", "palette"}
 URB_DELETE = re.compile(r"^(?:borra|borrar|delete|remove|rm|kill|olvida|reset|restore|--kill|descarta|sensitive|link)$")
 FILE_END = re.compile(r"\.(?:txt|json|jsonl|xml|log|csv|tsv|pcap|pcapng|cap|md|html?|py|sh|nmap|gnmap|conf|cfg|ya?ml|evtx|gz|zip|tar|php|js|lst|dic|sig|rule)$", re.I)
-FREE_TEXT = ("urb mimir", "urb odin", "urb tasks", "urb logs", "urb scan", "urb serve")
+FREE_TEXT = ("urb help", "urb mimir", "urb odin", "urb tasks", "urb logs", "urb scan", "urb serve")
 
 
 def split(command):
@@ -52,6 +69,8 @@ def exists(command):
     paths, route = odin.corpus(), odin.route(command)
     if route in paths:
         return ""
+    if any(p.startswith(route + " ") for p in paths):
+        return ""   # urb tasks, urb red lab: sin nada detrás enseñan lo que hay
     parts = route.split()
     while len(parts) > 2:
         last = parts.pop()
@@ -123,21 +142,43 @@ def only_written(command, folder, target=""):
             return "abre otra pantalla de URB o cambia su configuración"
         if any(URB_DELETE.match(w) for w in words[1:]):
             return "borra o cambia permisos"
+    options = [w.partition("=")[0] for w in words[1:] if w.startswith("-") or name == "sqlite3"]
+    if name in LAUNCHES and any(LAUNCHES[name].fullmatch(o) for o in options):
+        return "lanza otro programa o un intérprete"
+    for option, value in zip(words[1:], words[2:] + [""]):
+        long, _, inline = option.partition("=")
+        glued = option[2:] if re.match(r"-[oO][^-]", option) and not OUTPUT.fullmatch(option) else ""
+        value = glued or inline or value
+        if (glued or OUTPUT.fullmatch(long) or long in OUTPUT_ONLY.get(name, ())) and value and Path(folder, value).exists():
+            return f"escribiría encima de {value}"
+    if name in LISTS and any(re.fullmatch(LISTS[name], o) for o in options):
+        return "saca sus destinos de un fichero"
+    if name in UPLOADS and any(re.fullmatch(UPLOADS[name], w) and not host_in(w) for w in words[1:]):
+        return "envía un fichero tuyo"
+    aimed = False
     roots = [Path(folder).resolve(), Path("/usr/share")]
     for word in words[1:]:
-        for part in {word, word.partition("=")[2], re.sub(r"^-[A-Za-z]", "", word)}:
+        for part in {word, word.partition("=")[2], re.sub(r"^-[A-Za-z]", "", word), word.lstrip("@")}:
             if not part:
                 continue
             host = host_in(part)
             if host:
                 if not local(host) and host != target.lower():
                     return f"apunta a {host}, que no es tu objetivo" if target else f"apunta a {host} y no hay objetivo elegido"
+                aimed = True
                 continue
-            if "://" in part or not (part.startswith(("/", "..")) or "/.." in part or ("/" in part and Path(folder, part).exists())):
+            aimed = aimed or local(part)
+            # Un enlace de tu carpeta puede apuntar fuera: se mira siempre que exista
+            if "://" in part or not (part.startswith(("/", "..")) or "/.." in part or Path(folder, part).exists()):
                 continue
             path = Path(folder, part).resolve()
             if not any(path.is_relative_to(r) for r in roots):
                 return "sale de tu carpeta de trabajo"
+    for before, word in zip(words, words[1:]) if name in BARE else ():
+        if not (word.startswith("-") or TAKES_VALUE.fullmatch(before) or host_in(word) or local(word) or re.fullmatch(r"\d{1,5}(-\d{1,5})?", word)):
+            return f"no se sabe si «{word}» es otra máquina"
+    if name in NETWORK and not aimed:
+        return "no se ve que vaya contra tu objetivo"
     return ""
 
 
