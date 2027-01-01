@@ -212,7 +212,7 @@ Con la IA activada, `odin` es una conversación: le cuentas qué pasa y contesta
 | `odin probar` | Una pregunta corta: dice si el motor responde y cuánto tarda |
 | `odin --manual …` | Solo el manual, aunque la IA esté activada |
 
-**Niveles.** `Apagada` es el buscador. `Consulta` lee y contesta, y tú lanzas los comandos. `Acción` propone un paso, te enseña el comando exacto y lo lanza si dices que sí; después sigue con el resultado. Lo que lleva `sudo`, borra, escribe en un fichero, abre un intérprete o sale de tu carpeta se queda escrito para que lo lances tú. Esa lista ayuda, pero no aísla: lo que aceptas se ejecuta con tu usuario.
+**Niveles.** `Apagada` es el buscador. `Consulta` lee y contesta, y tú lanzas los comandos. `Acción` propone un paso, te enseña el comando exacto y lo lanza si dices que sí; después sigue con el resultado. Se queda escrito, para que lo lances tú, lo que lleva `sudo`, borra, escribe encima de un fichero, abre un intérprete u otro programa, sale de tu carpeta (también a través de un enlace), envía un fichero tuyo o habla con una máquina que no es claramente tu objetivo. Esa lista ayuda, pero no aísla: lo que aceptas se ejecuta con tu usuario.
 
 | Motor | Qué necesita | Dónde van tus datos |
 |---|---|---|
@@ -340,6 +340,8 @@ La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en u
 
 **Registro web.** `urb blue ingest web access.log [--host web.example]` lee los registros de Apache y Nginx (`common` y `combined`). Si la misma petición está en la captura y en el registro (IP, método, ruta y 2 segundos de margen), sale una sola vez y marcada `WEB+PCAP`.
 
+**Lo que se hace en el equipo.** De syslog salen las órdenes con `sudo`, los cambios de usuario con `su`, las cuentas creadas o borradas, los cambios de contraseña, la entrada en grupos y las tareas de `cron`. De Windows, cuentas y grupos, servicios y tareas nuevas y el borrado del registro de seguridad. Lo habitual sale resumido; lo que conviene mirar lleva `!` y su motivo. Las demás líneas se cuentan como «sin clasificar» y, si filtras por una palabra que sale en ellas, JANO te dice en cuáles.
+
 **Relojes.** Si el servidor iba adelantado o atrasado, JANO compara las peticiones que están en las dos fuentes y propone el ajuste. No lo aplica solo: se acepta con `urb jano reloj SRC-002 aplica`. La hora original no se toca y el cambio queda en `urb jano historial`.
 
 **Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
@@ -451,7 +453,8 @@ compruebes que todo sigue en su sitio.
 
 `detect run` aplica las reglas activas y `detect rules` las enseña. De fábrica solo
 está activa `windows_4625`; las demás se prueban y se activan con
-[VULCANO](#vulcano--la-fragua-de-reglas) (`urb vulcano`).
+[VULCANO](#vulcano--la-fragua-de-reglas) (`urb vulcano`). Si una regla sin activar habría saltado con
+tus datos, `detect run` lo dice y da el comando para activarla; no crea la alerta. Las que desactivas tú no se vuelven a ofrecer.
 `detect run [--threshold 5] [--window 600]` agrupa fallos Windows 4625 por IP
 en ventanas móviles de diez minutos por defecto. Los intervalos de coincidencia
 que comparten eventos se fusionan: una ejecución posterior amplía la alerta
@@ -561,7 +564,7 @@ Configuración del usuario: `~/.config/urb-tools/urb.conf`, que se superpone a `
 | `urb config path` | Rutas que usa URB-Tools |
 | `urb config init` | Crea tu fichero a partir de los valores por defecto (nunca sobrescribe) |
 | `urb config edit` | Lo abre en `$VISUAL`/`$EDITOR` (si no, `nano` o `vi`) |
-| `urb config set CLAVE VALOR` | Cambia un valor en tu fichero (escritura atómica) |
+| `urb config set CLAVE VALOR` | Cambia un valor en tu fichero (escritura atómica). Si URB no usa ese nombre, lo guarda y avisa |
 
 Claves principales (valores por defecto entre paréntesis):
 
