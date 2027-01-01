@@ -158,11 +158,16 @@ fi
 
 # Contextual commands are registered per profile, after the user's configuration.
 # A conflict leaves the existing command untouched; the full CLI remains available.
+# ¿Hay ya algo con ese nombre? $commands recorre el PATH una sola vez; whence lo
+# recorre en cada nombre que no existe, y con un PATH largo son segundos.
+_urb_taken() {
+    (( $+aliases[$1] || $+galiases[$1] || $+saliases[$1] || $+functions[$1] || $+builtins[$1] || $+commands[$1] || ${reswords[(Ie)$1]} ))
+}
 typeset -ga _urb_context_commands
 _urb_context_commands=()
 _urb_register_context_command() {
     local name="$1" subcommand="$2"
-    if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
+    if _urb_taken "$name"; then
         print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb ${URB_PROFILE} $subcommand' instead."
         return
     fi
@@ -183,7 +188,7 @@ if [[ "${URB_PROFILE:-}" == blue ]]; then
     unset _urb_context_name
 fi
 # 'sessions' en cualquier perfil: el menú de sesiones (como Ctrl+B s)
-if (( $+aliases[sessions] || $+galiases[sessions] )) || whence -w sessions >/dev/null 2>&1; then
+if _urb_taken sessions; then
     print -u2 -r -- "URB ${URB_PROFILE:u}: 'sessions' already exists; use 'urb sessions menu' or Ctrl+B s instead."
 else
     sessions() { "${URB_HOME}/bin/urb" sessions popup "" "" "$PWD"; }
@@ -214,7 +219,7 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     }
     _urb_register_tool() {
         local name="$1" id="$2" quiet="${3:-}"
-        if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
+        if _urb_taken "$name"; then
             [[ -n "$quiet" ]] || print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb $id' instead."
             return
         fi
@@ -264,7 +269,7 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
         }
     fi
 fi
-unfunction _urb_register_context_command
+unfunction _urb_register_context_command _urb_taken
 
 # --- 4. Autocompletado de 'urb' (GOD y RED) -------------------------------------------------
 # Ligero: listas fijas y lectura directa de los índices del laboratorio
