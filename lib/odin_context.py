@@ -252,7 +252,7 @@ def history(question):
     words = [w for w in re.findall(r"[\w.-]{3,}", question) if odin.tokens(w) and not re.fullmatch(r"(otra|ultima|vez|lance|use|aquel|comando|orden|hice)", odin.fold(w))]
     rows = {}
     for word in words[:6]:
-        for row in mimir.search(word)[0][:8]:
+        for row in mimir.search(word, False)[0][:8]:
             rows[row["ref"]] = row
     if not rows:
         raise Denied("MÍMIR no recuerda nada de eso")

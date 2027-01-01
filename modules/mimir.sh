@@ -9,8 +9,9 @@ mimir_help() {
 urb mimir [texto] — MÍMIR · Memoria (también: urb god recall, urb mim)
 
   Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas
-  y en tus tareas. Sin texto enseña lo más reciente. Dentro de GOD, RED o BLUE
-  basta con: mimir [texto]
+  y en tus tareas. También encuentra hallazgos de RED y casos de BLUE, con las
+  IP exactas; lo sensible solo sale estando dentro. Sin texto enseña lo más
+  reciente. Dentro de GOD, RED o BLUE basta con: mimir [texto]
 
   mimir ffmpeg            Abre la pantalla con los resultados
   mimir --texto ffmpeg    Lista en texto, sin pantalla (-n N: cuántos, 50)
@@ -35,7 +36,7 @@ EOF
 _mim_py() {
     local py
     py="$(svc_python)" || { msg_err "MÍMIR necesita python3 (sudo apt install python3)."; return 127; }
-    "$py" -B "$URB_HOME/lib/mimir.py" "$@"
+    URB_LABS_ROOT="$(urb_labs_dir)" URB_BLUE_ROOT="$(cfg BLUE_DIR '~/urb-blue')" "$py" -B "$URB_HOME/lib/mimir.py" "$@"
 }
 
 _mim_load() {
@@ -65,7 +66,7 @@ _mim_draw() {
     inner=$(( w - 4 )); h=$(( UI_ROWS - 5 )); visible=$(( h - 2 ))
     (( w >= 60 )) && whenw=16
     (( w >= 76 )) && placew=$(( w / 5 ))
-    textw=$(( inner - 13 - whenw - placew ))
+    textw=$(( inner - 14 - whenw - placew ))
     (( MIM_SEL >= visible )) && first=$(( MIM_SEL - visible + 1 ))
     count="${MIM_TOTAL} resultados"; (( MIM_TOTAL == 1 )) && count="1 resultado"
     (( MIM_TOTAL > n )) && count="${n} de ${MIM_TOTAL}: concreta la búsqueda"
@@ -86,7 +87,7 @@ _mim_draw() {
             *) mark=" " col="$T_DIM" ;;
         esac
         line=" "; [[ "${MIM_FAV[i]}" == 1 ]] && line="*"
-        ui_fit part "${MIM_KIND[i]}" 8; line+=" $part"
+        ui_fit part "${MIM_KIND[i]}" 9; line+=" $part"
         ui_fit part "${MIM_TEXT[i]}" "$textw"; line+="$part "
         if (( placew )); then ui_fit part "${MIM_PLACE[i]}" $(( placew - 1 )); line+="$part "; fi
         if (( whenw )); then ui_fit part "${MIM_WHEN[i]}" $(( whenw - 1 )); line+="$part "; fi
@@ -175,7 +176,7 @@ _mim_screen() {
                 else _mim_show "$ref"; fi ;;
             i|I|f|F|x|X)
                 if [[ "$ref" != M-* ]]; then
-                    MIM_NOTE="Eso vale para comandos. Las notas y tareas se gestionan en urb productivity."
+                    MIM_NOTE="Eso vale para comandos. Lo demás se cambia en su sitio: PRODUCTIVITY, RED o BLUE."
                     continue
                 fi
                 case "$UI_KEY" in
