@@ -49,7 +49,7 @@ urb logs ssh :: accesos e intentos fallidos por SSH en este equipo
 urb logs errors :: errores del sistema en este equipo
 urb logs search <texto> :: busca un texto en los registros de este equipo
 urb serve [--port N] [--dir carpeta] [--bind IP] :: comparte una carpeta por HTTP para descargar ficheros desde otra máquina
-urb layout [N] :: abre una pestaña dividida en varias terminales a la vez, de 2 a 9 paneles
+urb layout [N] [ventanas] :: abre una pestaña dividida en varias terminales a la vez, de 2 a 9 paneles; las ventanas se dicen por su nombre: urb layout god red blue
 urb layout add <god|red|blue|claude|codex> :: añade otra terminal a la pestaña actual
 urb layout show <N> :: enseña la configuración de una división en paneles
 urb layout edit <N> :: cambia qué abre cada panel
@@ -109,7 +109,7 @@ urb red recon scripts :: escaneo con los scripts de nmap
 urb red recon os :: detecta el sistema operativo del objetivo
 urb red recon udp :: escaneo de puertos UDP
 urb red recon slow :: escaneo lento, con menos carga para el objetivo
-urb red recon web :: recorre la web del objetivo: páginas, enlaces y formularios
+urb red recon web [--links] [--wordlist fichero] :: busca directorios y páginas en la web del objetivo, con enlaces y gobuster, y sus formularios
 urb scan <objetivo> [--profile quick] :: escanea una IP con nmap sin necesidad de laboratorio
 urb scan profiles :: perfiles de escaneo disponibles
 urb scan results :: resultados de escaneos hechos sin laboratorio
@@ -127,6 +127,7 @@ urb red findings note <F-001> "<texto>" :: añade una nota a un hallazgo
 urb red findings evidence <F-001> <fichero> :: adjunta un fichero o imagen como prueba de un hallazgo
 urb red findings link <F-001> --service <host:puerto/tcp> :: relaciona un hallazgo con el servicio afectado
 urb red findings unlink <F-001> --service <host:puerto/tcp> :: quita la relación entre un hallazgo y un servicio
+urb red flags [NOMBRE] :: busca flags de CTF en los ficheros del laboratorio
 urb red notes :: notas generales del laboratorio
 urb red notes add "<texto>" :: añade una nota general al laboratorio, sin relación con una prueba concreta
 urb red notes edit :: abre las notas del laboratorio en un editor

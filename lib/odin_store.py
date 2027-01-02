@@ -110,6 +110,7 @@ def erase(scope):
 
 
 # --- Permisos de envío ---------------------------------------------------------------------
+# Se pide una vez por laboratorio y destino, y vale para todos estos datos
 KINDS = {"pregunta": "tus preguntas, el manual y el estado", "salida": "salidas de la terminal", "datos": "hallazgos, escaneos y casos",
          "historial": "comandos de MÍMIR", "charla": "la conversación anterior"}
 

@@ -205,6 +205,10 @@ class Reader:
                 # Con la lista sola no se sabe qué ha cambiado: va también la comparación de los dos últimos
                 last = sorted(set(re.findall(r"^\s*(S-\d+)\b", text, re.M)), key=lambda s: int(s[2:]))[-2:]
                 text += self.compare(last) if len(last) == 2 else ""
+            if name == "casos":
+                # La lista solo trae títulos: lo que has averiguado está en las notas de los abiertos
+                for ident in re.findall(r"^(C-\d+) \| (?!closed)", text, re.M)[-3:]:
+                    text += "\n" + self.urb("blue", "cases", "show", ident, kind="blue")[0]
             return Piece("datos", f"{name} de {Path(origin[1]).name}", text, origin)
         if name.startswith("manual:"):
             return manual_for(name[7:])
@@ -340,6 +344,8 @@ def guess(question, scope):
         wanted.append("escaneos")
     if STUCK.search(text):
         wanted += ["mapa", "hallazgos"] if scope.kind == "red" else ["alertas", "casos"] if scope.kind == "blue" else []
+    if scope.kind == "blue" and re.search(r"\b(casos?|ataques?|atacantes?|atacad[oa]s?|atacaron|intrus\w+|incidentes?|inyecci\w+)\b", text):
+        wanted.append("casos")
     if PAST.search(text):
         wanted.append("historial")
     return list(dict.fromkeys(wanted))

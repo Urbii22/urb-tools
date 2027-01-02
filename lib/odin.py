@@ -21,7 +21,7 @@ unos y ya yo urb odin forma manera necesito saber puede quisiera gustaria hago h
 IDS = {"F": "urb red findings show {}", "S": "urb red scans show {}", "E": "urb blue events show {}",
        "A": "urb blue alerts show {}", "C": "urb blue cases show {}"}
 ID_LABEL = {"F": "Hallazgo de RED", "S": "Escaneo de RED", "E": "Evento de BLUE", "A": "Alerta de BLUE", "C": "Caso de BLUE"}
-RED = {"lab", "target", "status", "recon", "findings", "notes", "scans", "services", "report"}
+RED = {"lab", "target", "status", "recon", "findings", "flags", "notes", "scans", "services", "report"}
 BLUE = {"workspace", "ingest", "sources", "events", "detect", "alerts", "cases"}
 
 
@@ -119,6 +119,8 @@ def route(command):
         if not re.fullmatch(r"[a-z][a-z-]*", word):
             break
         words.append({"ws": "workspace", "task": "tasks", "man": "manual", "tui": "dashboard", "mim": "mimir"}.get(word, word))
+    if words[1:2] == ["layout"] and words[2:3] and words[2] not in ("add", "show", "edit", "reset"):
+        return "urb layout"   # urb layout god red: lo que sigue son ventanas
     option = re.match(r"urb \w+ (--[a-z-]+)", command)
     if len(words) == 2 and option:
         return f"{' '.join(words)} {option[1]}"   # urb red --kill no es urb red

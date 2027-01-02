@@ -182,6 +182,22 @@ def only_written(command, folder, target=""):
     return ""
 
 
+# Órdenes de URB que solo enseñan lo guardado: ni escriben, ni envían nada a la red
+SHOWS = re.compile(r"urb (?:help(?: [a-z]+)*|about|doctor lab|ariadna (?:--texto|--todo|caminos|rastro|[PSFW]-\d+)|vulcano --texto"
+                   r"|jano (?:--texto(?: --todo)?|historial|H-\d+(?: --todo)?)"
+                   r"|red (?:status|flags|target show|lab (?:list|path)|notes|services(?: list)?(?: --all)?|services show \d{1,5}(?:/(?:tcp|udp))?"
+                   r"|scans(?: list)?|scans show (?:latest|S-\d+)|scans diff S-\d+ S-\d+|findings(?: list)?|findings show F-\d+|report preview(?: --map)?)"
+                   r"|blue (?:status|sources|detect rules|events(?: --limit \d+)?|events show E-\d+|iocs(?: list)?|link(?: list)?"
+                   r"|alerts(?: list)?|alerts show A-\d+|cases(?: list)?|cases show C-\d+))")
+LOOKS = {"ls", "pwd", "whoami", "id", "uname", "cat", "head", "tail", "wc", "grep", "stat"}
+
+
+def only_reads(command):
+    """¿Solo mira? Se pregunta después de only_written, que ya descarta lo demás."""
+    words = split(command)
+    return bool(words) and (words[0] in LOOKS or bool(SHOWS.fullmatch(" ".join(words))))
+
+
 def run(command, folder):
     """Lanza el comando en una terminal propia: lo ves, puedes responder y se guarda la salida."""
     words = split(command)

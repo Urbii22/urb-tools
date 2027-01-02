@@ -268,11 +268,14 @@ test_odin_ia_screen_consult_and_action() {
     _mkeys C-u
     # Nivel Acción: confirma, lanza, y sigue con el resultado
     _icfg AI_LEVEL accion; _icfg AI_ENGINE local; rm "$HOME/motor/respuestas" "$HOME/motor/contador" "$HOME/motor/recibido"
-    _ireply 'Mira la carpeta' '"comandos":[{"comando":"uname -s","para":"saber el sistema"}]'
+    _ireply 'Mira la carpeta' '"comandos":[{"comando":"mkdir nueva","para":"tener sitio"}]'
+    _ireply 'Ya está' '"comandos":[{"comando":"uname -s","para":"saber el sistema"}]'
     _ireply 'Es un Linux' '"comandos":[{"comando":"sudo id","para":"ser root"}]'
     _mkeys 'clear' Enter; _mkeys 'odin qué sistema es' Enter; _mwait 'Mira la carpeta'; _mwait 'Enter sale'
     _mkeys 1 Enter; _mwait '¿Lo lanzo?'; _mkeys s Enter
-    _mwait 'Terminado con código 0'; _mwait 'Es un Linux'; _mwait 'sudo id'
+    _mwait 'Terminado con código 0'; _mwait 'Ya está'; _mwait 'Enter sale'
+    # Lo que solo mira, al elegirlo se lanza sin otra pregunta
+    _mkeys 'clear' C-u 1 Enter; _mwait 'Es un Linux'; assert_not_contains "$(_mscreen | tail -n 12)" '¿Lo lanzo?'; _mwait 'sudo id'
     assert_contains "$(_isent | tail -n 1)" 'salida de «uname -s» (código 0)'
     _mwait 'Enter sale'; _mkeys 1 Enter; _mwait 'permisos de administrador'; _mwait '➤ sudo id'
     _mkeys C-u; _mkeys 'odin' Enter; _mwait 'Lo último'; _mkeys Enter
@@ -403,4 +406,34 @@ test_odin_ia_ctrl_c_gives_the_cursor_back() {
         _mkeys clear Enter; sleep .3
     done
     _mstop
+}
+
+test_odin_ia_reads_without_asking_and_grants_once() {
+    local out
+    out="$(URB_HOME="$URB_HOME" python3 -B - <<'P'
+import os, sys
+sys.path.insert(0, os.environ["URB_HOME"] + "/lib")
+import odin_act as a, odin_store as s
+for c in ("urb red status", "urb red findings show F-001", "urb blue cases show C-001", "ls", "cat notas.txt", "urb jano --texto"):
+    assert a.only_reads(c), c
+for c in ("urb red findings add x", "urb red notes add x", "urb red recon web", "urb red recon quick", "nmap 10.0.0.1", "urb jano marca H-001", "urb blue cases new x",
+          "curl http://10.0.0.1", "urb red report generate", "urb red services refresh", "urb blue detect run", "tar cf x y", ""):
+    assert not a.only_reads(c), c
+# Aunque solo lea, lo que sale de la carpeta o encadena órdenes sigue sin lanzarse
+assert a.only_written("cat /etc/passwd", "/tmp") and a.only_written("ls; id", "/tmp")
+print("bien")
+P
+)"
+    assert_eq "$out" bien
+}
+
+test_odin_ia_open_case_notes_travel_with_the_list() {
+    _istart claude-api; _iurb blue workspace new caso >/dev/null; cd "$HOME" || return
+    _iurb blue cases new 'Ataque web' >/dev/null; _iurb blue cases note C-001 'Inyección en tracertool.cgi' >/dev/null
+    _iurb blue cases new 'Viejo' >/dev/null; _iurb blue cases note C-002 'nota antigua' >/dev/null; _iurb blue cases close C-002 >/dev/null
+    export URB_PROFILE=blue; _ireply 'Hubo una inyección'
+    _igrant claude-api pregunta datos charla
+    _iurb odin 'hubo otros ataques a la web' >/dev/null 2>&1
+    assert_contains "$(_isent)" 'tracertool.cgi'; assert_not_contains "$(_isent)" 'nota antigua'
+    unset URB_PROFILE
 }

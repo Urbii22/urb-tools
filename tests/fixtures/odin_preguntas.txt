@@ -59,5 +59,6 @@ quién ha intentado entrar en el servidor|^urb (logs|jano)
 guardar mis cosas antes de formatear|^urb backup
 cerrar una sesión|^urb sessions kill
 buscar formularios en una web|^urb red recon web
+quiero hacer un escaneo de directorio web en el puerto 80 como era el comando|^urb red recon web
 ver los errores del sistema|^urb logs
 recuperar una copia|^urb backup restore

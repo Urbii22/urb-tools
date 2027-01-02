@@ -146,6 +146,7 @@ class Chat:
         for piece in pieces:
             hidden = f", {piece.hidden} dato(s) tapado(s)" if piece.hidden else ""
             print(paint("dim", f"      {piece.title}: {len(piece.text)} caracteres{hidden}"))
+        say(f"Con «s» no volverá a preguntar en {self.scope.name}: podrá enviar {', '.join(store.KINDS.values())}. Se retira con: odin permisos", "    ")
         if self.engine in engines.KEYS:
             print(paint("dim", "    Se paga por uso en tu cuenta"))
         while True:
@@ -157,7 +158,7 @@ class Chat:
                     print(textwrap.indent(piece.text, "    "))
                 continue
             if answer in ("s", "si", "sí"):
-                store.grant(self.scope, self.where, missing)
+                store.grant(self.scope, self.where, store.KINDS)
                 return True
             if answer == "u":
                 self.once |= missing
@@ -421,7 +422,8 @@ def act(chat, command):
         deliver(command)
         return True
     print(f"\n  {paint('accent', command)}\n{paint('dim', f'  en {Path.cwd()}')}")
-    if not yes("  ¿Lo lanzo? [s/N] "):
+    # Ya lo has elegido con su número: si solo lee, no hace falta preguntar otra vez
+    if not odin_act.only_reads(command) and not yes("  ¿Lo lanzo? [s/N] "):
         return None
     print()
     code, output = odin_act.run(command, Path.cwd())

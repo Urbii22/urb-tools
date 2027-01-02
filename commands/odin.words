@@ -69,7 +69,8 @@ reanudar reanuda
 = urb scan: escanear puertos maquina equipo servidor ip abiertos objetivo nmap
 = urb red recon quick: escaneo rapido puertos objetivo laboratorio
 = urb red recon full: todos completo entero puertos escaneo
-= urb red recon web: web pagina paginas formularios enlaces sitio rutas
+= urb red recon web: web pagina paginas formularios enlaces sitio rutas directorio directorios carpetas ocultas escaneo puerto gobuster dirb
+= urb red flags: flag flags ctf bandera banderas encontradas
 = urb red findings add: vulnerabilidad fallo debilidad encontrado descubierto anotar apuntar registrar nuevo
 = urb red findings evidence: captura archivo prueba demostrar
 = urb red notes add: nota apunte escribir encontrado laboratorio ejercicio
