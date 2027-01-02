@@ -227,3 +227,59 @@ test_red_recon_warns_outside_scope_without_blocking() {
     assert_contains "$out" 'No se ha podido comprobar el alcance'
     assert_contains "$out" 'Command  nmap'
 }
+
+# gobuster de mentira: contesta como la 3.8 y apunta con qué lo llaman
+_gobuster() {
+    mkdir -p "$HOME/gb"; printf 'admin\nayuda\n' >"$HOME/lista.txt"
+    cat >"$HOME/gb/gobuster" <<'G'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$HOME/gb/calls"
+if [[ -f "$HOME/gb/comodin" && "$*" != *--exclude-length* ]]; then
+    echo 'Error: the server returns a status code that matches the provided options for non existing urls. http://x/y => 200 (Length: 12). To continue please exclude the status code or the length' >&2; exit 1
+fi
+printf '.htaccess            (Status: 403) [Size: 218]\n'
+printf '\e[32moculta\e[0m              (Status: 200) [Size: 26]\n'
+printf '/secreto             (Status: 301) [Size: 235] [--> http://10.0.0.1/secreto/]\n'
+printf 'privado              (Status: 403) [Size: 20]\nlogout               (Status: 200) [Size: 2]\n'
+G
+    chmod +x "$HOME/gb/gobuster"; export PATH="$HOME/gb:$PATH"
+}
+
+test_recon_web_also_tries_names_with_gobuster() {
+    _newlab; _gobuster; _web '<a href="/login">x</a>'
+    _scan 0 "127.0.0.1|tcp|${WEB_PORT}|open|http|Server|"
+    local out; out="$(_URB red recon web --wordlist "$HOME/lista.txt" --threads 4 --dry-run)"
+    assert_contains "$out" "gobuster dir -u http://127.0.0.1:${WEB_PORT}/ -w $HOME/lista.txt -t 4"
+    assert_fail test -e "$HOME/gb/calls"
+    mkdir -p "$HOME/.config/urb-tools"
+    printf 'WEB_WORDLIST="%s"\nWEB_THREADS="3"\n' "$HOME/lista.txt" >>"$HOME/.config/urb-tools/urb.conf"
+    out="$(_URB red recon web --rate 20)"
+    # Enseña la orden exacta, con la lista y la velocidad de la configuración
+    assert_contains "$out" "\$ gobuster dir -u http://127.0.0.1:${WEB_PORT}/ -w $HOME/lista.txt -t 3 -q --no-progress"
+    assert_contains "$out" '301  /secreto  → /secreto/'
+    assert_not_contains "$out" '.htaccess'
+    out="$(_ari --texto)"
+    assert_contains "$out" '/privado  pide permiso (403)'; assert_contains "$out" '/login  formulario'; assert_contains "$out" '/oculta'
+    # Lo que parece cerrar la sesión no se vuelve a abrir
+    assert_not_contains "$(cat "$HOME/hits")" 'logout'
+    # Solo enlaces, si se pide
+    : >"$HOME/gb/calls"; _URB red recon web --links --rate 20 >/dev/null; assert_eq "$(cat "$HOME/gb/calls")" ''
+    assert_status 2 _URB red recon web --links --threads 3
+    assert_status 1 _URB red recon web --wordlist /no/existe
+    # Una web que contesta 200 a todo: se repite sin esas respuestas
+    touch "$HOME/gb/comodin"; out="$(_URB red recon web --rate 20 2>&1)"
+    assert_contains "$out" '--exclude-length 12'; assert_contains "$out" '/oculta'
+    # Fuera del alcance no se lanza
+    : >"$HOME/gb/calls"; _ari alcance --permitir 10.0.0.0/8 >/dev/null
+    assert_status 1 _URB red recon web; assert_eq "$(cat "$HOME/gb/calls")" ''
+    _web_stop
+}
+
+test_recon_web_says_when_little_was_found() {
+    _newlab; _web 'nada que ver'
+    _scan 0 "127.0.0.1|tcp|${WEB_PORT}|open|http|Server|"
+    local out; out="$(PATH=/usr/bin:/bin _URB red recon web)"; _web_stop
+    assert_contains "$out" 'W-001  1 página, 0 formularios, completo'
+    assert_contains "$out" 'Ha salido poco'
+    assert_contains "$out" 'sudo apt install gobuster'
+}

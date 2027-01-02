@@ -11,6 +11,7 @@ PAGES = {
     "/upload": (200, '<form><input type="file" name="fichero">'),
     "/admin": (403, "no"),
     "/ayuda": (200, "texto"),
+    "/oculta": (200, "nadie la enlaza"),
 }
 
 

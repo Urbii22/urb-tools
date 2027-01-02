@@ -369,24 +369,32 @@ ariadna_main() {
     return "${PIPESTATUS[0]}"
 }
 
-# urb red recon web: páginas enlazadas desde los servicios web del objetivo
+# urb red recon web: páginas de los servicios web del objetivo, enlazadas o de una lista
 red_recon_web() {
-    local py rc
+    local py rc links=0 words="" threads=""
     local -a opt=()
     while (( $# )); do
         case "$1" in
-            --port|--pages|--rate)
+            --port|--pages|--rate|--threads)
                 [[ "${2:-}" =~ ^[1-9][0-9]{0,4}$ ]] || { msg_err "$1 necesita un número"; return 2; }
                 case "$1" in
                     --port)  (( $2 <= 65535 )) || { msg_err "Puerto no válido: $2"; return 2; } ;;
                     --pages) (( $2 <= 200 )) || { msg_err "--pages admite hasta 200"; return 2; } ;;
+                    --threads) (( $2 <= 50 )) || { msg_err "--threads admite hasta 50"; return 2; }; threads="$2" ;;
                     --rate)  (( $2 <= 20 )) || { msg_err "--rate admite hasta 20 por segundo"; return 2; } ;;
                 esac
-                opt+=("$1=$2"); shift 2 ;;
+                [[ "$1" == --threads ]] || opt+=("$1=$2")
+                shift 2 ;;
+            --wordlist) [[ -n "${2:-}" ]] || { msg_err "--wordlist necesita un fichero"; return 2; }; words="$2"; shift 2 ;;
+            --links) links=1; opt+=(--links); shift ;;
             --dry-run) opt+=(--dry-run); shift ;;
-            *) msg_err "Unknown option: $1"; msg_dim "    Usage: urb red recon web [--port N] [--pages N] [--rate N] [--dry-run]"; return 2 ;;
+            *) msg_err "Unknown option: $1"; msg_dim "    Usage: urb red recon web [--port N] [--links] [--wordlist FILE] [--threads N] [--pages N] [--rate N] [--dry-run]"; return 2 ;;
         esac
     done
+    (( links )) && [[ -n "$words$threads" ]] && { msg_err "--links no usa ninguna lista: quita --wordlist y --threads"; return 2; }
+    words="${words:-$(cfg WEB_WORDLIST "")}"; threads="${threads:-$(cfg WEB_THREADS 10)}"
+    [[ "$threads" =~ ^[1-9][0-9]?$ ]] && (( threads <= 50 )) || { msg_err "WEB_THREADS va de 1 a 50: ${threads}"; return 2; }
+    opt+=("--threads=$threads"); [[ -n "$words" ]] && opt+=("--wordlist=$words")
     _red_require_lab || return 1
     py="$(svc_python)" || { msg_err "python3 is required for recon web (sudo apt install python3)"; return 127; }
     lab_target_read "$LAB_ROOT" || { msg_err "${LAB_ERR}"; return 1; }

@@ -342,6 +342,8 @@ La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en u
 
 **Lo que se hace en el equipo.** De syslog salen las órdenes con `sudo`, los cambios de usuario con `su`, las cuentas creadas o borradas, los cambios de contraseña, la entrada en grupos y las tareas de `cron`. De Windows, cuentas y grupos, servicios y tareas nuevas y el borrado del registro de seguridad. Lo habitual sale resumido; lo que conviene mirar lleva `!` y su motivo. Las demás líneas se cuentan como «sin clasificar» y, si filtras por una palabra que sale en ellas, JANO te dice en cuáles.
 
+**La web y la captura.** Si una petición lleva una orden o la ruta de un fichero del sistema dentro de un parámetro, el hecho sale con `!` y su motivo; se guarda solo esa señal, nunca el valor. Lo que un escáner pide a muchas páginas va en un único hecho. El SSH se reconoce por su saludo, aunque no esté en el puerto 22, y la entrada anónima por FTP sube al resumen. Las fuentes importadas con una versión anterior no tienen estas señales: impórtalas en un espacio nuevo.
+
 **Relojes.** Si el servidor iba adelantado o atrasado, JANO compara las peticiones que están en las dos fuentes y propone el ajuste. No lo aplica solo: se acepta con `urb jano reloj SRC-002 aplica`. La hora original no se toca y el cambio queda en `urb jano historial`.
 
 **Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
@@ -828,11 +830,13 @@ Escaneo nmap con perfiles, progreso **real** (el que informa nmap) y resultados 
 - **`--target`** se usa solo en esa ejecución: no cambia el objetivo guardado.
 - **Errores:** sin laboratorio o sin objetivo → `1`; objetivo inválido → `2`.
 
-### `urb red recon web [--port N] [--pages N] [--rate N] [--dry-run]`
-Abre la portada de los servicios web del objetivo y sigue sus enlaces. Apunta páginas, formularios y tecnología para el mapa de [ARIADNA](#ariadna--el-mapa-de-la-auditoría).
+### `urb red recon web [--port N] [--links] [--wordlist FICHERO] [--threads N] [--pages N] [--rate N] [--dry-run]`
+Busca las páginas de los servicios web del objetivo: sigue los enlaces desde la portada y prueba nombres corrientes con gobuster. Apunta páginas, formularios y tecnología para el mapa de [ARIADNA](#ariadna--el-mapa-de-la-auditoría).
 
-- **Solo mira.** Hace peticiones `GET` al objetivo del laboratorio, en el mismo equipo y puerto. No envía formularios, no inicia sesión y no prueba rutas que no estén enlazadas. Lo que parece cerrar la sesión o borrar algo se apunta sin abrirlo.
-- **Topes.** 50 páginas por servicio (`--pages`, hasta 200), 5 peticiones por segundo (`--rate`, hasta 20) y 2 minutos.
+- **También lo que no está enlazado.** Si están `gobuster` y `common.txt` (`sudo apt install gobuster dirb`), prueba además los nombres de esa lista, unas 4600 peticiones por servicio, y enseña la orden exacta. Sin ellos, sigue solo los enlaces y lo dice. `--links` no prueba nombres.
+- **Lista y velocidad.** `--wordlist FICHERO` y `--threads N` (10 de fábrica, hasta 50) valen para esa vez. `WEB_WORDLIST` y `WEB_THREADS`, en `urb config`, para siempre.
+- **Solo mira.** Hace peticiones `GET` al objetivo del laboratorio, en el mismo equipo y puerto. No envía formularios y no inicia sesión. Lo que parece cerrar la sesión o borrar algo se apunta sin abrirlo.
+- **Topes.** 50 páginas por servicio (`--pages`, hasta 200), 5 peticiones por segundo (`--rate`, hasta 20) y 2 minutos al seguir enlaces; 15 minutos con gobuster.
 - **Qué servicios.** Los que nmap vio como web. `--port N` elige uno, aunque nmap no lo haya visto. `--dry-run` enseña qué haría sin enviar nada.
 - **Alcance.** Se niega si el permiso terminó o si la IP queda fuera. Para una dirección pública hay que apuntar antes quién lo autoriza.
 - **Dónde.** `<lab>/scans/web/W-001.json`. Guarda los nombres de los parámetros, nunca sus valores.

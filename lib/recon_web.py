@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""recon web: las páginas y formularios enlazados desde la portada de un servicio.
+"""recon web: las páginas y formularios de un servicio, enlazados o no.
 
-Solo peticiones GET al objetivo del laboratorio, con tope de páginas, de
-velocidad y de tiempo. No envía formularios, no inicia sesión, no prueba rutas
-que no estén enlazadas y no sale del equipo y puerto de partida.
+Sigue los enlaces desde la portada y, si está gobuster, prueba también los
+nombres de una lista. Solo peticiones GET al objetivo del laboratorio, con tope
+de páginas, de velocidad y de tiempo. No envía formularios, no inicia sesión y
+no sale del equipo y puerto de partida.
 """
 import argparse
 import http.client
@@ -11,9 +12,15 @@ import ipaddress
 import json
 import os
 import re
+import shlex
+import shutil
+import signal
 import socket
 import ssl
+import subprocess
 import sys
+import tempfile
+import threading
 import time
 from html.parser import HTMLParser
 from pathlib import Path
@@ -26,6 +33,10 @@ MAX_BODY = 512 * 1024
 MAX_FOUND = 1000
 TIMEOUT = 5
 DEADLINE = 120
+SEARCH_DEADLINE = 900
+LISTS = ("/usr/share/wordlists/dirb/common.txt", "/usr/share/dirb/wordlists/common.txt", "/usr/share/seclists/Discovery/Web-Content/common.txt")
+BIGGER = ("/usr/share/wordlists/dirbuster/directory-list-2.3-medium.txt", "/usr/share/wordlists/dirb/big.txt")
+LINE = re.compile(r"^/?(\S*)\s+\(Status: (\d{3})\)(?:\s+\[Size: \d+\])?(?:\s+\[--> (\S+)\])?")
 # Un GET a estas rutas puede cerrar la sesión o cambiar algo: se apuntan, no se abren
 RISKY = re.compile(r"log[-_]?(?:out|off)|sign[-_]?(?:out|off)|salir|cerrar|delete|remove|borrar|eliminar|destroy|"
                    r"drop|reset|install|shutdown|reboot|unsubscribe", re.I)
@@ -108,7 +119,7 @@ def key_of(parts):
     return clean(path, 200), sorted({clean(k, 60) for k, _ in parse_qsl(parts.query, keep_blank_values=True)})[:20]
 
 
-def crawl(result, address, name, port, max_pages, rate, deadline):
+def crawl(result, address, name, port, max_pages, rate, deadline, seeds=()):
     own = (name.lower(), port)
     pages, queue, tech, others = {}, ["/"], [], []
     tls = port in (443, 8443, 9443)
@@ -147,6 +158,14 @@ def crawl(result, address, name, port, max_pages, rate, deadline):
     result.update(pages=[], tech=tech, names=others)
     pages[("/", ())] = {"path": "/", "params": [], "visited": False, "forms": []}
     queue[0] = ("/", ("/", ()))
+    root = f"http://{f'[{name}]' if ':' in name else name}:{port}/"
+    for path, code in seeds:
+        # Lo que ya contestó con una página se abre para leer sus enlaces y formularios
+        if code < 400:
+            note(root + quote(path.lstrip("/"), safe="/%:@!$&'()*+,;=~-._"))
+        ident = (clean("/" + path.lstrip("/"), 200), ())
+        page = pages.setdefault(ident, {"path": ident[0], "params": [], "visited": False, "forms": []})
+        page.update(code=code, visited=True, found="gobuster")
     asked, following, status = 0, 0.0, "completo"
     try:
         while queue:
@@ -231,6 +250,98 @@ def crawl(result, address, name, port, max_pages, rate, deadline):
     result.update(tls=tls, requests=asked, status=status, tech=tech, names=others)
 
 
+# --- Nombres de una lista, con gobuster --------------------------------------------------
+def count(number, one, many):
+    return f"{number} {one if number == 1 else many}"
+
+
+def wordlist(chosen):
+    """La lista que se va a usar, o '' si no hay ninguna de las conocidas."""
+    if chosen:
+        path = Path(chosen).expanduser()
+        if not path.is_file() or not os.access(path, os.R_OK):
+            raise Problem(f"No se puede leer la lista {clean(chosen)}.")
+        return str(path.resolve())
+    return next((path for path in LISTS if os.access(path, os.R_OK)), "")
+
+
+def is_tls(address, name, port):
+    """¿Habla cifrado? Se pregunta por la portada, como hará después la lectura."""
+    order = (True, False) if port in (443, 8443, 9443) else (False, True)
+    for tls in order:
+        try:
+            response, body, _ = fetch(address, name, port, tls, "/", time.monotonic() + 2 * TIMEOUT)
+        except (OSError, http.client.HTTPException, ValueError):
+            continue
+        if tls or not (response.status == 400 and b"HTTPS" in body.upper()):
+            return tls
+    return None
+
+
+def command(name, port, tls, words, threads, *extra):
+    url = f"{'https' if tls else 'http'}://{f'[{name}]' if ':' in name else name}:{port}/"
+    return ["gobuster", "dir", "-u", url, "-w", words, "-t", str(threads), "-q", "--no-progress", *(["-k"] if tls else []), *extra]
+
+
+def search(words):
+    """Lanza gobuster y enseña lo que encuentra. ([(ruta, código)], estado, error)."""
+    found, late = [], threading.Event()
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors, start_new_session=True)
+
+        def stop():
+            late.set()
+            process.terminate()
+        timer = threading.Timer(SEARCH_DEADLINE, stop)
+        timer.start()
+        status = "completo"
+        try:
+            for raw in process.stdout:
+                match = LINE.match(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw.decode("utf-8", "replace")).strip())
+                # Apache niega siempre .htaccess y compañía: no dice nada de esta web
+                if not match or match[1].startswith(".ht") and match[2] == "403" or len(found) >= MAX_FOUND:
+                    continue
+                path, code = "/" + clean(match[1], 200), int(match[2])
+                found.append((path, code))
+                if len(found) <= 40:
+                    where = clean(urlsplit(match[3]).path, 100) if match[3] else ""
+                    print(f"    {code}  {path}" + (f"  → {where}" if where else ""), flush=True)
+            code = process.wait()
+        except KeyboardInterrupt:
+            status, code = "interrumpido", 0
+        finally:
+            timer.cancel()
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+                process.wait()
+            process.stdout.close()
+        if late.is_set():
+            return found, "tope de tiempo", ""
+        errors.seek(0)
+        text = errors.read(4000).decode("utf-8", "replace")
+    return found, status, clean(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", text), 300) or f"código {code}" if code else ""
+
+
+def directories(address, name, port, words, threads):
+    """Lo que encuentra gobuster en un servicio: ([(ruta, código)], estado)."""
+    tls = is_tls(address, name, port)
+    if tls is None:
+        return [], "completo"        # no es una web: lo dirá la lectura de la portada
+    line = command(name, port, tls, words, threads)
+    for _ in range(2):
+        print(f"  $ {shlex.join(line)}", flush=True)
+        found, status, error = search(line)
+        # Hay webs que contestan igual a todo: se descarta esa respuesta por su tamaño
+        same = re.search(r"\(Length: (\d+)\)", error)
+        if not same or "--exclude-length" in line:
+            break
+        print("  Esta web contesta lo mismo a lo que no existe: repito sin contar esas respuestas.", flush=True)
+        line = command(name, port, tls, words, threads, "--exclude-length", same[1])
+    if error:
+        print(f"  gobuster no ha podido terminar: {error}", file=sys.stderr)
+    return found, status
+
+
 def private(address):
     ip = ipaddress.ip_address(address)
     return ip.is_private or ip.is_loopback or ip.is_link_local or ip in ipaddress.ip_network("100.64.0.0/10") \
@@ -301,19 +412,34 @@ def main():
     parser.add_argument("--pages", type=int, default=50)
     parser.add_argument("--rate", type=int, default=5)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--links", action="store_true")
+    parser.add_argument("--wordlist", default="")
+    parser.add_argument("--threads", type=int, default=10)
     args = parser.parse_args()
     failed = 0
     try:
         campaign = ariadna.Campaign(args.lab)
         chosen = choose(args.lab, campaign, args.port)
+        words = "" if args.links else wordlist(args.wordlist)
+        tool = not args.links and shutil.which("gobuster")
+        if not args.links and not (tool and words):
+            print("  Solo sigo enlaces: " + ("no encuentro common.txt. Instálala con: sudo apt install dirb" if tool
+                  else "para probar también nombres corrientes, sudo apt install gobuster dirb"))
+        search_on = bool(tool and words)
         for address, name, port in chosen:
             shown = f"{name}:{port}" + (f" ({address})" if name != address else "")
             print(f"  {shown}: hasta {args.pages} páginas, {args.rate} por segundo", flush=True)
             if args.dry_run:
+                if search_on:
+                    print(f"  $ {shlex.join(command(name, port, port in (443, 8443, 9443), words, args.threads))}")
                 continue
+            seeds, stopped = directories(address, name, port, words, args.threads) if search_on else ([], "")
             result = {"version": 1, "id": "", "host": address, "name": name, "port": port, "started": int(time.time())}
             try:
-                crawl(result, address, name, port, args.pages, args.rate, time.monotonic() + DEADLINE)
+                # Si se corta la búsqueda, se guarda lo que había encontrado y no se abre nada más
+                crawl(result, address, name, port, args.pages if stopped != "interrumpido" else 0, args.rate, time.monotonic() + DEADLINE, seeds)
+                if stopped in ("interrumpido", "tope de tiempo"):
+                    result["status"] = stopped
             except Problem as problem:
                 result.update(status="error", error=str(problem), pages=[])
                 failed += 1
@@ -323,10 +449,14 @@ def main():
                 print(f"  {ident}  {result['error']}", file=sys.stderr)
                 continue
             forms = sum(len(p["forms"]) for p in result["pages"])
-            print(f"  {ident}  {len(result['pages'])} páginas, {forms} formularios, {result['status']}"
+            print(f"  {ident}  {count(len(result['pages']), 'página', 'páginas')}, {count(forms, 'formulario', 'formularios')}, {result['status']}"
                   + (f"  [{' · '.join(result['tech'])}]" if result["tech"] else ""))
             if result["status"] == "interrumpido":
                 return 130
+            if len(result["pages"]) < 3:
+                bigger = next((path for path in BIGGER if os.access(path, os.R_OK) and path != words), "LISTA")
+                print("  Ha salido poco, y puede haber más que no está enlazado" + (f" ni en esa lista. Prueba otra: urb red recon web --port {port} --wordlist {bigger}"
+                      if search_on else ". Con gobuster se prueban también nombres corrientes."))
         if args.dry_run:
             print("  Simulación: no se ha enviado nada.")
     except Problem as problem:
