@@ -341,7 +341,7 @@ odin → URB busca y recorta datos  ──►  Ollama + GPU
 
 TÁRTARO abre una sesión desechable para probar un script, revisar archivos o trabajar con una copia de los datos de un caso. RED, BLUE y GOD pueden solicitarla. Cada herramienta conserva su función y TÁRTARO solo controla el entorno, los permisos, la red y la salida de datos. Funciona sin IA.
 
-**Estado: diseño, sin código.** Este apartado recoge el estudio de viabilidad y los cambios aprobados por el autor el 30/12/2026. Las órdenes, pantallas y cifras son propuestas hasta que se prueben en Kali.
+**Estado: programado y probado en Kali el 02/01/2027, salvo el perfil AQUILES, que llegará con esa herramienta.** El uso está en el [manual](COMMANDS.md#tártaro--una-sesión-de-usar-y-tirar). Lo que se ha comprobado y lo que falta, al final del apartado.
 
 ### Qué cambia respecto a la primera propuesta
 
@@ -385,7 +385,7 @@ El aislamiento de archivos, permisos y recursos es igual en todos los perfiles. 
 Si las reglas estuvieran dentro, el programa aislado o el propio modelo podrían intentar cambiarlas. Por eso se aplican desde fuera y el contenedor no recibe permisos para administrar la red (`NET_ADMIN`).
 
 - **Cerrado y Modelo** usan `--network none`: no hay red que filtrar.
-- **Laboratorio, AQUILES e Internet** necesitan una red propia de la sesión con reglas aplicadas antes de ejecutar la tarea. No se tocan las reglas del firewall de Kali. El mecanismo concreto con Podman sin root está por validar.
+- **Laboratorio, AQUILES e Internet** necesitan una red propia de la sesión con reglas aplicadas antes de ejecutar la tarea. No se tocan las reglas del firewall de Kali. Con Podman sin root, `podman unshare nsenter` entra en la red del contenedor y carga ahí unas reglas de `nft`. El contenedor solo ejecuta `sleep` hasta que están puestas.
 - **Una red `--internal` no basta como única barrera.** Hay que comprobar también qué servicios de Kali y del anfitrión siguen accesibles.
 
 ### El intermediario del modelo
@@ -479,7 +479,7 @@ Si no puede aplicar el perfil o alguno de sus límites, TÁRTARO explica qué fa
 
 ### Notas para implementarlo
 
-- Un único módulo compartido, `lib/tartaro.sh`, y su orden en `commands/`. RED, BLUE y GOD no repiten la lógica.
+- Un único módulo compartido, `lib/tartaro*.py` con `modules/tartaro.sh`, como las demás herramientas. Se eligió Python para leer el tar de resultados sin extraerlo. RED, BLUE y GOD no repiten la lógica.
 - Base del contenedor: `--rm`, `--read-only`, `--read-only-tmpfs=false`, `--cap-drop=all`, `--security-opt no-new-privileges`, `--pull=never`, usuario sin privilegios y límites de memoria, CPU, procesos y tiempo. Los espacios temporales se declaran aparte con su tamaño.
 - `--read-only-tmpfs` se desactiva porque Podman añade por defecto espacios temporales propios, fuera de los límites que fija URB.
 - Nunca se usan `--privileged`, `--network host` ni el directorio personal como volumen.
@@ -509,9 +509,26 @@ Pruebas del 30/12/2026 en WSL con `bubblewrap` y `systemd-run`. **Comprueban los
 | Límites de memoria, espacio temporal y tiempo | Correcto |
 | Sesión nueva vacía y sin procesos tras interrumpir | Correcto |
 | Carpeta de salida | Fallo de diseño detectado: no tenía tamaño máximo y admitía enlaces. De ahí los requisitos de salida. |
-| Filtro por IP y puerto | Sin probar: faltaban `nft` e `iptables` |
-| Intermediario del modelo | Sin probar |
-| Podman en Kali | Sin probar |
+
+Pruebas del 02/01/2027 en la Kali de destino (VirtualBox), con Podman 5.8.10 sin root y datos inventados.
+
+| Comprobación | Resultado |
+|---|---|
+| Original intacto, carpeta personal invisible, sin red ni privilegios | Correcto |
+| Memoria, procesos, tiempo, `/tmp` y `/salida` | Correcto. Un archivo hueco de 5 TB se rechaza sin leerlo |
+| Enlaces, tuberías y nombres con controles en la salida | Rechazados o neutralizados |
+| Exportar sin pisar, con hash y procedencia | Correcto |
+| Filtro: no llega a Kali, a otros destinos ni al DNS | Correcto. Si se quita a propósito, la sesión se cancela |
+| Filtro: llega al destino autorizado | Correcto en la prueba del mecanismo, con un servidor público. **Falta con una máquina víctima** |
+| Perfil Internet: sale y no llega a Kali | Correcto. **Falta comprobarlo contra otros equipos de la red local** |
+| Intermediario del modelo | Correcto con un Ollama simulado. **Falta con un modelo real** |
+| Cerrar la terminal o matar a URB | Correcto: se limpia o se avisa del resto, sin tocar contenedores ajenos |
+
+Detalles que salieron al probar:
+
+- El perfil seccomp de Podman deja crear espacios de usuario dentro. TÁRTARO usa uno más estricto.
+- Podman copia en la sesión los dominios de búsqueda de Kali. Se quitan.
+- Los archivos de la sesión pertenecen a un usuario que no es el tuyo, ni dentro ni fuera.
 
 ### Cómo comprobar que funciona
 
@@ -1010,7 +1027,7 @@ Además de los extras de RED:
 |---|---|
 | Alcance académico | Confirmación del profesor sobre la base existente y la parte de laboratorio. Separar lo previo de lo nuevo en la memoria. |
 | AQUILES y ARTEX | El autor lo da por montado y comprobado. Registrar versión, condiciones de uso y límites. Identificar qué se ha probado y qué sigue siendo una intención. |
-| TÁRTARO | Verificar en la Kali de destino Podman sin root, los límites y cada perfil de red, y que el aislamiento no se degrada al fallar. Elegir cómo se aplica el filtro, la imagen base y el nombre descriptivo de la orden. Decidir si AQUILES exige su perfil o solo lo ofrece. |
+| TÁRTARO | Verificar en la Kali de destino Podman sin root, los límites y cada perfil de red, y que el aislamiento no se degrada al fallar. Elegidos: filtro con `nft` desde fuera, Debian estable fijada por hash e `isolate`. Queda probar el perfil Laboratorio con una víctima y Modelo con un modelo real. Decidir si AQUILES exige su perfil o solo lo ofrece. |
 | ODÍN | Probar el manual sin IA y cada proveedor por separado. Documentar fallos, costes y permisos de datos. |
 
 ## Criterios para dar por terminada una entrega

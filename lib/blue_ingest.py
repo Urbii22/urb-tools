@@ -2,6 +2,7 @@
 """Streaming source snapshots and event parsing for BLUE."""
 import csv
 import datetime as dt
+import errno
 import hashlib
 import json
 import os
@@ -16,10 +17,21 @@ csv.field_size_limit(1024 * 1024)
 
 def snapshot(source, directory):
     """Copy once, hashing the exact bytes preserved; reject changing input."""
-    fd, temp = tempfile.mkstemp(prefix='.source-', dir=directory)
+    try:
+        # Un enlace podría traer a la evidencia un archivo que nadie ha elegido
+        origin = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise ValueError('source is a symbolic link; use the real file: readlink -f ' + clean(str(source))) from None
+        raise
+    try:
+        fd, temp = tempfile.mkstemp(prefix='.source-', dir=directory)
+    except BaseException:
+        os.close(origin)
+        raise
     digest = hashlib.sha256()
     try:
-        with open(source, 'rb') as src, os.fdopen(fd, 'wb') as dst:
+        with os.fdopen(origin, 'rb') as src, os.fdopen(fd, 'wb') as dst:
             before = os.fstat(src.fileno())
             if not __import__('stat').S_ISREG(before.st_mode):
                 raise ValueError('source must be a regular file')

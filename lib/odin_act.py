@@ -183,7 +183,7 @@ def only_written(command, folder, target=""):
 
 
 # Órdenes de URB que solo enseñan lo guardado: ni escriben, ni envían nada a la red
-SHOWS = re.compile(r"urb (?:help(?: [a-z]+)*|about|doctor lab|ariadna (?:--texto|--todo|caminos|rastro|[PSFW]-\d+)|vulcano --texto"
+SHOWS = re.compile(r"urb (?:help(?: [a-z]+)*|about|doctor lab|ariadna (?:--texto|--todo|caminos|rastro|[PSFW]-\d+)|vulcano --texto|tartaro (?:check|list)"
                    r"|jano (?:--texto(?: --todo)?|historial|H-\d+(?: --todo)?)"
                    r"|red (?:status|flags|target show|lab (?:list|path)|notes|services(?: list)?(?: --all)?|services show \d{1,5}(?:/(?:tcp|udp))?"
                    r"|scans(?: list)?|scans show (?:latest|S-\d+)|scans diff S-\d+ S-\d+|findings(?: list)?|findings show F-\d+|report preview(?: --map)?)"

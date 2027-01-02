@@ -28,6 +28,12 @@ settings_validate() {
         AI_LOCAL_URL) [[ "$val" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || { msg_err "Dirección no válida. Ejemplo: http://127.0.0.1:11434"; return 2; } ;;
         AI_LOCAL_KEEP) [[ "$val" =~ ^[0-9]{1,3}m$ ]] || { msg_err "AI_LOCAL_KEEP son minutos: 5m"; return 2; } ;;
         AI_TIMEOUT) [[ "$val" =~ ^[0-9]{2,3}$ ]] && (( 10#$val >= 10 && 10#$val <= 600 )) || { msg_err "AI_TIMEOUT: de 10 a 600 segundos"; return 2; } ;;
+        TARTARO_*) local lo hi
+            case "$key" in
+                TARTARO_MEMORY_MB) lo=128 hi=16384 ;; TARTARO_CPUS) lo=1 hi=32 ;; TARTARO_PROCS) lo=16 hi=4096 ;; TARTARO_MINUTES) lo=1 hi=480 ;;
+                TARTARO_TMP_MB) lo=16 hi=8192 ;; TARTARO_OUT_MB) lo=1 hi=4096 ;; TARTARO_MODEL_REQUESTS) lo=1 hi=500 ;; *) return 0 ;;
+            esac
+            [[ "$val" =~ ^[0-9]{1,6}$ ]] && (( 10#$val >= lo && 10#$val <= hi )) || { msg_err "$key: de $lo a $hi"; return 2; } ;;
         *KEY*|*SECRET*|*TOKEN*) msg_err "Las claves no se guardan en urb.conf. Usa: odin clave claude-api|deepseek"; return 2 ;;
     esac
     return 0
@@ -203,7 +209,7 @@ urb_doctor() {
                   "python3:python3:BLUE and service inventory" "git:git:updates and revision checks" \
                   "tshark:tshark:network captures in JANO (urb jano)" "wireshark:wireshark:open a JANO fact in the capture" \
                   "flock:util-linux:workspace changes" "busctl:systemd:QTerminal panel control" \
-                  "nano:nano:notes and snippets")
+                  "nano:nano:notes and snippets" "podman:podman:isolated sessions in TÁRTARO (urb tartaro check)")
     for t in "${req[@]}"; do
         pkg="${t#*:}"; t="${t%%:*}"
         if has_cmd "$t"; then ok=$(( ok + 1 )); printf '  %s%s%s %-12s %srequired%s\n' "$T_OK" "$G_OK" "$C_RESET" "$t" "$T_DIM" "$C_RESET"

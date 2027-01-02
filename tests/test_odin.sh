@@ -54,7 +54,7 @@ import odin
 ALIAS = set("""ari|backup|blue --help|blue detect|blue ingest|blue rules|blue timeline|blue workspace|config|ctf|demo --comprobar|god --help|god ask
 god recall|help guide|help red|help serve|jan|jano demo|logs|network|odi|palette atajos|palette cpu|palette rutas|red campaign|red recon
 red recon full versions scripts|red recon quick full|red recon quick versions|red recon slow versions|red recon versions quick|serve --bind|serve --dir
-serve --port|sessions popup|tasks --general|tasks --workspace|vul|vulcano paginas-a-ciegas|workspace""".replace("\n", "|").split("|"))
+serve --port|sessions popup|tasks --general|tasks --workspace|blue isolate|god isolate|red isolate|vul|vulcano paginas-a-ciegas|workspace""".replace("\n", "|").split("|"))
 index, manual = odin.index(), set(odin.corpus())
 print("faltan:", *sorted(c for c in manual - set(index) if c[4:] not in ALIAS))
 print("sobran:", *sorted(set(index) - manual))

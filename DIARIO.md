@@ -1126,3 +1126,26 @@ Salen de la lista que se abrió al atacar RickdiculouslyEasy. El reparto entre l
 Resultado (WSL, sin `tshark`; las pruebas de JANO con capturas reales se omiten sin él y cuentan como pasadas): 383 de 383 tests en `44216d3`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
 
 Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#arreglos-de-la-prueba-real).
+
+## 2027-01-02 · TÁRTARO (rama `feat/tartaro`)
+
+Parte de `fix/prueba-real`, que ya contenía todas las demás ramas. Programado en la Kali de destino, con Podman 5.8.10 sin root.
+
+- **Qué hace.** `urb tartaro` abre una sesión desechable con copias de solo lectura. Perfiles `closed`, `model`, `lab` e `internet`. `aquiles` queda para cuando exista AQUILES.
+- **Filtro de red.** Se cargan reglas de `nft` en la red del contenedor desde fuera, con `podman unshare nsenter`. No toca el firewall de Kali ni necesita root.
+- **Comprobación.** Antes de ejecutar, URB prueba desde dentro cada límite y abre un puerto en Kali para ver que no se llega. Quitando el filtro a propósito, la sesión se cancela.
+- **Salida.** Los resultados se leen de un tar que nunca se extrae. Salen solo archivos normales, con hash y procedencia.
+- **BLUE.** `ingest` y `cases evidence` rechazan enlaces simbólicos. Es un cambio de comportamiento: hay que pasar el archivo real.
+- **Nombre.** Por lo que hace: `urb red|blue|god isolate`. Es la primera herramienta común a los tres entornos (`todos` en `tools.names`).
+- **Pruebas de `recon web`.** Tres fallaban en Kali por tener `gobuster` instalado. Ahora simulan que falta.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Perfil Cerrado, límites, resultados y limpieza | ✅ | ✅ Kali, con Podman | ⏳ Kali | ✅ Kali, desde el repositorio |
+| Perfil Internet | ✅ | ✅ Kali, las reglas | ⏳ Kali | ✅ Kali: sale y no llega a Kali · ⏳ otros equipos de la red |
+| Perfil Laboratorio | ✅ | ✅ Kali | ⏳ Kali | ⏳ Kali, con una máquina víctima |
+| Perfil Modelo | ✅ | ✅ Kali, con un Ollama simulado | ⏳ Kali | ⏳ Kali, con un modelo real |
+| Exportar a carpeta, laboratorio y caso | ✅ | ✅ Kali, carpeta | ⏳ Kali | ✅ Kali, desde el repositorio |
+| Menú, HUD y terminal interactiva | ✅ | ✅ Kali | ⏳ Kali | ⏳ Kali, en QTerminal |
+
+Resultado (Kali, desde la app de Claude): 396 de 399 tests. Los 3 que fallan lanzan `nmap` de verdad y la app bloquea sus permisos (`no_new_privs`); fallaban igual antes de este cambio. Falta repetirlos en una QTerminal.

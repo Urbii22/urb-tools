@@ -3,6 +3,7 @@
 #  DATOS: se leen y validan; nunca se ejecutan. De aquí salen el lanzador, la
 #  ayuda, el autocompletado, la paleta y los nombres cortos dentro de URB.
 #  Solo se añade una herramienta cuando ya funciona.
+#  entorno: god, red, blue o todos.
 #  Formato: id|entorno|por lo que hace|en pantalla|descripción|búsqueda en la paleta
 # =============================================================================
 odin|god|ask|ODÍN · Asistente|Dices qué quieres hacer y te da el comando del manual|asistente preguntar pregunta ayuda como ia
@@ -10,3 +11,4 @@ ariadna|red|campaign|ARIADNA · Campaña|El mapa de tu auditoría: qué has vist
 mimir|god|recall|MÍMIR · Memoria|Busca comandos que ya lanzaste, notas y tareas|memoria historial comandos recordar history
 jano|blue|timeline|JANO · Forense|Convierte los registros de un caso en una línea temporal de hechos|forense linea temporal cronologia logs pcap incidente timeline
 vulcano|blue|rules|VULCANO · Reglas|Prueba una regla de detección con casos malos y tráfico normal|reglas regla deteccion sigma alertas fragua rules
+tartaro|todos|isolate|TÁRTARO · Aislamiento|Abre una sesión desechable que no ve tus archivos, con la red que elijas|aislar aislamiento contenedor sandbox podman dudoso sospechoso desechable isolate

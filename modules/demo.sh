@@ -7,14 +7,15 @@
 [[ -n "${_URB_DEMO_LOADED:-}" ]] && return 0
 _URB_DEMO_LOADED=1
 
-DEMO_TOOLS=(mimir odin ariadna jano vulcano)
+DEMO_TOOLS=(mimir odin ariadna jano vulcano tartaro)
 
 demo_help() {
     ui_wrap <<'EOF'
 urb demo — comprueba las herramientas nuevas con datos inventados
 
   urb demo                 Comprueba todas y te deja abrir la que quieras
-  urb jano demo            Solo una (también mimir, odin, ariadna y vulcano)
+  urb jano demo            Solo una (también mimir, odin, ariadna, vulcano
+                           y tartaro)
   urb demo --comprobar     Solo las comprobaciones, sin abrir nada
                            (también: urb jano demo --comprobar)
 
@@ -237,6 +238,58 @@ detect run
    Ahora sí crea la alerta. Mírala con: alerts
 jano
    Sobre un hecho, v crea una regla con él."
+}
+
+# --- TÁRTARO --------------------------------------------------------------------------
+_demo_tartaro_ready() {
+    _d tartaro check
+    (( RC == 0 )) || _skip "falta prepararlo. Mira qué con: urb tartaro check"
+}
+_demo_tartaro_prepare() {
+    mkdir -p "$DEMO_HOME/resultados"
+    printf '%s\n' 'import os, socket' 'print("carpetas personales:", os.listdir("/home"))' \
+        'try: socket.create_connection(("192.0.2.1", 80), 3); print("hay red")' 'except OSError as e: print("red:", e.strerror)' \
+        'try: open("/entrada/raro.py", "a"); print("he cambiado el original")' 'except OSError: print("no puedo cambiar el original")' \
+        'open("/salida/informe.txt", "w").write("informe inventado\n")' 'os.symlink("/etc/passwd", "/salida/enlace")' >"$DEMO_HOME/raro.py"
+}
+_demo_tartaro_closed() {
+    _demo_tartaro_ready || return
+    _demo_tartaro_prepare; DEMO_HASH="$(sha256sum <"$DEMO_HOME/raro.py")"
+    _ok tartaro run --in "$DEMO_HOME/raro.py" --to "$DEMO_HOME/resultados" -- python3 /entrada/raro.py &&
+        _has 'carpetas personales: []' 'red: Network is unreachable' 'no puedo cambiar el original' || return 1
+    [[ "$(sha256sum <"$DEMO_HOME/raro.py")" == "$DEMO_HASH" ]] || { DEMO_WHY="el archivo original ha cambiado"; return 1; }
+}
+_demo_tartaro_out() {
+    _demo_tartaro_ready || return
+    [[ "$(cat "$DEMO_HOME/resultados/informe.txt" 2>/dev/null)" == 'informe inventado' ]] || { DEMO_WHY="no ha salido informe.txt"; return 1; }
+    [[ ! -e "$DEMO_HOME/resultados/enlace" && ! -L "$DEMO_HOME/resultados/enlace" ]] || { DEMO_WHY="ha salido un enlace"; return 1; }
+    grep -qs "$(sha256sum <"$DEMO_HOME/resultados/informe.txt" | cut -d' ' -f1)" "$DEMO_HOME"/resultados/tartaro-T-*.json || { DEMO_WHY="falta el hash en la nota de procedencia"; return 1; }
+}
+_demo_tartaro_limits() {
+    _demo_tartaro_ready || return
+    _d tartaro run -- python3 -c 'bytearray(900 * 1024 * 1024)'
+    (( RC != 0 )) && _has 'ha superado los 512 MB'
+}
+_demo_tartaro_gone() {
+    _demo_tartaro_ready || return
+    _ok tartaro list && _has '| cerrada' && _hasnt 'abierta' && _ok tartaro clean && _has 'No hay restos'
+}
+_demo_tartaro_steps() {
+    _step 'Un script raro no ve tus archivos, la red ni cambia el original' _demo_tartaro_closed
+    _step 'Sale el resultado con su hash, y un enlace no' _demo_tartaro_out
+    _step 'Si se come la memoria, se para él y no Kali' _demo_tartaro_limits
+    _step 'Al terminar no queda nada abierto' _demo_tartaro_gone
+}
+_demo_tartaro_hand() {
+    DEMO_PROFILE=red DEMO_FIRST='tartaro open raro.py'
+    _demo_tartaro_prepare
+    DEMO_GUIDE="tartaro open raro.py
+   Lee las comprobaciones y pulsa Enter. Dentro:
+   python3 /entrada/raro.py
+   ls /home ; curl https://example.com
+   exit, y elige qué resultado te quedas.
+tartaro list
+   La sesión sale cerrada y sin restos."
 }
 
 # --- MÍMIR ----------------------------------------------------------------------------

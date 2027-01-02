@@ -94,6 +94,20 @@ hud_git() {
     printf '%s' "${branch}${dirty}"
 }
 
+# Sesión de TÁRTARO abierta: su perfil. Solo lee ficheros; un dueño muerto no cuenta
+hud_tartaro() {
+    local f name pid start stat n=0 last=""
+    for f in "${XDG_DATA_HOME:-$HOME/.local/share}"/urb-tools/tartaro/T-*/hud; do
+        [[ -f "$f" && ! -L "$f" ]] && read -r name pid start <"$f" || continue
+        [[ "$pid" =~ ^[0-9]+$ && "$name" =~ ^(Cerrado|Modelo|Laboratorio|Internet)$ && -r "/proc/$pid/stat" ]] || continue
+        stat="$(<"/proc/$pid/stat")"; read -ra stat <<<"${stat##*) }"
+        [[ "${stat[19]:-}" == "$start" ]] || continue
+        n=$(( n + 1 )) last="$name"
+    done 2>/dev/null
+    (( n )) || return 0
+    printf '%s%s TÁRTARO %s%s' "$SEP" "$(c "${URB_C_WARN:-220}")" "$last" "$( (( n > 1 )) && printf ' +%d' $(( n - 1 )) )"
+}
+
 vpn_segment() {
     if [[ -n "$vpn" ]]; then
         if (( width >= 110 )); then printf '%s● VPN %s' "$(c "${URB_C_OK:-47}")" "$vpn"
@@ -115,7 +129,7 @@ if [[ "$hud" == blue ]]; then
         is_uint "$blue_alerts" || blue_alerts="?"
         is_uint "$blue_cases" || blue_cases="?"
     else blue_name="none"; fi
-    printf '%sWS %s%s%s ALERTS %s%s%s CASES %s%s#[default]\n' "$(c "${URB_C_LABEL:-75}")" "$(c "${URB_C_WHITE:-255}")" "$blue_name" "$SEP" "$(c "${URB_C_WHITE:-255}")" "$blue_alerts" "$SEP" "$(c "${URB_C_WHITE:-255}")" "$blue_cases"
+    printf '%sWS %s%s%s ALERTS %s%s%s CASES %s%s%s#[default]\n' "$(c "${URB_C_LABEL:-75}")" "$(c "${URB_C_WHITE:-255}")" "$blue_name" "$SEP" "$(c "${URB_C_WHITE:-255}")" "$blue_alerts" "$SEP" "$(c "${URB_C_WHITE:-255}")" "$blue_cases" "$(hud_tartaro)"
     exit 0
 fi
 
@@ -136,6 +150,7 @@ if [[ "$hud" == "red" ]]; then
     else
         out+="$(c "${URB_C_DIM:-242}")LAB none"
     fi
+    out+="$(hud_tartaro)"
     out+="${SEP}$(vpn_segment)"
     (( width >= 100 )) && out+="${SEP}$(c "${URB_C_LABEL:-131}")IP $(c "${URB_C_WHITE:-255}")$(sys_local_ip)"
     if (( width >= 120 )); then
@@ -160,7 +175,7 @@ git_info="$(hud_git "$pane_path")"
 out=""
 # CPU y RAM
 if is_uint "$cpu"; then out+="$(c "${URB_C_LABEL:-67}")CPU $(c "$(pct_colour "$cpu")")${cpu}%"; fi
-out+="${SEP}$(c "${URB_C_LABEL:-67}")RAM $(c "$(pct_colour "$MEM_PCT")")${MEM_PCT}%"
+out+="${SEP}$(c "${URB_C_LABEL:-67}")RAM $(c "$(pct_colour "$MEM_PCT")")${MEM_PCT}%$(hud_tartaro)"
 (( width >= 130 )) && out+="$(c "${URB_C_DIM:-242}") $(fmt_kb "$MEM_USED_KB")/$(fmt_kb "$MEM_TOTAL_KB")"
 # IP local
 (( width >= 80 )) && out+="${SEP}$(c "${URB_C_LABEL:-67}")IP $(c "${URB_C_WHITE:-255}")${ip}"

@@ -160,15 +160,15 @@ La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb
 
 ## Demo — probar las herramientas nuevas
 
-`urb demo` comprueba MÍMIR, ODÍN, ARIADNA, JANO y VULCANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
+`urb demo` comprueba MÍMIR, ODÍN, ARIADNA, JANO, VULCANO y TÁRTARO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
 
 | Orden | Qué hace |
 |---|---|
 | `urb demo` | Comprueba todas, da el resumen y te deja elegir cuál abrir |
-| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo`, `urb ariadna demo` y `urb vulcano demo` |
+| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo`, `urb ariadna demo`, `urb vulcano demo` y `urb tartaro demo` |
 | `urb demo --comprobar` | Solo las comprobaciones, sin abrir nada. Sale con código 1 si algo falla |
 
-**Qué significa cada línea.** `✔` va bien. `✘` falla, y debajo sale el comando y su respuesta. `-` no se ha podido comprobar y dice qué falta: `tshark` para las capturas o `wireshark` para abrirlas.
+**Qué significa cada línea.** `✔` va bien. `✘` falla, y debajo sale el comando y su respuesta. `-` no se ha podido comprobar y dice qué falta: `tshark` para las capturas, `wireshark` para abrirlas o Podman y su imagen para TÁRTARO.
 
 **A mano.** Se abre una terminal de URB con los datos cargados y la primera orden escrita: pulsa `Enter`. `guia` repite qué probar y `exit` vuelve.
 
@@ -407,6 +407,58 @@ Campos de `[busca]`: `fuente`, `evento`, `equipo`, `usuario`, `ip`, `resultado` 
 **Sigma.** Las reglas de una vez salen como una regla normal. Las de muchas veces añaden una correlación, que no todos los conversores admiten: se avisa al exportar. En los registros de Linux, que son texto, se buscan palabras.
 
 Que una regla funcione con tus datos no garantiza que funcione en otra red. Por eso se enseña «2 de 2» y no un porcentaje.
+
+## TÁRTARO — una sesión de usar y tirar
+
+Abre una sesión aislada para probar un script o abrir un archivo dudoso **sin que vea los tuyos**. Lo que entra es una copia de solo lectura, la red está cerrada salvo que elijas otra cosa y al terminar se borra todo menos lo que decidas sacar. Funciona sin IA. Necesita Podman, que se usa con tu usuario, sin root.
+
+**No sirve para malware real.** Comparte el kernel con Kali: reduce el riesgo, no lo elimina. Para eso hace falta una máquina virtual aparte, sin red ni carpetas compartidas.
+
+**Formas de llamarlo.** `urb tartaro`, `urb red isolate`, `urb blue isolate` y `urb god isolate` abren lo mismo. Dentro de URB basta con `tartaro` o `isolate`. No hay forma corta, porque `tar` es un programa del sistema.
+
+**La primera vez.** `urb tartaro check` dice qué falta y cómo se arregla.
+
+```bash
+sudo apt install podman
+urb tartaro image
+urb tartaro check
+```
+
+| Orden | Qué hace |
+|---|---|
+| `urb tartaro` | Menú: elige la red y los archivos |
+| `urb tartaro check` | Qué perfiles se pueden usar y cómo arreglar lo que falta |
+| `urb tartaro image` | Descarga Debian y construye la imagen, con `python3`, `nmap`, `curl` y poco más. Nunca se hace sola |
+| `urb tartaro open [archivo]` | Terminal aislada. Admite varios archivos |
+| `urb tartaro run [--in archivo] -- <orden>` | Ejecuta una orden y termina con su código; 124 si se acaba el tiempo |
+| `urb tartaro list` | Sesiones abiertas y anteriores |
+| `urb tartaro export <T-3fa9c1> [--to destino]` | Desde otra terminal, saca resultados de una sesión abierta |
+| `urb tartaro clean` | Borra restos de sesiones interrumpidas. No toca las abiertas ni los contenedores ajenos |
+
+**Dentro.** Tus archivos están en `/entrada`, de solo lectura. Lo que quieras conservar, en `/salida`. `/tmp` sirve para trabajar y se borra.
+
+| `--profile` | Con qué puede conectar |
+|---|---|
+| `closed` (de fábrica) | Nada |
+| `model` | Solo el intermediario de URB. Dentro se pregunta con `modelo "¿qué hace este script?"` |
+| `lab` | Solo los destinos de `--allow IP:PUERTO`, por TCP. Sin DNS, internet, Kali ni el resto de la red |
+| `internet` | Internet, sin Kali ni redes privadas. Pregunta siempre y no admite archivos de laboratorios ni de BLUE |
+
+`--allow` se repite y acepta `10.10.10.5:80,443`, `10.10.10.5:1-1000` y `[fd00::5]:80`. No acepta nombres, este equipo ni tu puerta de enlace. Dentro, `nmap` solo puede hacer escaneos de conexión: `nmap -sT -Pn`. El perfil no cambia con la sesión abierta. Elegir `lab` no autoriza un ataque: el alcance lo pones tú.
+
+**Las comprobaciones.** Antes de ejecutar nada, URB prueba desde dentro que no se ven tus archivos, que no hay privilegios y que los límites y la red son los pedidos. Para saber que no llega a Kali abre un puerto aquí unos segundos e intenta entrar. Si algo no se confirma, la sesión se cancela. `!` avisa de algo que no afecta al aislamiento, como una víctima apagada.
+
+**El modelo.** Usa el motor de `odin ajustes` u otro con `--engine local`. Las claves se quedan fuera, solo se puede preguntar y hay un máximo de preguntas por sesión. Un modelo de fuera de tu equipo pide permiso cada vez. Se apunta cuándo se preguntó y el tamaño, nunca el contenido.
+
+**Los resultados.** Al terminar ves la lista y eliges. `--to` fija el destino: una carpeta, `lab` (`evidence/` del laboratorio activo), `lab:<nombre>` o un caso como `C-001`. Salen solo archivos normales, sin permiso de ejecución y sin pisar nada; los enlaces se rechazan. Junto a ellos queda `tartaro-T-….json` con su SHA-256, la sesión y el perfil; en un caso, esos datos van en una nota. En un script, `--to` exporta todo.
+
+**Datos sensibles.** Un archivo de un laboratorio o espacio marcado como sensible hace sensible la sesión; `--sensitive` lo hace a mano. Entonces no hay internet ni modelos de fuera, y los resultados solo van a un laboratorio o espacio marcado igual.
+
+**Límites.** 512 MB, 1 CPU, 128 procesos, 15 minutos, 256 MB en `/tmp` y 100 MB en `/salida`. Se cambian con `urb config set TARTARO_MINUTES 30`, y también `TARTARO_MEMORY_MB`, `TARTARO_CPUS`, `TARTARO_PROCS`, `TARTARO_TMP_MB`, `TARTARO_OUT_MB` y `TARTARO_MODEL_REQUESTS`. Si se acaba el tiempo, se pierden los resultados.
+
+**Si cierras la terminal de golpe,** la sesión se para y se borra. Si matan a URB, el contenedor se cierra solo al cumplirse el plazo, más cinco minutos; `urb tartaro clean` lo quita antes.
+
+**Lo que se guarda.** `~/.local/share/urb-tools/tartaro/` conserva de las últimas 200 sesiones el perfil, las horas, el estado y qué se exportó. Ni los archivos ni su contenido.
 
 ## URB BLUE — análisis SOC offline
 

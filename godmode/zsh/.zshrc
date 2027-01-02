@@ -267,13 +267,14 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
         _urb_tool_commands+=("$name")
     }
     while IFS='|' read -r _urb_id _urb_env _urb_role _urb_label _urb_rest; do
-        [[ "$_urb_id" =~ '^[a-z]{3,20}$' && "$_urb_env" =~ '^(god|red|blue)$' && "$_urb_role" =~ '^[a-z]{3,20}$' ]] || continue
+        [[ "$_urb_id" =~ '^[a-z]{3,20}$' && "$_urb_env" =~ '^(god|red|blue|todos)$' && "$_urb_role" =~ '^[a-z]{3,20}$' ]] || continue
         _urb_tool_ids+=("$_urb_id")
         _urb_register_tool "$_urb_id" "$_urb_id"
         # El corto, solo si no encaja con otra herramienta
         _urb_same=(${(M)${(f)"$(<"$URB_HOME/commands/tools.names")"}:#${_urb_id[1,3]}*})
-        (( ${#_urb_same} == 1 )) && _urb_register_tool "${_urb_id[1,3]}" "$_urb_id"
-        [[ "$_urb_env" == "${URB_PROFILE:-god}" ]] && _urb_register_tool "$_urb_role" "$_urb_id"
+        # 'tar' es un programa del sistema: no se pisa y no hace falta avisar cada vez
+        (( ${#_urb_same} == 1 )) && _urb_register_tool "${_urb_id[1,3]}" "$_urb_id" "${${(M)_urb_id:#tartaro}:+quiet}"
+        [[ "$_urb_env" == ("${URB_PROFILE:-god}"|todos) ]] && _urb_register_tool "$_urb_role" "$_urb_id"
         # Con tilde o en mayúsculas es lo mismo
         _urb_register_tool "${_urb_id:u}" "$_urb_id" quiet
         for _urb_rest in "${_urb_label%% *}" "${(L)_urb_label%% *}"; do
@@ -290,7 +291,7 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
         [[ "$word" =~ '^[a-z]{3,20}$' ]] || return 1
         for line in "${(f)$(<"$URB_HOME/commands/tools.names")}"; do
             [[ "${line%%|*}" == ${word}* ]] && return 0
-            [[ -n "${2:-}" && "$line" == *"|$2|$word|"* ]] && return 0
+            [[ -n "${2:-}" && "$line" == *"|"($2|todos)"|$word|"* ]] && return 0
         done
         return 1
     }
@@ -360,6 +361,16 @@ if (( $+functions[compdef] )); then
             compadd -- --veces --segundos --agrupa --mitre --titulo --tipo
         fi
     }
+    # Órdenes de TÁRTARO; $1 es la posición de la primera
+    _urb_tartaro_words() {
+        local -a lines
+        if (( CURRENT == $1 )); then compadd -- check image open run list export clean demo --help
+        elif [[ "${words[CURRENT-1]}" == --profile ]]; then compadd -- closed model lab internet
+        elif [[ "${words[CURRENT-1]}" == --engine ]]; then compadd -- local claude codex claude-api deepseek
+        elif [[ "${words[$1]}" == export ]] && (( CURRENT == $1 + 1 )); then
+            lines=(${XDG_DATA_HOME:-$HOME/.local/share}/urb-tools/tartaro/T-*/hud(N:h:t)); compadd -- "${lines[@]}"
+        elif [[ "${words[$1]}" == (open|run) ]]; then compadd -- --profile --allow --in --to --engine --sensitive; _files; fi
+    }
     _urb_complete() {
         local -a ids lines
         local REPLY line
@@ -370,7 +381,7 @@ if (( $+functions[compdef] )); then
         case "${words[2]}" in
             blue)
                 if (( CURRENT == 3 )); then
-                    compadd -- workspace ingest sources link iocs timeline jano rules vulcano events detect alerts cases status --help --no-anim --kill --check --session
+                    compadd -- workspace ingest sources link iocs timeline jano rules vulcano isolate tartaro events detect alerts cases status --help --no-anim --kill --check --session
                 else
                     case "${words[3]}" in
                         workspace) if (( CURRENT == 4 )); then compadd -- new use list status sensitive
@@ -388,6 +399,7 @@ if (( $+functions[compdef] )); then
                         iocs) if (( CURRENT == 4 )); then compadd -- add list remove; else _files; fi ;;
                         timeline|jano|jan) _urb_jano_words 4 ;;
                         rules|vulcano|vul) _urb_vulcano_words 4 ;;
+                        isolate|tartaro|tar) _urb_tartaro_words 4 ;;
                         detect) compadd -- rules run --threshold --window ;;
                         alerts)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == (show|status) ]]; then
@@ -543,6 +555,7 @@ if (( $+functions[compdef] )); then
             ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help ;;
             jano|jan) _urb_jano_words 3 ;;
             vulcano|vul) _urb_vulcano_words 3 ;;
+            tartaro|tar) _urb_tartaro_words 3 ;;
             odin|odi)
                 if (( CURRENT == 3 )); then compadd -- nuevo sigue olvida deshaz permisos ajustes clave probar demo --manual --texto --help
                 elif (( CURRENT == 4 )) && [[ "${words[3]}" == clave ]]; then compadd -- claude-api deepseek
@@ -576,6 +589,10 @@ if (( $+functions[compdef] )); then
     if (( $+functions[_urb_vulcano] )); then
         _urb_vulcano_complete() { _urb_vulcano_words 2; }
         compdef _urb_vulcano_complete _urb_vulcano
+    fi
+    if (( $+functions[_urb_tartaro] )); then
+        _urb_tartaro_complete() { _urb_tartaro_words 2; }
+        compdef _urb_tartaro_complete _urb_tartaro
     fi
     if (( $+functions[_urb_ariadna] )); then
         _urb_ariadna_complete() { (( CURRENT == 2 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help; }

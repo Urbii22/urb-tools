@@ -11,7 +11,7 @@ names_load() {
     NAME_IDS=() NAME_ENVS=() NAME_ROLES=() NAME_LABELS=() NAME_DESCS=() NAME_WORDS=()
     [[ -r "$file" ]] || return 1
     while IFS='|' read -r id env role label desc words; do
-        [[ "$id" =~ ^[a-z]{3,20}$ && "$env" =~ ^(god|red|blue)$ && "$role" =~ ^[a-z]{3,20}$ ]] || continue
+        [[ "$id" =~ ^[a-z]{3,20}$ && "$env" =~ ^(god|red|blue|todos)$ && "$role" =~ ^[a-z]{3,20}$ ]] || continue
         NAME_IDS+=("$id"); NAME_ENVS+=("$env"); NAME_ROLES+=("$role")
         NAME_LABELS+=("$label"); NAME_DESCS+=("$desc"); NAME_WORDS+=("$words")
     done <"$file"
@@ -38,7 +38,7 @@ names_resolve() {
     [[ "$word" =~ ^[a-z]{3,20}$ ]] || return 1
     (( ${#NAME_IDS[@]} )) || names_load || return 1
     for i in "${!NAME_IDS[@]}"; do
-        [[ -z "$env" || "${NAME_ENVS[i]}" == "$env" ]] || continue
+        [[ -z "$env" || "${NAME_ENVS[i]}" == "$env" || "${NAME_ENVS[i]}" == todos ]] || continue
         if [[ "${NAME_IDS[i]}" == "$word" || ( -n "$env" && "${NAME_ROLES[i]}" == "$word" ) ]]; then
             NAME_ID="${NAME_IDS[i]}"; NAME_HITS=("$NAME_ID"); return 0
         fi
@@ -63,10 +63,11 @@ tool_deliver() {
 
 # Líneas para `urb help`
 names_help() {
-    local i
+    local i env
     (( ${#NAME_IDS[@]} )) || names_load || return 0
     for i in "${!NAME_IDS[@]}"; do
+        env="${NAME_ENVS[i]/todos/red|blue|god}"
         printf '  %s%s%s (%s)          %s: %s [urb %s %s]\n' "$T_KEY" "${NAME_IDS[i]}" "$C_RESET" "${NAME_IDS[i]:0:3}" \
-            "${NAME_LABELS[i]}" "${NAME_DESCS[i]}" "${NAME_ENVS[i]}" "${NAME_ROLES[i]}"
+            "${NAME_LABELS[i]}" "${NAME_DESCS[i]}" "$env" "${NAME_ROLES[i]}"
     done
 }

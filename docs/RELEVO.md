@@ -10,11 +10,13 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **En `fix/prueba-real`, sin unir:** los arreglos de esa prueba y las mejoras acordadas. Detalle y estado de cada una al final de `DIARIO.md`.
 
-**De la 2.0 quedan por programar AQUILES y TÁRTARO.**
+**En `feat/tartaro`, sin unir ni publicar:** TÁRTARO, sobre `fix/prueba-real`. Faltan tres pruebas en vivo, [abajo](#tártaro-en-kali).
 
-`urb demo` comprueba las cinco herramientas con datos inventados (`modules/demo.sh`, `lib/demo_data.py`, `lib/demo_captures.py`). Cada herramienta nueva debe añadir sus funciones `_demo_<nombre>_steps` y `_demo_<nombre>_hand` y su nombre en `DEMO_TOOLS`.
+**De la 2.0 queda por programar AQUILES,** con su perfil de TÁRTARO.
 
-En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRTARO. Al terminar una de ellas, pasarla a la portada. Al subir `URB_VERSION`, cambiar la versión en `site/index.html` y `site/instalar.html`.
+`urb demo` comprueba las seis herramientas con datos inventados (`modules/demo.sh`, `lib/demo_data.py`, `lib/demo_captures.py`). Cada herramienta nueva debe añadir sus funciones `_demo_<nombre>_steps` y `_demo_<nombre>_hand` y su nombre en `DEMO_TOOLS`.
+
+En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES. Al terminarla, pasarla a la portada. Al subir `URB_VERSION`, cambiar la versión en `site/index.html` y `site/instalar.html`.
 
 | Campo | MÍMIR y nombres | ODÍN sin IA | ARIADNA y `recon web` | JANO |
 |---|---|---|---|---|
@@ -44,7 +46,16 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 | Pruebas | `tests/run.sh odin_ia` | `tests/run.sh links` | `tests/run.sh cross` |
 | Límites | El filtro de claves y la lista de comandos peligrosos pueden fallar. Lo aceptado corre con tu usuario | Lo ya copiado no se borra al retirar el permiso | El rastro coincide en hora y destino; no es una prueba |
 
-**Sin empezar:** AQUILES y TÁRTARO (necesita Podman probado en Kali).
+| Campo | TÁRTARO |
+|---|---|
+| Estado | Programado y probado en Kali con Podman real, desde el repositorio |
+| Nuevo | `lib/tartaro*.py`, `modules/tartaro.sh`, `config/tartaro/` |
+| Datos | `~/.local/share/urb-tools/tartaro/T-*/sesion.json`, versión 1. La imagen, en el almacén de Podman de tu usuario |
+| Pruebas | `tests/run.sh tartaro`. Sin Podman se omiten las reales |
+| Límites | Solo TCP en Laboratorio. Comparte el kernel. Si se acaba el tiempo, se pierden los resultados. No funciona en terminales abiertas por la app de Claude (`no_new_privs`): hay que usar QTerminal |
+| Falta de la especificación | El perfil AQUILES |
+
+**Sin empezar:** AQUILES.
 
 **Formatos compartidos:** cambia la base de BLUE (formato 3 desde la 1.5). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
@@ -52,7 +63,22 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 **Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio), antes de esta unión, y le gusta.
 **Pruebas (WSL sin `tshark`, 01/01/2027):** 367 de 367 tests en `d94fae3`, cinco ficheros a la vez, y los 24 de JANO tras el último arreglo, que añade uno (368 en total) · `shellcheck -S warning` sin avisos.
 **Revisión de extremo a extremo (01/01/2027):** hecha por Claude Code; fallos corregidos en `fix/revision-e2e`, unida a `feat/sprint-2.0`. Detalle y prueba para Kali al final de `DIARIO.md`. Queda aparte la mezcla de inglés y español en RED y los menús.
-**Siguiente paso:** probar `fix/prueba-real` en Kali con los mismos ficheros y unirla. Al unirla, borrar `docs/PRUEBA-REAL.md` de `docs/caso-real`. Después, la base de TÁRTARO (`feat/tartaro-podman` lleva la prueba previa de Podman) y luego AQUILES.
+**Siguiente paso:** las pruebas de [TÁRTARO en Kali](#tártaro-en-kali) y las de `fix/prueba-real`. Después, unir las dos y empezar AQUILES. Al unir, borrar `docs/PRUEBA-REAL.md` de `docs/caso-real`. Las ramas `docs/caso-real` y `feat/tartaro-podman` no están en GitHub: solo pueden estar en WSL. La segunda llevaba una prueba previa de Podman que no se ha podido contrastar.
+
+## TÁRTARO en Kali
+
+En una QTerminal normal, con la víctima encendida. Podman y la imagen ya están en esta Kali; en otra, antes: `sudo apt install podman` y `urb tartaro image`.
+
+```bash
+./install.sh
+bash tests/run.sh tartaro && bash tests/run.sh scan
+urb tartaro check
+urb tartaro open README.md               # Enter; dentro: ls /home, touch /salida/x, exit
+urb tartaro run --profile lab --allow <IP víctima>:80 -- curl -sI http://<IP víctima>   # contesta
+urb tartaro run --profile lab --allow <IP víctima>:80 -- nmap -sT -Pn -p22,80 <IP víctima>   # 22 filtered
+urb tartaro run --profile model -- modelo "di hola"   # con un motor en: odin ajustes
+urb red                                  # dentro: tartaro; el HUD enseña el perfil
+```
 
 ## Arreglos de la prueba real
 
@@ -83,7 +109,7 @@ git fetch origin
 git switch main && git pull
 ./install.sh
 bash tests/run.sh
-urb demo                                 # comprueba las cinco y deja abrir cada una
+urb demo                                 # comprueba las seis y deja abrir cada una
 # IA de ODÍN
 sudo apt install libsecret-tools         # el llavero
 urb odin ajustes                         # elige nivel Consulta y motor; la clave se pide sin mostrarla

@@ -37,11 +37,12 @@ auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los dato
 | **ARIADNA** (`urb ariadna`) | ✅ operativo | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
 | **JANO** (`urb jano`) | ✅ operativo | Convierte registros y capturas en una línea temporal que se entiende. |
 | **VULCANO** (`urb vulcano`) | ✅ operativo | Prueba una regla de detección con casos malos y tráfico normal antes de activarla. |
+| **TÁRTARO** (`urb tartaro`) | ✅ operativo | Abre un archivo o un script dudoso en una sesión desechable, sin red y sin ver los tuyos. Necesita Podman. |
 | **SETTINGS** (`urb config`) | ✅ operativo | Ver/editar configuración, activar/desactivar animaciones, motor de menús (propio o `fzf`), `urb doctor`. |
 
 Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`, `ip`, `ss`, `df`, `ps`, nmap o los logs reales.
 
-En desarrollo: **AQUILES** (prácticas en un laboratorio aislado) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
+En desarrollo: **AQUILES** (prácticas en un laboratorio aislado). La [web](https://urbii22.github.io/urb-tools/) enseña cómo será.
 
 ---
 
@@ -49,7 +50,7 @@ En desarrollo: **AQUILES** (prácticas en un laboratorio aislado) y **TÁRTARO**
 
 - Kali Linux (o cualquier Debian/Ubuntu) con **Bash ≥ 4.4**.
 - Obligatorios (vienen en Kali): `iproute2` (`ip`, `ss`), `procps`, `coreutils`, `awk`, `ncurses-bin` (`tput`).
-- Opcionales: `nmap` (RECON y descubrimiento), `fzf`, `figlet`, `curl`, `iputils-ping`, `less`. Para GOD, RED y BLUE: `tmux` (≥ 3.0) y `zsh`. BLUE y el inventario de servicios necesitan además `python3`.
+- Opcionales: `nmap` (RECON y descubrimiento), `fzf`, `figlet`, `curl`, `iputils-ping`, `less`. Para GOD, RED y BLUE: `tmux` (≥ 3.0) y `zsh`. BLUE y el inventario de servicios necesitan además `python3`. Para TÁRTARO: `podman`.
 
 `urb doctor` te dice qué tienes y qué falta.
 
@@ -514,7 +515,7 @@ En **6 → Themes** puedes previsualizar siete temas o crear el tuyo: colores, b
 
 ### Probar las herramientas nuevas (`urb demo`)
 
-`urb demo` comprueba ODÍN, MÍMIR, ARIADNA, JANO y VULCANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
+`urb demo` comprueba ODÍN, MÍMIR, ARIADNA, JANO, VULCANO y TÁRTARO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
 
 ### ODÍN: qué comando necesito (`urb odin`)
 
@@ -533,6 +534,10 @@ Convierte los registros y capturas que importas en BLUE en hechos que se entiend
 ### VULCANO: reglas que se prueban antes de activarlas (`urb vulcano`)
 
 Coges algo que has visto en JANO, haces una regla y ves si salta con el ataque y si molesta con el tráfico normal. Al cambiar el número se recalcula todo al momento. Probar no crea alertas, cada alerta guarda la versión de la regla que la creó y todo se exporta en Sigma. Sin IA y sin red. [Manual de VULCANO](docs/COMMANDS.md#vulcano--la-fragua-de-reglas).
+
+### TÁRTARO: una sesión de usar y tirar (`urb tartaro`)
+
+`tartaro open raro.py` abre una terminal aislada con una copia de ese archivo. No ve tu carpeta, no tiene red y al salir se borra todo menos los resultados que elijas. También puedes dejar que llegue solo a tu víctima, a un modelo o a internet. Antes de ejecutar nada comprueba que el aislamiento funciona; si no puede confirmarlo, no abre. No es sitio para malware real. [Manual de TÁRTARO](docs/COMMANDS.md#tártaro--una-sesión-de-usar-y-tirar).
 
 ### MÍMIR: la memoria de tu terminal (`urb mimir`)
 

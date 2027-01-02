@@ -191,3 +191,12 @@ urb vulcano activa <regla> :: activa una regla para que cree alertas
 urb vulcano desactiva <regla> :: desactiva una regla
 urb vulcano normal <SRC-002> :: marca un fichero importado entero como tráfico normal
 urb vulcano sigma <regla> [--output fichero] :: exporta una regla en formato Sigma para llevarla a un SIEM
+urb tartaro :: menú de sesiones aisladas y desechables para abrir archivos o scripts dudosos
+urb tartaro check :: comprueba si se pueden abrir sesiones aisladas y qué falta
+urb tartaro image :: descarga y construye la imagen de las sesiones aisladas
+urb tartaro open [archivo] :: abre una terminal aislada, sin red, con una copia del archivo
+urb tartaro run --in <archivo> -- <orden> :: ejecuta una orden aislada sobre una copia del archivo
+urb tartaro run --profile lab --allow <IP:puerto> -- <orden> :: ejecuta una orden aislada que solo llega a ese destino
+urb tartaro list :: sesiones aisladas abiertas y anteriores
+urb tartaro export <T-3fa9c1> :: saca los resultados de una sesión aislada abierta
+urb tartaro clean :: borra restos de sesiones aisladas interrumpidas

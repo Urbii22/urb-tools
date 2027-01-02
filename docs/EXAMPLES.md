@@ -312,3 +312,14 @@ urb vulcano sigma paginas-a-ciegas --output regla.yml
 ```
 
 JANO dice qué pasó y cuándo, no quién tiene la culpa. Lo que sugiere es una hipótesis hasta que la compruebes.
+
+## Abrir algo de lo que no te fías con TÁRTARO
+
+```bash
+urb tartaro check                                    # qué falta, la primera vez
+urb tartaro open raro.py                             # sin red, con una copia en /entrada
+urb tartaro run --in raro.py --to lab -- python3 /entrada/raro.py
+urb tartaro run --in registro.log --to C-001 -- sh -c 'strings /entrada/registro.log >/salida/texto.txt'
+urb tartaro run --profile lab --allow 10.10.10.5:1-1000 -- nmap -sT -Pn -p1-1000 10.10.10.5
+urb tartaro list
+```

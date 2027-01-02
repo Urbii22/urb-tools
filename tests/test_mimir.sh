@@ -78,7 +78,7 @@ test_names_are_documented_and_complete() {
         assert_contains "$help" "${NAME_LABELS[i]}"
         assert_contains "$pal" "urb ${NAME_IDS[i]}"
         assert_ok grep -q "urb ${NAME_IDS[i]}" "$URB_HOME/docs/COMMANDS.md"
-        assert_ok grep -q "urb ${NAME_ENVS[i]} ${NAME_ROLES[i]}" "$URB_HOME/docs/COMMANDS.md"
+        assert_ok grep -q "urb ${NAME_ENVS[i]/todos/red} ${NAME_ROLES[i]}" "$URB_HOME/docs/COMMANDS.md"
     done
 }
 
