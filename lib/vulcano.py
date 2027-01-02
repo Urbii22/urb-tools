@@ -473,7 +473,8 @@ def main():
     db.row_factory = sqlite3.Row
     try:
         import jano
-        jano.sync(db)
+        with jano.working(db):
+            jano.sync(db)
         if action:
             action(db, path, args)
             return

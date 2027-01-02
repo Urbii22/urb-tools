@@ -16,6 +16,7 @@ import sys
 import blue_cli
 import jano_case
 from blue_iocs import Watch
+from busy import Busy
 from blue_store import clean, normalize_ip, now, open_database, parse_id, parse_timezone, visible
 from jano_facts import ENGINE, Context, count, logins, watched
 from jano_system import actions
@@ -78,6 +79,12 @@ def signature(db, limits):
 def load(db):
     return [Event(r) for r in db.execute(
         "SELECT e.*,s.kind,s.clock_offset FROM events e JOIN sources s ON s.id=e.source_id ORDER BY e.id")]
+
+
+def working(db):
+    """Aviso mientras se recalcula, con cuántos registros son."""
+    total = db.execute("SELECT count(*) FROM events").fetchone()[0]
+    return Busy("JANO · ordenando " + f"{total:,} registros".replace(",", "."))
 
 
 def sync(db):
@@ -374,7 +381,7 @@ def detail(db, row, zone, events=True):
              f"Cuándo:   {moment(start, zone)}" + (f" – {moment(end, zone)}" if end - start >= 1 else "") + f" ({zone_name(zone)})"]
     why = json.loads(row["why"])
     if why:
-        lines.append("Llama la atención porque:")
+        lines.append("Por qué llama la atención:")
         lines += ["  · " + reason for reason in why]
     if row["suggestion"]:
         lines += [f"Podría ser: {row['suggestion']}"] + ["  · " + clue for clue in json.loads(row["clues"])] + [f"O también:  {row['other']}"]
@@ -476,11 +483,8 @@ def main():
     db.row_factory = sqlite3.Row
     try:
         screen = not action and not args.text and sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("TERM", "dumb") != "dumb"
-        if screen:
-            print("Ordenando los registros…", end="\r", flush=True)
-        sync(db)
-        if screen:
-            print("\r\033[K", end="", flush=True)
+        with working(db):
+            sync(db)
         if action:
             action(db, path, args, zone)
         elif screen:

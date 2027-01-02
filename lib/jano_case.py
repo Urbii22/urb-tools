@@ -225,7 +225,7 @@ def story(db, case, zone, label, coverage):
         lines += ["Todavía no hay ningún hecho marcado.", ""]
     for fact in facts:
         lines.append(f"- **{show(fact['start_utc'])}** {escape(fact['text'])} ({visible('H', fact['id'])}, {fact['labels']})")
-        lines += [f"  - Llama la atención porque {escape(reason)}." for reason in json.loads(fact["why"])]
+        lines += [f"  - Llama la atención: {escape(reason)}." for reason in json.loads(fact["why"])]
         if fact["stale"]:
             lines.append("  - No sale con los datos o los límites actuales; se marcó antes.")
     # Una sugerencia solo aparece si se aceptó, y como hipótesis

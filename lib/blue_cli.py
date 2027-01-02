@@ -10,6 +10,7 @@ from pathlib import Path
 
 from blue_store import create_database, open_database, now, parse_id, valid_name, visible, clean
 from blue_ingest import ingest, snapshot
+from busy import Busy
 
 ROOT = Path(os.environ.get('URB_BLUE_ROOT', '~/urb-blue')).expanduser()
 STATE = Path(os.environ.get('XDG_DATA_HOME', '~/.local/share')).expanduser() / 'urb-tools' / 'state' / 'active-blue'
@@ -275,7 +276,8 @@ def main():
             if args.year is not None and not 1970 <= args.year <= 9999:
                 raise ValueError('year must be between 1970 and 9999')
             scope, seconds = pcap_scope(args)
-            sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds, clean(args.host)[:100])
+            with Busy(f'Leyendo {"la captura" if args.kind == "pcap" else "el registro"} {clean(Path(args.path).name)[:40]}'):
+                sid, accepted, rejected, duplicate = ingest(db, path, args.kind, args.path, args.tz, args.year, scope, seconds, clean(args.host)[:100])
             print(f'Source {visible("SRC", sid)}: {"already imported" if duplicate else "imported"}; accepted={accepted}, rejected={rejected}')
             if args.kind in ('pcap', 'web') and sys.stdout.isatty(): print('Míralo con: urb jano')
         elif args.command == 'sources':

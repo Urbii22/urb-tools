@@ -174,6 +174,7 @@ doctor_lab() {
     printf '\n'
     if (( DOC_BAD )); then msg_err "Falta algo imprescindible. Arregla lo marcado con ${G_BAD} y repite: urb doctor lab"; return 1; fi
     if (( DOC_WARN )); then msg_warn "Puedes empezar. Lo marcado con ! limita alguna función."; else msg_ok "Todo listo."; fi
+    [[ -z "$target" ]] || msg_dim "    Sin comprobar: si ${target} responde. Aquí no se le envía nada. Para verlo: urb network ping ${target}"
     return 0
 }
 
