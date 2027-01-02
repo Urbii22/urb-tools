@@ -28,7 +28,7 @@ SHOWN = "noise=0"
 # --- Eventos ----------------------------------------------------------------------
 class Event:
     __slots__ = ("id", "t", "end", "label", "host", "type", "user", "ip", "result", "proto", "port", "dst", "dport",
-                 "name", "method", "path", "status", "out", "back", "packets", "source", "stream", "state", "agent", "location", "message")
+                 "name", "method", "path", "status", "out", "back", "packets", "source", "stream", "state", "agent", "location", "message", "app", "login", "notice")
 
     def __init__(self, row):
         offset = row["clock_offset"]
@@ -47,6 +47,7 @@ class Event:
         self.message = clean(row["message"])[:2000] if self.label == "LOG" and not self.result else ""
         extra = json.loads(row["detail"] or "{}")
         self.state, self.agent, self.location = extra.get("estado", ""), extra.get("agente", ""), extra.get("destino", "")
+        self.app, self.login, self.notice = extra.get("protocolo", ""), extra.get("entra", ""), extra.get("aviso", "")
 
 
 def epoch(stamp, offset=0.0):

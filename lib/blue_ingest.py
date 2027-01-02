@@ -120,7 +120,7 @@ _WEB_TIME = re.compile(r'(\d{2})/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|De
 
 def web_rows(path, host):
     """Peticiones de un registro web. De la dirección no se guardan los valores."""
-    from blue_pcap import safe_agent, safe_path
+    from blue_pcap import notice, safe_agent, safe_path
     with open(path, encoding='utf-8-sig', errors='replace') as f:
         for record, raw in enumerate(f, 1):
             m = _WEB.match(raw.rstrip('\r\n'))
@@ -135,12 +135,13 @@ def web_rows(path, host):
             # Una petición que no es HTTP (un ataque, un TLS mal dirigido) también cuenta
             known = re.fullmatch(r'[A-Z]{3,20}', method) and rest
             method, target = (method, safe_path(rest.rsplit(' HTTP/', 1)[0])) if known else ('', '(petición ilegible)')
+            sign = notice(rest) if known else ''
             status, size = int(m['status']), int(m['size']) if m['size'] != '-' else 0
             user = '' if m['user'] == '-' else clean(m['user'])[:100]
             yield record, {'timestamp_original': clean(m['stamp']), 'timestamp_utc': stamp, 'host': clean(m['vhost'] or host), 'event_type': 'web',
                            'username': user, 'ip': ip, 'result': '', 'message': f'{ip} {method} {target} → {status}, {size} bytes'.replace('  ', ' '),
                            'proto': 'tcp', 'method': method, 'path': target, 'status': status, 'bytes_in': size,
-                           'detail': json.dumps({'agente': safe_agent(m['agent'] or '')}, ensure_ascii=False)}
+                           'detail': json.dumps({'agente': safe_agent(m['agent'] or ''), **({'aviso': sign} if sign else {})}, ensure_ascii=False)}
 
 
 def insert(db, source_id, record, event):

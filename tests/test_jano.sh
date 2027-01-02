@@ -190,7 +190,7 @@ test_jano_capture_web_and_secrets() {
     _jws; _captura web >/dev/null
     local out; out="$(_hechos)"
     assert_contains "$out" '! 203.0.113.9 prueba 80 páginas de web.example en 8 s y 79 dan error'
-    assert_contains "$out" '! 203.0.113.9 envía el formulario /login de web.example 11 veces'
+    assert_contains "$out" '! 203.0.113.9 envía datos a /login de web.example 11 veces'
     assert_contains "$out" '! 203.0.113.9 parece que entra en /login de web.example tras 11 intentos'
     out="$(_jano "$(_jano --texto --filtro 'parece que entra' | grep -o 'H-[0-9]*')")"
     assert_contains "$out" 'la respuesta es distinta: 302 a /panel?sid, cuando antes era 302 a /login?error'
@@ -254,7 +254,7 @@ test_jano_web_log() {
     out="$(_hechos)"
     assert_contains "$out" '10:00:05 ! 203.0.113.9 prueba 80 páginas de web.example en 7 s y 79 dan error  [WEB]'
     # Con solo el registro, 302 y 302 son iguales: no se deduce ningún acceso
-    assert_contains "$out" '10:01:00 ! 203.0.113.9 envía el formulario /login de web.example 12 veces'
+    assert_contains "$out" '10:01:00 ! 203.0.113.9 envía datos a /login de web.example 12 veces'
     assert_not_contains "$out" 'parece que entra'
     assert_contains "$out" '11:00:00   2001:db8::7 pide /a?clave a web.example (200)'
     assert_contains "$out" '(petición ilegible)'
@@ -460,7 +460,7 @@ from jano_limits import read_limits
 from jano_facts import Context
 from jano_net import network
 def conn(n, t, ip, dst, dport, state):
-    return types.SimpleNamespace(id=n, t=t, end=t, type="conn", label="PCAP", ip=ip, dst=dst, dport=dport, proto="tcp", name="", state=state, source=1,
+    return types.SimpleNamespace(app="", login="", notice="", id=n, t=t, end=t, type="conn", label="PCAP", ip=ip, dst=dst, dport=dport, proto="tcp", name="", state=state, source=1,
                                  stream=f"tcp:{n}", out=0, back=0, result="", host="")
 events = [conn(n, n * 0.01, "203.0.113.9", "10.0.0.5", n + 1, "rechazada") for n in range(30000)]
 import random
@@ -528,4 +528,79 @@ test_jano_windows_accounts_and_cleared_log() {
     printf 'Timestamp,EventID,Computer,User,IpAddress,Message\n2026-12-31T02:00:00Z,4720,PC1,ana,,x\n2026-12-31T02:01:00Z,1102,PC1,ana,,x\n' >"$HOME/w.csv"
     _URB blue ingest windows "$HOME/w.csv" >/dev/null
     assert_contains "$(_jano --texto)" 'se crea una cuenta en PC1 (consta ana)'; assert_contains "$(_jano --texto)" 'se borra el registro de seguridad en PC1'
+}
+
+test_jano_web_orders_and_scanner_noise() {
+    _jws; local out i
+    _w() { printf '%s - - [12/Nov/2026:%s +0000] "%s HTTP/1.1" %s 50 "-" "%s"\n' "$1" "$2" "$3" "$4" "${5:-Mozilla}"; }
+    {
+        _w 203.0.113.9 10:00:00 'GET /cgi-bin/traza.cgi?ip=127.0.0.1%3B+tail+-n+5+%2Fetc%2Fpasswd%23clave9' 200
+        _w 203.0.113.9 10:00:20 'GET /cgi-bin/traza.cgi?ip=127.0.0.1;id' 200
+        _w 203.0.113.9 10:00:40 'GET /ver?pagina=..%252f..%252f..%252fetc%252fhosts' 404
+        # Texto corriente: no lleva ninguna orden
+        _w 10.0.0.5 11:00:00 'GET /buscar?q=gatos%3B+more+dogs+%26+find+me' 200
+        _w 10.0.0.5 11:00:05 'GET /buscar?q=ls&orden=id' 200
+        for i in {1..30}; do _w 203.0.113.50 "12:00:$(printf %02d "$i")" "POST /p$i" 200 'Nmap Scripting Engine'; done
+        _w 10.0.0.5 13:00:00 'POST /contacto' 200
+        _w ::1 13:30:00 'OPTIONS *' 200
+    } >"$HOME/access.log"
+    _URB blue ingest web "$HOME/access.log" --host web.example >/dev/null
+    out="$(_hechos)"
+    assert_contains "$out" '10:00:00 ! 203.0.113.9 mete una orden del sistema en la dirección de /cgi-bin/traza.cgi de web.example, 2 veces'
+    assert_contains "$out" '! 203.0.113.9 pide un fichero del sistema a través de /ver de web.example'
+    assert_not_contains "$out" '10.0.0.5 mete'
+    # El escáner, en un solo hecho; un envío suelto sigue saliendo, y sin llamarlo formulario
+    assert_contains "$out" '12:00:01 ! 203.0.113.50 envía datos a 30 páginas de web.example, 30 veces'
+    assert_eq "$(grep -c '203.0.113.50' <<<"$out")" 1
+    assert_contains "$out" '10.0.0.5 envía datos a /contacto de web.example'
+    assert_not_contains "$out" '::1'
+    assert_contains "$(_hechos --todo)" '::1'
+    # Se guarda la señal, nunca el valor
+    assert_fail grep -qE 'clave9|etc/passwd|etc%2F|\btail' "$HOME/urb-blue/caso/blue.sqlite3"
+}
+
+# Sin tshark: los campos que daría, leídos por el mismo código
+test_jano_reads_ftp_and_ssh_from_packets() {
+    PYTHONPATH="$URB_HOME/lib" python3 -B - <<'P' || _fail 'lectura de FTP o SSH'
+import blue_pcap as b
+r, n = b.Reader(), 0
+def packet(t, stream, src, sport, dst, dport, flags="0x18", size=10, app="", **more):
+    global n; n += 1
+    row = dict.fromkeys(b.FIELDS, "")
+    row.update({"frame.number": str(n), "frame.time_epoch": str(1794477600 + t), "frame.protocols": "eth:ethertype:ip:tcp" + (":" + app if app else ""), "ip.src": src, "ip.dst": dst,
+                "tcp.stream": str(stream), "tcp.srcport": str(sport), "tcp.dstport": str(dport), "tcp.flags": flags, "tcp.len": str(size)})
+    row.update({k.replace("_", "."): v for k, v in more.items()})
+    assert r.feed("\t".join(row[f] for f in b.FIELDS))
+A, V = "10.0.0.66", "10.0.0.5"
+packet(0, 1, A, 40000, V, 21, "0x02", 0); packet(0.1, 1, V, 21, A, 40000, "0x12", 0)
+packet(1, 1, A, 40000, V, 21, app="ftp", ftp_request_command="USER", ftp_request_arg="anonymous")
+packet(2, 1, V, 21, A, 40000, app="ftp", ftp_response_code="230", ftp_response_arg="Login successful.")
+packet(3, 1, V, 21, A, 40000, app="ftp", ftp_response_code="227", ftp_response_arg="Entering Passive Mode (10,0,0,5,167,143).")
+packet(3.1, 2, A, 40001, V, 42895, "0x02", 0); packet(3.2, 2, V, 42895, A, 40001, "0x12", 0)
+packet(4, 3, A, 40002, V, 21, "0x02", 0); packet(4.1, 3, A, 40002, V, 21, app="ftp", ftp_request_command="USER", ftp_request_arg="Secreta")
+packet(4.2, 3, V, 21, A, 40002, app="ftp", ftp_response_code="230", ftp_response_arg="ok")
+packet(5, 4, A, 40003, V, 22222, "0x02", 0); packet(5.1, 4, V, 22222, A, 40003); packet(5.2, 4, A, 40003, V, 22222)
+asked = []
+b.run = lambda words, seconds: asked.append(words) or iter(["4"])
+assert [c["stream"] for c in r.conns.values() if b.quiet(c)] == ["tcp:4"]
+b.greetings("x", b.Scope(), 9, r)
+rows = r.events()
+import json
+info = {e["stream"]: json.loads(e["detail"]) for e in rows}
+assert info["tcp:1"]["entra"] == "anonymous" and "entra" not in info["tcp:3"]
+assert info["tcp:2"]["protocolo"] == "ftp-data" and info["tcp:4"]["protocolo"] == "ssh"
+assert "Secreta" not in json.dumps(rows)
+# Y lo que cuenta JANO con ellos
+from types import SimpleNamespace
+from jano_facts import Context
+from jano_limits import read_limits
+from jano_net import network
+events = [SimpleNamespace(id=i, t=b.when(e["timestamp_utc"]), end=b.when(e["end_utc"]), label="PCAP", host="", type="conn", user="", ip=e["ip"], result="", proto=e["proto"], port=e["src_port"],
+          dst=e["dst_ip"], dport=e["dst_port"], name="", method="", path="", status=None, out=e["bytes_out"], back=e["bytes_in"], packets=1, source=1, stream=e["stream"], message="", agent="", location="",
+          state=(d := json.loads(e["detail"]))["estado"], app=d["protocolo"], login=d.get("entra", ""), notice="") for i, e in enumerate(rows, 1)]
+text = {f.text: f for f in network(events, Context(read_limits()))}
+assert text["10.0.0.66 entra por FTP en 10.0.0.5:21 como anonymous"].why
+assert not text["10.0.0.66 conecta por SSH con 10.0.0.5:22222"].noise
+assert text["10.0.0.66 conecta con 10.0.0.5:42895"].noise
+P
 }

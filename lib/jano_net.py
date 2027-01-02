@@ -13,6 +13,9 @@ from jano_facts import Fact, amount, count, guess, lapse, some, split_gaps
 INFRA = {53, 67, 68, 123, 137, 138, 546, 547, 1900, 5353, 5355}
 WEB = {80, 443, 8080, 8443}
 SERVICES = {22: "SSH", 135: "RPC", 445: "SMB", 3389: "RDP", 5985: "WinRM", 5986: "WinRM"}
+NAMES = {"ssh": "SSH", "ftp": "FTP", "telnet": "Telnet", "rdp": "RDP"}      # lo que se reconoce por cómo habla, no por el puerto
+INSIDE = {"orden": ("mete una orden del sistema en la dirección de", "la dirección lleva una orden dentro de un parámetro"),
+          "fichero": ("pide un fichero del sistema a través de", "la dirección lleva la ruta de un fichero del sistema")}
 PROGRAM = "un programa que llama a su servidor"
 LEAK = "salida de datos"
 RECON = "reconocimiento"
@@ -68,6 +71,13 @@ def alive(e):
     return e.state in ("abierta", "contesta", "a medias")
 
 
+def loopback(ip):
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
+
+
 def port(e):
     return "" if e.dport is None else f":{e.dport}"
 
@@ -97,8 +107,8 @@ def scans(net):
     seconds = ctx.number("ESCANEO_SEGUNDOS")
     pairs, sweeps = defaultdict(list), defaultdict(list)
     for e in net.conns:
-        if special(e.dst):
-            continue
+        if special(e.dst) or e.app == "ftp-data":
+            continue                        # un envío de FTP abre un puerto cada vez: no es un servicio
         # traceroute recorre estos puertos UDP y no es un escaneo
         if e.dport is not None and not (e.proto == "udp" and 33434 <= e.dport <= 33700):
             pairs[(e.ip, e.dst)].append(e)
@@ -265,13 +275,13 @@ def movement(net):
         if e.id in net.used or not alive(e):
             continue
         spoken.add((e.ip, e.dst))
-        if fresh and e.dport in doors and e.state == "abierta" and ctx.internal(e.ip) and ctx.internal(e.dst) and e.t - net.begin > ctx.number("NUEVO_SEGUNDOS"):
+        if fresh and (e.dport in doors or e.app == "ssh") and e.state == "abierta" and ctx.internal(e.ip) and ctx.internal(e.dst) and e.t - net.begin > ctx.number("NUEVO_SEGUNDOS"):
             reached[e.ip][e.dst] = e
     for who, found in sorted(reached.items()):
         if len(found) < ctx.number("EQUIPOS_NUEVOS"):
             continue
         items = sorted(found.values(), key=lambda e: e.t)
-        ways = some(SERVICES.get(e.dport, str(e.dport)) for e in items)
+        ways = some(NAMES.get(e.app) or SERVICES.get(e.dport, str(e.dport)) for e in items)
         names = some(ctx.show(e.dst) for e in items)
         fact = Fact(f"entre-equipos|{who}", "entre-equipos", items[0].t, items[-1].t, ctx.show(who),
                     f"{ctx.show(who)} abre {ways} en {len(items)} equipos con los que antes no hablaba ({names})", items,
@@ -324,7 +334,9 @@ def web(net):
     for e in net.web:
         sites[(e.ip, server(e))].append(e)
     for (who, site), items in sorted(sites.items()):
-        facts += hunts(net, who, site, items)
+        inside, told = orders(net, who, site, items)
+        facts += inside + hunts(net, who, site, items)
+        net.used.update(told)
         facts += forms(net, who, site, items)
         rest = [e for e in items if e.id not in net.used]
         for group in split_gaps(rest, 1800):
@@ -338,12 +350,33 @@ def web(net):
                 text += f", {count(errors, 'error', 'errores')}"
             # Visitar webs de fuera es navegar, salvo que con ese sitio pase algo más
             plain = group[0].dst and ctx.internal(who) and net.outside(group[0].dst) and not net.told[(who, site)] and not net.told[(who, group[0].dst)]
-            facts.append(Fact(f"visita|{who}|{site}|{group[0].id}", "visita", group[0].t, group[-1].t, ctx.show(who), text, group, noise=bool(plain), about=(who, site)))
+            facts.append(Fact(f"visita|{who}|{site}|{group[0].id}", "visita", group[0].t, group[-1].t, ctx.show(who), text, group, noise=bool(plain) or loopback(who), about=(who, site)))
     return facts
 
 
 def show_site(net, e):
     return e.name or (net.ctx.show(e.dst) if e.dst else e.host)
+
+
+def orders(net, who, site, items):
+    """Direcciones con una orden o un fichero del sistema dentro. ([hechos], eventos que cuentan)."""
+    ctx, facts, told = net.ctx, [], set()
+    for sign, (verb, why) in INSIDE.items():
+        for group in split_gaps([e for e in items if e.notice == sign], 1800):
+            pages = sorted({e.path.split("?")[0] for e in group})
+            good = sum(1 for e in group if e.status and e.status < 400)
+            place = pages[0] if len(pages) == 1 else f"{len(pages)} páginas"
+            text = f"{ctx.show(who)} {verb} {place} de {show_site(net, group[0])}" + (f", {len(group)} veces" if len(group) > 1 else "")
+            reasons = [why, f"la web responde bien a {good} de {len(group)}: puede haber funcionado" if good else "la web responde siempre con error"]
+            facts.append(Fact(f"inyeccion|{who}|{site}|{sign}|{group[0].id}", "inyeccion", group[0].t, group[-1].t, ctx.show(who), text, group, reasons, about=(who, site)))
+            told.update(e.id for e in group)
+    return facts, told
+
+
+def tools(items):
+    """Programas que se presentan con su nombre."""
+    known = ("gobuster", "ffuf", "dirbuster", "nikto", "sqlmap", "wfuzz", "feroxbuster", "dirb", "nmap", "wpscan", "zgrab")
+    return sorted({t for a in {e.agent for e in items if e.agent} for t in known if t in a.lower()})
 
 
 def hunts(net, who, site, items):
@@ -362,10 +395,8 @@ def hunts(net, who, site, items):
         fact.clues = [f"{pages} páginas distintas en poco tiempo", f"{len(errors)} de {len(group)} peticiones dan error"]
         if found:
             fact.clues.append(f"encuentra {some(found)}")
-        agents = {a for e in group if (a := e.agent)}
-        tools = sorted({t for a in agents for t in ("gobuster", "ffuf", "dirbuster", "nikto", "sqlmap", "wfuzz", "feroxbuster", "dirb", "nmap", "wpscan", "zgrab") if t in a.lower()})
-        if tools:
-            fact.clues.append(f"el programa se presenta como {some(tools)}")
+        if tools(group):
+            fact.clues.append(f"el programa se presenta como {some(tools(group))}")
         fact.suggestion, fact.other = RECON, "un buscador que recorre enlaces antiguos, una auditoría autorizada o una web con enlaces rotos"
         net.used.update(e.id for e in group)
         facts.append(fact)
@@ -385,7 +416,7 @@ def odd(e, usual, size):
 
 def forms(net, who, site, items):
     """Un formulario (o una página con contraseña) probado muchas veces."""
-    ctx, facts, pages = net.ctx, [], defaultdict(list)
+    ctx, facts, pages, loose = net.ctx, [], defaultdict(list), defaultdict(list)
     minimum = int(ctx.number("FALLOS_ACCESO"))
     for e in items:
         if e.id not in net.used:
@@ -409,14 +440,19 @@ def forms(net, who, site, items):
                     before.append(e)
             # Si ya se cuenta como llamada periódica, no se repite como formulario
             same_beat = not entry and {(who, site), (who, group[0].dst)} & net.beats
-            verb = "envía el formulario" if method == "POST" else "pide, con contraseña,"
+            verb = "envía datos a" if method == "POST" else "pide, con contraseña,"
             place = f"{path} de {show_site(net, group[0])}"
             tries = before if entry else group
             why = []
             if len(tries) >= minimum and not same_beat:
                 why = [f"{len(tries)} envíos al mismo sitio en {lapse(tries[-1].t - tries[0].t)}", f"casi todos con la misma respuesta: {answer(same[0])}"]
-            facts.append(Fact(f"formulario|{who}|{site}|{method}|{path}|{group[0].id}", "formulario", tries[0].t, tries[-1].t, ctx.show(who),
-                              f"{ctx.show(who)} {verb} {place}" + (f" {len(tries)} veces" if len(tries) > 1 else ""), tries, why, noise=bool(same_beat), about=(who, site)))
+            fact = Fact(f"formulario|{who}|{site}|{method}|{path}|{group[0].id}", "formulario", tries[0].t, tries[-1].t, ctx.show(who),
+                        f"{ctx.show(who)} {verb} {place}" + (f" {len(tries)} veces" if len(tries) > 1 else ""), tries, why,
+                        noise=bool(same_beat) or loopback(who), about=(who, site))
+            if why or fact.noise or entry:
+                facts.append(fact)
+            else:
+                loose[verb].append((fact, path))
             net.used.update(e.id for e in tries)
             if entry:
                 fact = Fact(f"parece-entrar|{who}|{site}|{path}|{entry.id}", "parece-entrar", entry.t, entry.t, ctx.show(who),
@@ -425,6 +461,41 @@ def forms(net, who, site, items):
                 guess(fact, before, entry, ctx, f"{len(before)} envíos con la misma respuesta y después una distinta")
                 net.used.add(entry.id)
                 facts.append(fact)
+    for verb, parts in sorted(loose.items()):
+        facts += spread(net, who, site, verb, parts)
+    return facts
+
+
+def spread(net, who, site, verb, parts, limit=5):
+    """Lo que un programa envía a muchas páginas seguidas es un solo hecho, no uno por página."""
+    where = {e.id: (fact, path) for fact, path in parts for e in fact.events}
+    facts = []
+    for group in split_gaps(sorted((e for fact, _ in parts for e in fact.events), key=lambda e: (e.t, e.id)), 1800):
+        pages = {where[e.id][1] for e in group}
+        if len(pages) <= limit:
+            facts += {where[e.id][0].key: where[e.id][0] for e in group}.values()
+            continue
+        why = [f"{len(pages)} páginas distintas en {lapse(group[-1].t - group[0].t)}"] if len(pages) >= net.ctx.number("WEB_PETICIONES") or tools(group) else []
+        if tools(group):
+            why.append(f"el programa se presenta como {some(tools(group))}")
+        facts.append(Fact(f"envios|{who}|{site}|{verb}|{group[0].id}", "formulario", group[0].t, group[-1].t, net.ctx.show(who),
+                          f"{net.ctx.show(who)} {verb} {len(pages)} páginas de {show_site(net, group[0])}, {len(group)} veces", group, why, about=(who, site)))
+    return facts
+
+
+# --- Entradas que se ven en la propia conexión ----------------------------------------------------------
+def entrances(net):
+    """FTP sin contraseña: la conexión dice el usuario y si lo acepta."""
+    ctx, facts, groups = net.ctx, [], defaultdict(list)
+    for e in net.conns:
+        if e.login:
+            groups[(e.ip, e.dst, e.dport)].append(e)
+    for (who, dst, dport), every in sorted(groups.items()):
+        for items in split_gaps(every, 1800):
+            text = f"{ctx.show(who)} entra por FTP en {ctx.show(dst)}{port(items[0])} como anonymous" + (f", {len(items)} veces" if len(items) > 1 else "")
+            facts.append(Fact(f"ftp|{who}|{dst}|{dport}|{items[0].id}", "ftp", items[0].t, max(e.end for e in items), ctx.show(who), text, items,
+                              ["entra sin contraseña: el servidor acepta a cualquiera"], about=(who, dst)))
+            net.used.update(e.id for e in items)
     return facts
 
 
@@ -441,7 +512,7 @@ def connections(net):
         if not left:
             continue            # todas están ya dentro de un hecho que las explica mejor
         good = [e for e in left if alive(e)] or left
-        noise = special(first.dst) or special(who) or dport in INFRA or all(e.state == "resto" for e in left)
+        noise = special(first.dst) or special(who) or dport in INFRA or all(e.app == "ftp-data" for e in left) or all(e.state == "resto" for e in left)
         seen = all((e.source, e.stream) in net.streams for e in left)      # ya se cuentan como peticiones web
         if not noise and net.outside(first.dst) and ctx.internal(who) and dport in WEB and any(map(alive, left)) \
                 and not (seen and (net.told[(who, target)] or net.told[(who, first.dst)])):
@@ -452,6 +523,8 @@ def connections(net):
             noise = True
         back, out = sum(e.back for e in items), sum(e.out for e in items)
         verb = "conecta con" if any(map(alive, items)) else "intenta conectar, sin respuesta, con" if all(e.state == "sin respuesta" for e in items) else "intenta conectar con"
+        talks = next((NAMES[e.app] for e in items if e.app in NAMES), "")
+        verb = verb.removesuffix("con") + f"por {talks} con" if talks else verb
         text = f"{ctx.show(who)} {verb} {net.shown(first)}{port(first)}" if proto != "icmp" else f"{ctx.show(who)} hace ping a {net.shown(first)}"
         text += " (UDP)" if proto == "udp" else ""
         text += f", {count(len(items), 'vez', 'veces')}" if len(items) > 1 else ""
@@ -460,7 +533,7 @@ def connections(net):
         if net.new(target) and not special(first.dst):
             text += ", primera vez"
         facts.append(Fact(f"conexion|{who}|{target}|{proto}|{dport}", "conexion", left[0].t if not noise else first.t, max(e.end for e in items),
-                          ctx.show(who), text, good if not noise else items, noise=noise, group=(who, target, proto, dport), about=(who, target)))
+                          ctx.show(who), text, good if not noise else items, noise=noise, group=() if talks else (who, target, proto, dport), about=(who, target)))
     facts += gather(net, facts)
     for (dst, dport), who in sorted(clients.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0)):
         items = sorted((e for e in inbound[(dst, dport)] if e.id not in net.used), key=lambda e: (e.t, e.id)) if len(who) > 5 else []
@@ -534,7 +607,7 @@ def hosts(net):
 
 
 # El orden importa: cada regla deja dicho qué eventos ya ha contado
-RULES = (scans, periodic, uploads, movement, listed, web, connections, domains, hosts)
+RULES = (scans, entrances, periodic, uploads, movement, listed, web, connections, domains, hosts)
 
 
 # --- La misma petición en la captura y en el registro web -----------------------------------------------------

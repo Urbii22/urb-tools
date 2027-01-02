@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 import threading
 from collections import Counter, OrderedDict, defaultdict, deque
+from urllib.parse import unquote_plus
 
 from blue_store import clean, normalize_ip, parse_time
 
@@ -24,7 +25,8 @@ FIELDS = ("frame.number", "frame.time_epoch", "frame.protocols", "ip.src", "ip.d
           "tcp.analysis.retransmission", "icmp.type", "icmpv6.type", "dns.id", "dns.flags.response", "dns.flags.rcode",
           "dns.qry.name", "dns.a", "dns.aaaa", "tls.handshake.extensions_server_name", "http.request.method", "http.request.uri",
           "http.host", "http.user_agent", "http.response.code", "http.location", "http.content_length",
-          "dhcp.option.hostname", "dhcp.option.requested_ip_address", "dhcp.ip.client")
+          "dhcp.option.hostname", "dhcp.option.requested_ip_address", "dhcp.ip.client",
+          "ftp.request.command", "ftp.request.arg", "ftp.response.code", "ftp.response.arg")
 SEP = "\x1f"                       # separa los valores repetidos de un campo
 PLAIN = {"eth", "ethertype", "ip", "ipv6", "tcp", "udp", "data", "vlan", "sll", "raw", "_ws.short", "_ws.malformed", "data-text-lines"}
 
@@ -133,6 +135,26 @@ def safe_path(uri):
     return path[:300] + ("?" + "&".join(dict.fromkeys(names))[:200] if names else "")
 
 
+# Órdenes que se reconocen dentro de un parámetro. Las que también son palabras
+# corrientes en inglés (find, more, type…) solo cuentan con un argumento de orden
+ORDER = re.compile(r"(?:[;|&\n`]|\$\()\s*(?:/(?:usr/)?s?bin/)?(?:(?:cat|ls|id|whoami|uname|pwd|nc|ncat|netcat|wget|curl|bash|sh|python\d?|perl|php|ping|ifconfig|netstat|"
+                   r"tail|grep|awk|sed|chmod|nslookup|ipconfig|powershell|cmd)(?=[\s;|&`)<>]|$)|(?:head|find|less|more|echo|type|dir|ip|ps|rm|cp|mv|tac|nl)\s+[-/.$'\"\w]*[-/.$])", re.I)
+SYSTEM_FILE = re.compile(r"/etc/(?:passwd|shadow|hosts|group)\b|/proc/self/|(?:\.\.[/\\]){2}|\bwin\.ini\b|\bboot\.ini\b", re.I)
+
+
+def notice(uri):
+    """Qué lleva dentro una dirección, sin guardar el valor: «orden», «fichero» o ''."""
+    path, _, query = str(uri)[:8000].partition("?")
+    found = ""
+    for value in [path, *(p.partition("=")[2] or p for p in query.split("&"))]:
+        value = unquote_plus(unquote_plus(value))      # dos veces: a menudo va doblemente codificado
+        if ORDER.search(value):
+            return "orden"
+        if SYSTEM_FILE.search(value):
+            found = "fichero"
+    return found
+
+
 def safe_agent(text):
     return clean(text)[:200]
 
@@ -151,6 +173,7 @@ class Reader:
         self.conns, self.queries, self.done = OrderedDict(), {}, []
         self.requests, self.known, self.names = defaultdict(deque), {}, {}
         self.other, self.packets, self.first, self.last, self.ends = Counter(), 0, None, None, set()
+        self.passive = {}              # puertos que un FTP abre para un solo envío: (equipo, puerto) → hora
 
     def feed(self, line):
         row = dict(zip(FIELDS, line.split("\t")))
@@ -196,8 +219,22 @@ class Reader:
                 self.names[ip] = clean(get("dhcp.option.hostname"))[:60]
         if get("dns.qry.name") and app == "dns":
             self.dns(row, get, number, stamp, src, sport, dst, dport)
+        if app == "ftp":
+            self.ftp(get, conn, stamp)
         self.http(row, conn, way, number, stamp, stream)
         return True
+
+    def ftp(self, get, conn, stamp):
+        """Entradas anónimas y puertos de datos. De otros usuarios y de la clave no se guarda nada."""
+        command, code, text = get("ftp.request.command").upper(), get("ftp.response.code"), get("ftp.response.arg")
+        if command == "USER":
+            conn["asked"] = get("ftp.request.arg").strip().lower() in ("anonymous", "ftp")
+        elif code == "230" and conn.get("asked"):
+            conn["login"] = "anonymous"
+        elif code == "227" and (m := re.search(r"(\d{1,3}),(\d{1,3})\)?\.?\s*$", text)):
+            self.passive[(conn["b"][0], int(m[1]) * 256 + int(m[2]))] = stamp
+        elif code == "229" and (m := re.search(r"\|(\d{1,5})\|", text)):
+            self.passive[(conn["b"][0], int(m[1]))] = stamp
 
     def conn(self, proto, stream, flags, number, stamp, src, sport, dst, dport):
         key = f"{proto}:{stream}"
@@ -215,6 +252,8 @@ class Reader:
             self.ends.add((a, b))
             conn = self.conns[key] = {"begins": begins, "proto": proto, "stream": key, "packet": number, "start": stamp, "end": stamp, "a": a, "b": b,
                                       "out": 0, "back": 0, "packets": 0, "repeated": 0, "app": "", "name": "", "seen": "", "flags": 0, "reply": 0}
+            if proto == "tcp" and 0 <= stamp - self.passive.get(b, stamp + 1) <= 300:
+                conn["app"] = "ftp-data"
         way = "out" if (src, sport) == conn["a"] else "back"
         conn["flags" if way == "out" else "reply"] |= flags | 0x100
         return conn, way
@@ -266,7 +305,7 @@ class Reader:
             uris, hosts = row.get("http.request.uri", "").split(SEP), row.get("http.host", "").split(SEP)
             for index, method in enumerate(methods):
                 item = {"start": stamp, "end": stamp, "packet": number, "conn": conn, "method": clean(method)[:20],
-                        "path": safe_path(uris[index] if index < len(uris) else ""), "host": host_name(re.sub(r":\d+$", "", hosts[min(index, len(hosts) - 1)])),
+                        "path": safe_path(uris[index] if index < len(uris) else ""), "notice": notice(uris[index] if index < len(uris) else ""), "host": host_name(re.sub(r":\d+$", "", hosts[min(index, len(hosts) - 1)])),
                         "agent": safe_agent(row.get("http.user_agent", "").split(SEP, 1)[0]), "status": None, "size": None, "location": "",
                         "before": conn["back"]}
                 self.requests[stream].append(item)
@@ -293,6 +332,8 @@ class Reader:
             if not name and self.known.get((ip, dst)):
                 name, seen = self.known[(ip, dst)], "DNS"
             detail = {"estado": state, "protocolo": conn["app"], "nombre": seen, "reenvios": conn["repeated"]}
+            if conn.get("login"):
+                detail["entra"] = conn["login"]
             text = f"{side(ip, port)} → {side(dst, dport)} {conn['proto']}{' ' + conn['app'] if conn['app'] else ''} " \
                    f"{name + ' ' if name else ''}{conn['packets']} paquetes, {conn['out']} bytes de ida y {conn['back']} de vuelta, {state}"
             rows.append(event(conn["start"], "conn", ip, text, end=conn["end"], proto=conn["proto"], src_port=port, dst_ip=dst, dst_port=dport,
@@ -309,7 +350,7 @@ class Reader:
                 rows.append(event(item["start"], "http", ip, text + (f", a {item['location']}" if item["location"] else ""), end=item["end"], proto="tcp",
                                   src_port=port, dst_ip=dst, dst_port=dport, name=item["host"], method=item["method"], path=item["path"],
                                   status=item["status"], bytes_in=item["size"], packet=item["packet"], stream=item["conn"]["stream"],
-                                  detail={"agente": item["agent"], "destino": item["location"]}))
+                                  detail={"agente": item["agent"], "destino": item["location"], **({"aviso": item["notice"]} if item["notice"] else {})}))
         rows.sort(key=lambda r: (r["timestamp_utc"], r["packet"], r["event_type"]))
         return rows
 
@@ -368,10 +409,30 @@ def read(path, scope, seconds):
             unread += 1
     if not reader.packets:
         raise ValueError(f"tshark no ha podido leer la captura ({cut})" if cut else "no hay paquetes" + (" en ese tramo o con esa IP" if scope.filter() else ""))
+    if any(quiet(c) for c in reader.conns.values()):
+        greetings(path, scope, seconds, reader)
     coverage = {"packets": reader.packets, "first": reader.first, "last": reader.last, "other": dict(reader.other)}
     if cut:
         coverage["cut"] = cut
     return reader.events(), coverage, reader.names, unread
+
+
+def quiet(conn):
+    """¿Hablan los dos y tshark no sabe de qué va?"""
+    return conn["proto"] == "tcp" and not conn["app"] and conn["out"] and conn["back"]
+
+
+def greetings(path, scope, seconds, reader):
+    """SSH en un puerto que no es el suyo: se reconoce por su saludo, no por el número."""
+    chosen = "tcp.len > 4 && tcp.payload[0:4] == 53:53:48:2d"
+    chosen = f"({scope.filter()}) && {chosen}" if scope.filter() else chosen
+    try:
+        for line in run(["-r", str(path), "-Y", chosen, "-T", "fields", "-e", "tcp.stream"], seconds):
+            conn = None if isinstance(line, tuple) else reader.conns.get(f"tcp:{line.strip()}")
+            if conn and quiet(conn):
+                conn["app"] = "ssh"
+    except ValueError:
+        pass        # sin esta segunda lectura solo se pierde el nombre del protocolo
 
 
 def packets(path, chosen, limit, seconds):
