@@ -220,7 +220,7 @@ _vopen() {
 test_vulcano_screen_forge() {
     command -v tmux >/dev/null || return 0
     _vcase
-    _vopen 80 24 vulcano; _vwait '6 reglas'; _vwait 'Probar una regla no crea alertas'
+    _vopen 80 24 vulcano; _vwait '7 reglas'; _vwait 'Probar una regla no crea alertas'
     _vkeys /; _vwait 'Filtrar:'; _vkeys -l 404; _vkeys Enter; _vwait '1 reglas'
     _vkeys Enter; _vwait '¿Y CON OTRO NÚMERO?'; _vwait '≥ 20 veces'; _vwait '0 falsas alarmas en 1 muestra normal'
     # Al cambiar el número cambia el efecto, y no se guarda solo
@@ -260,4 +260,17 @@ test_vulcano_says_when_a_draft_would_fire() {
     assert_contains "$(_URB blue detect run)" '1 created'
     assert_ok _URB vulcano desactiva ssh-fallos
     assert_not_contains "$(_URB blue detect run)" 'ssh-fallos no está activa'
+}
+
+test_vulcano_warns_about_new_linux_accounts() {
+    _URB blue workspace new cuentas >/dev/null
+    printf '%s\n' '2026-11-12T10:00:00+00:00 srv useradd[10]: new user: name=intruso, UID=1002, GID=1002, home=/home/intruso, shell=/bin/bash, from=/dev/pts/0' \
+        '2026-11-12T12:00:00+00:00 srv useradd[11]: new user: name=otro, UID=0, GID=0, home=/root, shell=/bin/bash, from=none' \
+        '2026-11-12T14:00:00+00:00 srv useradd[12]: new user: name=mysql, UID=112, GID=120, home=/nonexistent, shell=/usr/sbin/nologin, from=none' \
+        '2026-11-12T16:00:00+00:00 srv app[13]: useradd[1]: new user: name=x, UID=1003, home=/home/x' >"$HOME/auth.log"
+    _URB blue ingest linux "$HOME/auth.log" >/dev/null
+    # Dos cuentas de verdad; ni la de un paquete ni un texto que lo imita
+    assert_contains "$(_URB blue detect run)" 'linux-usuario-nuevo no está activa, pero habría avisado 2 veces'
+    _URB vulcano activa linux-usuario-nuevo --sin-probar >/dev/null
+    assert_contains "$(_URB blue detect run)" '2 created'
 }

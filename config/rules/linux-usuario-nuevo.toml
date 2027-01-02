@@ -1,0 +1,11 @@
+nombre = "linux-usuario-nuevo"
+titulo = "Se ha creado una cuenta de persona o con permisos de root en Linux"
+version = 1
+mitre = "T1136.001"
+tipo = "una"
+agrupa = "equipo"
+segundos = 3600
+
+[busca]
+fuente = "linux"
+mensaje = ["useradd*: new user: name=*, home=/home/*", "useradd*: new user: name=*, UID=0,*"]

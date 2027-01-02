@@ -799,7 +799,7 @@ VULCANO · web-404-masivos                                 borrador
 
 **Imprescindible:** el formato y el motor, probar sin guardar, la TUI con aciertos y falsas alarmas, y exportar a Sigma. **Deseable:** la tabla de otros números.
 
-**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las seis de fábrica, exportadas, pasan pySigma 2.6 sin errores y se convierten a Splunk. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
+**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las seis primeras de fábrica, exportadas, pasan pySigma 2.6 sin errores y se convierten a Splunk. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
 
 En la 2.1: reglas de secuencia (varios fallos y después un acceso correcto).
 
