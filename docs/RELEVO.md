@@ -4,9 +4,9 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **Base de la práctica:** `v1.0` (`fdb1463c4fef1d0a63cc49c10f0e6e795b04c9dd`).
 
-**En `main`:** MÍMIR, ODÍN sin IA, ARIADNA, JANO, `urb demo` y la web nueva, unidos desde `feat/demo` el 31/12/2026. `URB_VERSION` sigue en 1.0.
+**En `main`:** la versión 1.5, unida desde `feat/sprint-2.0` el 02/01/2027. Lleva MÍMIR, ODÍN con y sin IA, ARIADNA, JANO, VULCANO, temas y estilos, `urb doctor lab`, el vínculo RED-BLUE, `urb demo` y la web. Sin etiqueta.
 
-**Sin unir a `main`:** `feat/sprint-2.0` lo lleva todo y es la que se prueba. Incluye `feat/civilizaciones` (VULCANO, temas, estilos y `urb doctor lab`) y, encima, la IA de ODÍN, el vínculo RED-BLUE, MÍMIR y ARIADNA mirando RED y BLUE, y el arranque rápido. Qué hay en cada rama está al final de `DIARIO.md`. Solo `feat/civilizaciones` está subida.
+**Probada en Kali (02/01/2027):** el autor dice que la suite y `urb demo` pasan sin fallos, y la ha usado en un caso real completo (RickdiculouslyEasy). Los fallos encontrados están en `docs/PRUEBA-REAL.md`, en la rama `docs/caso-real`. El más importante: `ariadna rastro` marca como detectados pasos que VULCANO no vio.
 
 **De la 2.0 quedan por programar AQUILES y TÁRTARO.**
 
@@ -44,20 +44,20 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 
 **Sin empezar:** AQUILES y TÁRTARO (necesita Podman probado en Kali).
 
-**Formatos compartidos:** cambia la base de BLUE (formato 2 en `main`, 3 en `feat/civilizaciones`). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
+**Formatos compartidos:** cambia la base de BLUE (formato 3 desde la 1.5). Se migra sola al abrir el workspace, con una copia `.bak` al lado. Las columnas nuevas llevan valor por defecto.
 **Asistencia de IA:** diseño y código escritos con Claude Code. Falta la revisión del autor.
 **Revisión en Kali (31/12/2026):** hecha por Claude Code a petición del autor. Sin fallos que impidan usarla; lo que encontró está corregido.
 **Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio), antes de esta unión, y le gusta.
 **Pruebas (WSL sin `tshark`, 01/01/2027):** 367 de 367 tests en `d94fae3`, cinco ficheros a la vez, y los 24 de JANO tras el último arreglo, que añade uno (368 en total) · `shellcheck -S warning` sin avisos.
 **Revisión de extremo a extremo (01/01/2027):** hecha por Claude Code; fallos corregidos en `fix/revision-e2e`, unida a `feat/sprint-2.0`. Detalle y prueba para Kali al final de `DIARIO.md`. Queda aparte la mezcla de inglés y español en RED y los menús.
-**Siguiente paso:** subir `feat/sprint-2.0`, probarla en Kali con la guía de abajo y, si el autor lo pide, llevarla a `main`. Después, AQUILES.
+**Siguiente paso:** corregir los fallos de la prueba real en una rama nueva y repetirla en Kali con los mismos ficheros. Después, la base de TÁRTARO (`feat/tartaro-podman` lleva la prueba previa de Podman) y luego AQUILES.
 
 ## Guía de revisión en Kali
 
 ```bash
 git status --short                       # si hay cambios tuyos, guárdalos antes de seguir
 git fetch origin
-git switch feat/sprint-2.0 && git pull
+git switch main && git pull
 ./install.sh
 bash tests/run.sh
 urb demo                                 # comprueba las cinco y deja abrir cada una

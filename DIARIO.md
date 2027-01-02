@@ -1077,3 +1077,24 @@ urb jano --texto        # tiene que salir «admin ejecuta como root en web01»
 urb monitor             # en una ventana de 80 columnas
 urb odin ajustes        # Ctrl+C: el cursor vuelve
 ```
+
+## 2027-01-02 · Versión 1.5 y primer caso real en Kali
+
+`feat/sprint-2.0` pasa a `main` como versión 1.5. No cierra la práctica: faltan AQUILES, TÁRTARO y el cierre. AQUILES y TÁRTARO no van en esta versión.
+
+El autor atacó en Kali una máquina vulnerable propia (RickdiculouslyEasy) con RED y después investigó su ataque con BLUE, con la captura y los registros reales.
+
+- JANO importó 90.323 registros sin rechazar ninguno y dio 598 fallos de SSH, los mismos que `grep`. Sacó los escaneos, la búsqueda de páginas, las dos entradas, `sudo` y la cuenta nueva.
+- VULCANO creó las cuatro alertas que tocaban y ODÍN con Sonnet contó el ataque con las horas correctas.
+
+Fallos conocidos de la 1.5, pendientes de corregir:
+
+- `ariadna rastro` marca como detectados pasos que VULCANO no vio. No hay que fiarse de esa cuenta.
+- JANO no ve la inyección de comandos en una web, cuenta como servicio un puerto temporal del FTP y solo reconoce SSH en el puerto 22.
+- ODÍN no recibe las notas del caso.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| RED, ARIADNA, MÍMIR, JANO, VULCANO y vínculo | ✅ | ✅ | ✅ Kali | ✅ Kali, caso real, con los fallos de arriba |
+| ODÍN con IA, nivel Consulta | ✅ | ✅ | ✅ Kali | ✅ Kali con Claude Code |
+| ODÍN en nivel Acción y otros motores | ✅ | ✅ | ✅ Kali | ⏳ Kali |
