@@ -397,6 +397,8 @@ _sm_run() {
     [[ -n "$want" ]] && _sm_select "$want"
     if [[ -n "$SM_CUR_SESS" ]]; then SM_SUB="In ${SM_CUR_SESS}"; else SM_SUB="Open, switch or close sessions"; fi
     UI_NEED_CLEAR=1
+    local own=0
+    ui_guard_int && own=1
     stty -echo </dev/tty 2>/dev/null || true
     printf '\e[?25l'
     while :; do
@@ -434,6 +436,7 @@ _sm_run() {
             *) : ;;
         esac
     done
+    (( own )) && trap - INT
     printf '\e[0m\e[2J\e[H\e[?25h'
     if [[ -n "$_UI_STTY" ]]; then stty "$_UI_STTY" </dev/tty 2>/dev/null || true
     else stty echo </dev/tty 2>/dev/null || true

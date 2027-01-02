@@ -60,13 +60,26 @@ zstyle ':vcs_info:git:*' actionformats "%F{$URB_C_ELECTRIC}─%F{$URB_C_PRIMARY}
 _urb_god_precmd() { vcs_info 2>/dev/null; }
 add-zsh-hook precmd _urb_god_precmd
 
+_urb_sigil=''
 if [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
     _urb_tl='╭─' _urb_bl='╰─' _urb_arrow='❯' _urb_h='─'
+    case "${URB_BORDER:-}" in
+        thin)   _urb_tl='┌─' _urb_bl='└─' ;;
+        double) _urb_tl='╔═' _urb_bl='╚═' _urb_h='═' ;;
+        heavy)  _urb_tl='┏━' _urb_bl='┗━' _urb_h='━' ;;
+        ascii)  _urb_tl='+-' _urb_bl='`-' _urb_h='-' ;;
+        greek)  _urb_tl='╔═' _urb_bl='╚═' _urb_h='═' ;;
+        roman)  _urb_tl='╒═' _urb_bl='╘═' _urb_h='═' ;;
+        norse)  _urb_tl='┏━' _urb_bl='┗━' _urb_h='━' ;;
+        none)   _urb_tl='' _urb_bl='' _urb_h=' ' ;;
+    esac
+    # Con el estilo mítico, el signo de la civilización y su marcador
+    if [[ "${URB_ORNAMENT:-none}" != none ]]; then _urb_sigil="${URB_SIGIL} " _urb_arrow="$URB_MARKER"; fi
 else
     _urb_tl='+-' _urb_bl='`-' _urb_arrow='>' _urb_h='-'
 fi
 
-PROMPT="%F{$URB_C_ELECTRIC}${_urb_tl}%F{$URB_C_PRIMARY}[%B%F{$URB_C_GREEN}${_urb_tag}%b%F{$URB_C_PRIMARY}]"
+PROMPT="%F{$URB_C_ELECTRIC}${_urb_tl}%F{$URB_C_PRIMARY}[%B%F{$URB_C_GREEN}${_urb_sigil}${_urb_tag}%b%F{$URB_C_PRIMARY}]"
 if [[ "${URB_DESK:-}" =~ '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$' ]]; then
     PROMPT+="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[WS %F{$URB_C_WHITE}${URB_DESK}%F{$URB_C_PRIMARY}]"
 fi
@@ -145,11 +158,16 @@ fi
 
 # Contextual commands are registered per profile, after the user's configuration.
 # A conflict leaves the existing command untouched; the full CLI remains available.
+# ¿Hay ya algo con ese nombre? $commands recorre el PATH una sola vez; whence lo
+# recorre en cada nombre que no existe, y con un PATH largo son segundos.
+_urb_taken() {
+    (( $+aliases[$1] || $+galiases[$1] || $+saliases[$1] || $+functions[$1] || $+builtins[$1] || $+commands[$1] || ${reswords[(Ie)$1]} ))
+}
 typeset -ga _urb_context_commands
 _urb_context_commands=()
 _urb_register_context_command() {
     local name="$1" subcommand="$2"
-    if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
+    if _urb_taken "$name"; then
         print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb ${URB_PROFILE} $subcommand' instead."
         return
     fi
@@ -170,7 +188,7 @@ if [[ "${URB_PROFILE:-}" == blue ]]; then
     unset _urb_context_name
 fi
 # 'sessions' en cualquier perfil: el menú de sesiones (como Ctrl+B s)
-if (( $+aliases[sessions] || $+galiases[sessions] )) || whence -w sessions >/dev/null 2>&1; then
+if _urb_taken sessions; then
     print -u2 -r -- "URB ${URB_PROFILE:u}: 'sessions' already exists; use 'urb sessions menu' or Ctrl+B s instead."
 else
     sessions() { "${URB_HOME}/bin/urb" sessions popup "" "" "$PWD"; }
@@ -186,11 +204,11 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     # Abre urb y recoge lo elegido en la herramienta: el comando queda escrito en la
     # línea, nunca se lanza. También puede cambiar la carpeta de esta shell.
     _urb_pick() {
-        local id="$1" out rc content
+        local last=$? id="$1" out rc content
         if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$@"; return; fi
         out="$(command mktemp "${TMPDIR:-/tmp}/urb-pick.XXXXXXXX")" || return 1
         {
-            URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
+            URB_LAST_RC=$last URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
             content="$(<"$out")"
         } always { command rm -f -- "$out" }
         case "$content" in
@@ -201,7 +219,7 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
     }
     _urb_register_tool() {
         local name="$1" id="$2" quiet="${3:-}"
-        if (( $+aliases[$name] || $+galiases[$name] || $+saliases[$name] )) || whence -w "$name" >/dev/null 2>&1; then
+        if _urb_taken "$name"; then
             [[ -n "$quiet" ]] || print -u2 -r -- "URB ${URB_PROFILE:u}: '$name' already exists; use 'urb $id' instead."
             return
         fi
@@ -251,7 +269,7 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
         }
     fi
 fi
-unfunction _urb_register_context_command
+unfunction _urb_register_context_command _urb_taken
 
 # --- 4. Autocompletado de 'urb' (GOD y RED) -------------------------------------------------
 # Ligero: listas fijas y lectura directa de los índices del laboratorio
@@ -276,16 +294,32 @@ if (( $+functions[compdef] )); then
     _urb_jano_words() {
         local -a lines
         if (( CURRENT == $1 )); then
-            compadd -- reloj nombra historial marca acepta descarta evidencia wireshark exporta demo --texto --todo --filtro --caso --tz --help
+            compadd -- reloj nombra historial marca normal regla acepta descarta evidencia wireshark exporta demo --texto --todo --filtro --caso --tz --help
         elif (( CURRENT == $1 + 1 )); then
             case "${words[CURRENT-1]}" in
-                marca|acepta|descarta|evidencia|wireshark)
+                marca|normal|regla|acepta|descarta|evidencia|wireshark)
                     lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano --texto 2>/dev/null)}")
                     compadd -- ${(M)${=lines}:#H-[0-9]*} ;;
                 reloj)
                     lines=("${(@f)$("${URB_HOME}/bin/urb" --no-color jano reloj 2>/dev/null)}")
                     compadd -- ${(M)${=lines}:#SRC-[0-9]*} ;;
             esac
+        fi
+    }
+    # Órdenes de VULCANO; $1 es la posición de la primera
+    _urb_vulcano_words() {
+        local -a names
+        names=("${URB_HOME}"/config/rules/*.toml(N:t:r) "${XDG_CONFIG_HOME:-$HOME/.config}"/urb-tools/rules/*.toml(N:t:r))
+        if (( CURRENT == $1 )); then
+            compadd -- nueva cambia prueba activa desactiva normal sigma demo --texto --help $names
+        elif (( CURRENT == $1 + 1 )); then
+            case "${words[CURRENT-1]}" in
+                cambia|prueba|activa|desactiva|sigma) compadd -- $names ;;
+                normal) compadd -- ${${(M)${(@f)$("${URB_HOME}/bin/urb" blue sources 2>/dev/null)}:#SRC-*}%% *} ;;
+            esac
+        elif [[ "${words[$1]}" == (nueva|cambia) ]]; then
+            compadd -S '' -- fuente= evento= equipo= usuario= ip= resultado= destino= puerto= dominio= metodo= ruta= codigo= agente= mensaje=
+            compadd -- --veces --segundos --agrupa --mitre --titulo --tipo
         fi
     }
     _urb_complete() {
@@ -298,10 +332,14 @@ if (( $+functions[compdef] )); then
         case "${words[2]}" in
             blue)
                 if (( CURRENT == 3 )); then
-                    compadd -- workspace ingest sources iocs timeline jano events detect alerts cases status --help --no-anim --kill --check --session
+                    compadd -- workspace ingest sources link iocs timeline jano rules vulcano events detect alerts cases status --help --no-anim --kill --check --session
                 else
                     case "${words[3]}" in
-                        workspace) (( CURRENT == 4 )) && compadd -- new use list status ;;
+                        workspace) if (( CURRENT == 4 )); then compadd -- new use list status sensitive
+                                   elif [[ "${words[4]}" == sensitive ]]; then compadd -- on off; fi ;;
+                        link) if (( CURRENT == 4 )); then compadd -- list add remove show copy
+                              elif (( CURRENT == 5 )) && [[ "${words[4]}" == (add|remove) ]]; then compadd -- ${HOME}/urb-labs/*(N/:t)
+                              else compadd -- --copy --lab --case; fi ;;
                         ingest) if (( CURRENT == 4 )); then compadd -- windows linux web pcap; else compadd -- --tz --year --host --ip --from --to --whole; _files; fi ;;
                         events)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == show ]]; then
@@ -311,6 +349,7 @@ if (( $+functions[compdef] )); then
                             else compadd -- show --id --user --ip --since --limit; fi ;;
                         iocs) if (( CURRENT == 4 )); then compadd -- add list remove; else _files; fi ;;
                         timeline|jano|jan) _urb_jano_words 4 ;;
+                        rules|vulcano|vul) _urb_vulcano_words 4 ;;
                         detect) compadd -- rules run --threshold --window ;;
                         alerts)
                             if (( CURRENT == 5 )) && [[ "${words[4]}" == (show|status) ]]; then
@@ -337,7 +376,8 @@ if (( $+functions[compdef] )); then
                 fi
                 case "${words[3]}" in
                     lab)
-                        if (( CURRENT == 4 )); then compadd -- new use list path
+                        if (( CURRENT == 4 )); then compadd -- new use list path sensitive
+                        elif [[ "${words[4]}" == sensitive ]]; then compadd -- on off
                         elif [[ "${words[4]}" == (use|path) ]]; then compadd -- ${HOME}/urb-labs/*(N/:t)
                         fi ;;
                     target)  (( CURRENT == 4 )) && compadd -- set show ;;
@@ -426,9 +466,17 @@ if (( $+functions[compdef] )); then
             backup)
                 if (( CURRENT == 3 )); then compadd -- create list show restore
                 elif (( CURRENT == 4 )); then _files -g '*.zip'; fi ;;
+            doctor) (( CURRENT == 3 )) && compadd -- lab ;;
             theme)
-                if (( CURRENT == 3 )); then compadd -- list set
-                elif [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal; fi ;;
+                local -a own_themes=("${XDG_CONFIG_HOME:-$HOME/.config}"/urb-tools/themes/*.theme(N:t:r))
+                if (( CURRENT == 3 )); then compadd -- list set new edit style help
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == set ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal "${own_themes[@]}"
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == style ]]; then compadd -- mitico sobrio comun
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == edit ]]; then (( ${#own_themes} )) && compadd -- "${own_themes[@]}"
+                elif (( CURRENT == 5 )) && [[ "${words[3]}" == new ]]; then compadd -- classic matrix blood cyberpunk arctic retro minimal red blue god
+                elif [[ "${words[3]}" == (set|style) ]]; then
+                    if [[ "${words[CURRENT-1]}" == --en ]]; then compadd -- red blue god; else compadd -- --en; fi
+                fi ;;
             workspace|ws)
                 if (( CURRENT == 3 )); then
                     compadd -- list new show check open last reopen edit duplicate favorite delete help
@@ -453,7 +501,11 @@ if (( $+functions[compdef] )); then
                 elif [[ "${words[3]}" == (recall|mim*) ]]; then compadd -- pausa reanuda estado favorito borra demo --texto --help; fi ;;
             ariadna|ari) (( CURRENT == 3 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help ;;
             jano|jan) _urb_jano_words 3 ;;
-            odin|odi) (( CURRENT == 3 )) && compadd -- demo --texto --help ;;
+            vulcano|vul) _urb_vulcano_words 3 ;;
+            odin|odi)
+                if (( CURRENT == 3 )); then compadd -- nuevo sigue olvida deshaz permisos ajustes clave probar demo --manual --texto --help
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == clave ]]; then compadd -- claude-api deepseek
+                elif (( CURRENT == 4 )) && [[ "${words[3]}" == permisos ]]; then compadd -- retira; fi ;;
             demo) compadd -- "${_urb_tool_ids[@]}" --comprobar --help ;;
             mimir|mim) (( CURRENT == 3 )) && compadd -- pausa reanuda estado favorito borra demo --texto --help ;;
             network) (( CURRENT == 3 )) && compadd -- summary interfaces routes gateway connections discover ping check ;;
@@ -480,6 +532,10 @@ if (( $+functions[compdef] )); then
         _urb_jano_complete() { _urb_jano_words 2; }
         compdef _urb_jano_complete _urb_jano
     fi
+    if (( $+functions[_urb_vulcano] )); then
+        _urb_vulcano_complete() { _urb_vulcano_words 2; }
+        compdef _urb_vulcano_complete _urb_vulcano
+    fi
     if (( $+functions[_urb_ariadna] )); then
         _urb_ariadna_complete() { (( CURRENT == 2 )) && compadd -- caminos paso resultado descarta recupera alcance exporta demo --texto --todo --help; }
         compdef _urb_ariadna_complete _urb_ariadna
@@ -496,9 +552,46 @@ if (( $+functions[compdef] )); then
     fi
 fi
 
+# La portada: el emblema a la izquierda y, al lado, por dónde empezar
+_urb_portada() {
+    local -a art=("${(@f)$(urb_emblem "$URB_ORNAMENT")}") shade=(${=URB_LOGO_GRADIENT}) side cmds
+    local i name what line
+    case "$_urb_tag" in
+        RED)  name='ΑΧΙΛΛΕΥΣ' what='Ataque en laboratorio'
+              cmds=('urb red status' 'Laboratorio y objetivo' 'urb red recon initial' 'Primer escaneo' 'ariadna' 'El mapa de la campaña') ;;
+        BLUE) name='IANVS' what='Investigación de incidentes'
+              cmds=('workspace status' 'Tus datos y alertas' 'jano' 'La línea temporal' 'vulcano' 'Las reglas de detección') ;;
+        *)    name='ᚢᚱᛒ' what='Tu terminal, con memoria'
+              cmds=('odin' 'Qué comando necesitas' 'mimir' 'Lo que ya escribiste' 'Ctrl+B d' 'Salir sin cerrar nada') ;;
+    esac
+    cmds+=(exit 'Cerrar')
+    side=('' "%B%F{$URB_C_PRIMARY}URB ${_urb_tag}%b  %F{$URB_C_LABEL}${name}" "%F{$URB_C_WHITE}${what}" '')
+    for i in 1 3 5 7; do side+=("%F{$URB_C_PRIMARY}${URB_MARKER} %F{$URB_C_WHITE}${(r:22:)cmds[i]}%F{$URB_C_DIM}${cmds[i+1]}"); done
+    for (( i = 1; i <= ${#art} || i <= ${#side}; i++ )); do
+        line="${art[i]:-}"
+        print -P -- "%F{${shade[(i + 1) / 2]:-$URB_C_PRIMARY}}${(r:29:)line}%f${side[i]:-}%f"
+    done
+    print
+}
+
 # Mensaje de bienvenida: solo en la primera shell de la sesión
 if [[ -z "${URB_GOD_GREETED:-}" ]]; then
-    if [[ "$_urb_tag" == RED ]]; then
+    if [[ -n "${URB_APPEARANCE_BAD:-}" ]]; then
+        print -r -- "[!] Tema con valores no válidos o que falta:${URB_APPEARANCE_BAD}. Se usa el de fábrica."
+    fi
+    # Portada con el emblema si hay sitio; si no, una línea de adorno. Se quita con
+    # «urb theme style sobrio» o con ornament=none en el tema.
+    _urb_cover=0
+    if [[ -n "$_urb_sigil" ]] && (( LINES >= 20 && COLUMNS >= 72 )); then _urb_cover=1; _urb_portada
+    elif [[ "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" == *[Uu][Tt][Ff]*8* ]]; then
+        case "${URB_ORNAMENT:-none}" in
+            greek) print -P "%F{$URB_C_DEEP}${(l:32::╔╗╚╝:)}%f" ;;
+            roman) print -P "%F{$URB_C_LABEL}${(l:32::╥:)}%f" ;;
+            norse) print -P "%F{$URB_C_DEEP}${(l:32::╱╲:)}%f" ;;
+        esac
+    fi
+    if (( _urb_cover )); then :
+    elif [[ "$_urb_tag" == RED ]]; then
         print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     elif [[ "$_urb_tag" == BLUE ]]; then
         print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}jano%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
@@ -509,4 +602,31 @@ if [[ -z "${URB_GOD_GREETED:-}" ]]; then
         tmux set-environment URB_GOD_GREETED 1 2>/dev/null
     fi
 fi
-unset _urb_cmd
+unset _urb_cmd _urb_cover
+unfunction _urb_portada
+
+# --- Resaltado al escribir -----------------------------------------------------------
+# Lo hace zsh-syntax-highlighting (Kali suele traerlo). URB solo pone los colores del
+# tema; si no está instalado, todo sigue igual. Tiene que cargarse lo último.
+if [[ "${TERM:-dumb}" != dumb && -z "${NO_COLOR:-}" ]]; then
+    if (( ! ${+ZSH_HIGHLIGHT_STYLES} )); then
+        for _urb_f in /usr/share/{,zsh/plugins/}zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+            [[ -r "$_urb_f" ]] && { source "$_urb_f"; break; }
+        done
+        unset _urb_f
+    fi
+    if (( ${+ZSH_HIGHLIGHT_STYLES} )); then
+        for _urb_k in alias function command builtin precommand hashed-command reserved-word; do ZSH_HIGHLIGHT_STYLES[$_urb_k]="fg=$URB_C_ELECTRIC"; done
+        for _urb_k in single-hyphen-option double-hyphen-option; do ZSH_HIGHLIGHT_STYLES[$_urb_k]="fg=$URB_C_DIM"; done
+        for _urb_k in single-quoted-argument double-quoted-argument dollar-quoted-argument; do ZSH_HIGHLIGHT_STYLES[$_urb_k]=none; done
+        # Subrayado: en RED el color del entorno también es rojo
+        ZSH_HIGHLIGHT_STYLES[unknown-token]="fg=$URB_C_BAD,bold,underline"
+        # urb, sus órdenes cortas y las referencias (F-003, S-002, C-001, H-…), con un color propio
+        typeset -gA ZSH_HIGHLIGHT_REGEXP
+        _urb_k="^(urb${_urb_tool_commands:+|${(j:|:)_urb_tool_commands}}${_urb_context_commands:+|${(j:|:)_urb_context_commands}})( |\$)"
+        ZSH_HIGHLIGHT_REGEXP+=("$_urb_k" "fg=$URB_C_PRIMARY,bold" '(F|S|C|H|A|E)-[0-9]+' "fg=$URB_C_WARN")
+        (( ${ZSH_HIGHLIGHT_HIGHLIGHTERS[(Ie)main]} )) || ZSH_HIGHLIGHT_HIGHLIGHTERS+=(main)
+        (( ${ZSH_HIGHLIGHT_HIGHLIGHTERS[(Ie)regexp]} )) || ZSH_HIGHLIGHT_HIGHLIGHTERS+=(regexp)
+        unset _urb_k
+    fi
+fi

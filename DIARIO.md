@@ -917,3 +917,184 @@ urb demo                                 # en ARIADNA pulsa ? y e; en JANO, s y 
 ```
 
 En QTerminal: que `○` y `◌` se distingan en ARIADNA y que `w` en JANO muestre el paquete en Wireshark.
+
+## 2026-12-31 · VULCANO, temas propios y `urb doctor lab` (rama `feat/integracion`)
+
+Tres piezas, cada una en su rama desde `main`: `feat/vulcano`, `feat/aspecto` y `feat/doctor-lab`. `feat/integracion` las une para probarlas juntas.
+
+- **VULCANO:** las reglas de BLUE pasan a ser ficheros TOML con versión. Se prueban contra casos malos y tráfico normal sin crear alertas, y se exportan en Sigma. La regla `windows_4625` detecta lo mismo que en la 1.0 en 12 conjuntos de datos al azar.
+- **Base de BLUE, formato 3:** se migra sola al abrir el workspace y deja una copia `.bak`.
+- **Temas propios:** colores, bordes, marcador, densidad y logo en `~/.config/urb-tools/themes/`, con editor y vista previa. Un valor no válido se cambia por el de la base y se avisa.
+- **Marco de cada entorno:** greca en RED, columnas en BLUE y trenza en GOD. Solo adorno, y se puede quitar.
+- **`urb doctor lab`:** mira laboratorio, objetivo, ruta, captura, disco y ODÍN sin enviar nada al objetivo.
+- **Al unir:** el único conflicto estaba en la pantalla de JANO. Las pantallas de Python comparten ahora cabecera y marcador en `lib/tui.py`.
+- **Prueba sensible a la carga:** `test_sessions_states_attached_detached_none` falla en un equipo saturado, igual en `main` que aquí. Sola y en la suite completa pasa.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| VULCANO | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Temas propios y marco de cada entorno | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Resaltado al escribir | ✅ | ✅ solo los colores, sin el plugin real | ⏳ | ⏳ Kali |
+| `urb doctor lab` | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Web con VULCANO en la portada | ✅ | — | No publicada | ✅ en local, 1280 y 375 px |
+
+Resultado (WSL, sin tshark): 324 tests, 26 de ellos nuevos · `shellcheck -S warning` sin avisos · `urb demo --comprobar`: 26 bien, 0 mal y 4 sin probar por falta de `tshark` y Wireshark.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
+
+## 2026-12-31 · Estilos mítico y sobrio (rama `feat/civilizaciones`)
+
+Sale de `feat/integracion`. El autor pide que Grecia, Roma y los nórdicos tengan más protagonismo y que se puedan quitar.
+
+- **Antes:** una línea de adorno en la cabecera, al entrar y al salir. Se quitaba escribiendo `ornament=none` en un tema propio.
+- **Mítico, de serie:** escena de entrada y salida, portada con emblema, y marco, signo y colores de cada entorno en menús, HUD y prompt. Cada herramienta abre con su signo y su nombre antiguo.
+- **Sobrio:** `urb theme style sobrio`, para todo o con `--en red|blue|god`. Quita adornos, emblemas y escenas.
+- **Cómo está hecho:** `urb_world` en `lib/appearance.sh` decide adorno, signo, marcador y borde. El estilo sobrio pone el adorno a `none` y el resto lo sigue, sin comprobaciones repartidas por las pantallas.
+- **Límites:** los nombres de las herramientas no cambian, porque también son comandos. En una ventana pequeña queda una línea de adorno. Solo se usan las runas ᚢ, ᚱ y ᛒ, y una prueba lo vigila.
+- **Tiempos (WSL):** entrar tarda entre 0,8 y 0,9 s, y salir, 0,36 s. La portada añade menos de 0,1 s al arranque.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Estilos mítico y sobrio | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Escenas, portada y emblemas | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Signo de cada herramienta | ✅ | ✅ WSL | ✅ WSL, instalación temporal · ⏳ Kali | ✅ WSL tmux 80×24 · ⏳ Kali |
+| Estilos en el manual de la web | ✅ | — | No publicada | ✅ en local, 1009 y 375 px |
+
+Resultado (WSL, sin tshark): 333 tests, 9 de ellos nuevos · `shellcheck -S warning` sin avisos · `urb demo --comprobar`: 26 bien, 0 mal y 4 sin probar. En la pasada completa fallaron 6 pruebas de sesiones por la carga del equipo. Con 5 a la vez pasan todas, y `feat/integracion` falla igual con la misma carga (12 a la vez) en las tres que se compararon.
+
+Falta en Kali:
+
+```bash
+git fetch origin
+git switch feat/civilizaciones && git pull
+./install.sh
+urb theme style                          # mitico en los tres
+urb red                                  # greca y casco; dentro, ariadna
+urb blue                                 # templo; dentro, jano
+urb god                                  # runas y cuervos; dentro, mimir
+urb theme style sobrio && urb red        # sin adornos
+urb theme style mitico
+```
+
+En QTerminal, mirar que se vean ᚢᚱᛒ, `⌂`, `◐◑`, `▟▙`, `◉`, `≋` y `▣`, y que los emblemas no tengan huecos entre líneas.
+
+## 2027-01-01 · Correcciones de la segunda revisión en Kali y unión (rama `feat/civilizaciones`)
+
+`feat/integracion` se une en `feat/civilizaciones`, que queda con todo lo pendiente de llevar a `main`. Conflictos en `.zshrc`, `modules/themes.sh` y el relevo: se conservan la portada y el estilo de una rama y el aviso de tema roto de la otra.
+
+Correcciones de la revisión del 31/12, hechas en `feat/integracion`:
+
+- **VULCANO:** exportar a Sigma una regla con varios eventos ya no pierde el resultado.
+- **`urb doctor lab`:** sospecha de la VPN en todas las redes privadas.
+- **RED:** dice por qué no se puede elegir un laboratorio, y distingue `urb` de una errata.
+- **Temas:** avisa si el tema está roto o falta.
+- **Pruebas:** no dejan cachés de Python ni un límite de `tshark` olvidado.
+
+**Pruebas de sesiones:** `test_sessions_states_attached_detached_none` y `test_lifecycle_detach_exit_ctrl_d_external_and_server_loss` volvieron a fallar sin otras pruebas a la vez. No era un fallo de URB: tecleaban cuando la pantalla llevaba un momento quieta, aunque zsh siguiera arrancando. Con un `.zshrc` que tarda 5 s fallaban las dos; ahora esperan al prompt y pasan.
+
+**Arranque en WSL:** zsh tarda unos 3 s con el `PATH` de Windows (55 carpetas), porque `.zshrc` busca cada nombre corto con `whence`. Sin medir en Kali.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Correcciones de la revisión | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Unión de las dos ramas | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Espera de las pruebas de sesiones | ✅ | ✅ WSL, arranque normal y lento | — | — |
+
+Resultado (WSL, sin tshark): 336 de 336 tests, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
+
+## 2027-01-01 · IA de ODÍN, vínculo RED-BLUE y cierre de lo que no es AQUILES ni TÁRTARO (rama `feat/sprint-2.0`)
+
+Ramas apiladas, cada una con su pieza. `feat/sprint-2.0` las lleva todas.
+
+| Rama | Qué añade |
+|---|---|
+| `fix/demo-teclas`, `docs/odin-niveles` | La `q` de la demo y los niveles de ODÍN en la especificación |
+| `feat/vinculos` | `urb blue link`, copia de evidencias y marca `sensible` |
+| `feat/odin-ia` | Cinco motores, conversación, permisos, nivel Acción, cambios de ajustes y `odin deshaz` |
+| `feat/mimir-ariadna-cruce` | MÍMIR busca en hallazgos y casos. `ariadna rastro` |
+| `perf/arranque-zsh` | Abrir la terminal: de 2 s a 0,2 s en WSL |
+| `fix/vulcano-mitre` | `T1070.001` ya no existe en MITRE: ahora `T1685.005` |
+| `docs/odin-vinculos` | Manual, ejemplos, README y web |
+
+- **Arranque:** `whence -w` recorría todo el `PATH` por cada nombre corto. Ahora lo mira una tabla que se calcula una vez. Cierra lo anotado el mismo día sobre los 3 s en WSL.
+- **Sigma:** las seis reglas de fábrica exportadas se leen con pySigma 2.6 sin errores y se convierten a Splunk. El validador avisó de la técnica retirada. La regla pasa a la versión 2: quien tenga activa la 1 la conserva hasta que active la nueva.
+- **Resaltado al escribir:** visto en WSL con el plugin `zsh-syntax-highlighting` real.
+- **Rastro con `r`, no con `j`:** `j` ya baja en la lista.
+- **20 preguntas a ODÍN, sin ajustar nada a ellas:** Claude Code 17, Codex 16 y el buscador 15.
+- **El autor pide llegar a 20:** el modelo solo veía los nombres de los comandos. Con `commands/odin.index` (argumentos y para qué sirve cada uno) e instrucciones más claras, Claude Code con Sonnet acierta 58 de 58 en tres tandas, dos de ellas nuevas. Detalle en la especificación; se repite con `tests/medir_odin.py`.
+- **Modelos por defecto, elegidos por el autor:** Sonnet o Haiku en Claude Code y `gpt-6-luna` en Codex. Antes Codex usaba el suyo (`gpt-6.3-astra`) y las mediciones agotaron el límite de 5 horas. `gpt-6-luna`, medido después: 56 de 58 y 1 punto del límite. La medición ahora pide confirmación.
+- **Sesión real de 20 preguntas encadenadas (Sonnet):** usó un solo hilo hasta la 15 y se renovó sin olvidar lo importante. Falló en tres cosas, ya corregidas y comprobadas al repetirla: no veía qué cambió entre dos escaneos, no conocía los estados de un hallazgo y el resumen final perdía lo antiguo.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| ODÍN con Claude Code y Codex | ✅ | ✅ WSL | ⏳ Kali | ✅ Windows + WSL con datos inventados · ⏳ Kali |
+| ODÍN con la API de Claude, DeepSeek y Ollama | ✅ | ✅ WSL, servidor de mentira | ⏳ Kali | ⏳ falta una clave o un modelo real |
+| Claves en el llavero | ✅ | ✅ WSL, `secret-tool` de mentira | ⏳ Kali | ⏳ Kali |
+| Nivel Acción y cambios de ajustes | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Vínculo y marca sensible | ✅ | ✅ WSL | ✅ WSL temporal · ⏳ Kali | ✅ WSL · ⏳ Kali |
+| MÍMIR en RED y BLUE, `ariadna rastro` | ✅ | ✅ WSL, 80×24 | ✅ WSL temporal · ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Arranque de zsh | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Web | ✅ | — | No publicada | ✅ en local, 1024 y 375 px |
+
+Resultado (WSL, sin tshark): 361 de 361 tests en `d255753`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#guía-de-revisión-en-kali).
+
+## 2027-01-01 · Correcciones de la revisión de extremo a extremo (rama `fix/revision-e2e`)
+
+Claude Code revisó todo `feat/sprint-2.0` a petición del autor: instalación limpia, 147 comandos, pantallas a 80×24, datos hostiles y ODÍN con Sonnet. Estos son los fallos y su arreglo.
+
+- **JANO no veía nada después del acceso.** De syslog solo se leían los accesos por SSH. Ahora `lib/jano_system.py` saca hechos de `sudo`, `su`, cuentas, grupos, contraseñas y `cron`, y de los eventos de Windows equivalentes. Se clasifica al leer, así que sirve con casos ya importados y no cambia la base.
+- **Líneas sin clasificar.** Al filtrar, JANO dice cuáles contienen la palabra, y `urb blue events` enseña su texto. ODÍN tiene instrucción de no concluir «no hubo actividad» si quedan líneas o huecos.
+- **Reglas de fábrica sin activar.** 16 fallos de SSH daban 0 alertas sin explicación. `detect run` avisa de las que habrían saltado y da el comando. Siguen sin activarse solas. Las que apaga la persona no se vuelven a ofrecer.
+- **Nivel Acción.** Dejaba lanzar `nc -e`, `tar --checkpoint-action`, enlaces que salen de la carpeta, listas de destinos, envíos de ficheros o máquinas que no son el objetivo. Ahora solo los escribe. Ante la duda, escribe.
+- **Interfaz.** Ctrl+C en un menú suelto devuelve el cursor, `urb monitor` cabe en 80 columnas, `q` sale de `urb guide` y `urb config set` avisa de un nombre que URB no usa.
+- **Encontrado al arreglarlo:** el primer patrón de «descarga y ejecuta» tardaba 1,5 s con una orden llena de `|`. Corregido, con prueba.
+
+Queda como pieza aparte la mezcla de inglés y español en RED, los menús y las copias.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| JANO: `sudo`, cuentas, grupos y `cron` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL, y con ODÍN y Sonnet · ⏳ Kali |
+| Aviso de reglas sin activar | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL · ⏳ Kali |
+| Nivel Acción más estricto | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con Sonnet (lanza `ls`, `rm` solo lo escribe) · ⏳ Kali |
+| Cursor, monitor, guía y configuración | ✅ | ✅ WSL, 80×24 | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL, sin tshark; 10 pruebas de JANO se omiten sin él): 367 de 367 tests en `d94fae3`, cinco ficheros a la vez, y los 24 de JANO tras el último arreglo, que añade uno (368 en total) · `shellcheck -S warning` sin avisos.
+
+Para probarlo en Kali, con datos inventados:
+
+```bash
+cat >/tmp/prueba.log <<'L'
+2026-12-31T02:15:20+00:00 web01 sshd[950]: Accepted password for admin from 203.0.113.50 port 4100 ssh2
+2026-12-31T02:16:05+00:00 web01 sudo: admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/usr/sbin/useradd -m soporte
+L
+urb blue workspace new prueba && urb blue workspace use prueba
+urb blue ingest linux /tmp/prueba.log
+urb jano --texto        # tiene que salir «admin ejecuta como root en web01»
+urb monitor             # en una ventana de 80 columnas
+urb odin ajustes        # Ctrl+C: el cursor vuelve
+```
+
+## 2027-01-02 · Versión 1.5 y primer caso real en Kali
+
+`feat/sprint-2.0` pasa a `main` como versión 1.5. No cierra la práctica: faltan AQUILES, TÁRTARO y el cierre. AQUILES y TÁRTARO no van en esta versión.
+
+El autor atacó en Kali una máquina vulnerable propia (RickdiculouslyEasy) con RED y después investigó su ataque con BLUE, con la captura y los registros reales.
+
+- JANO importó 90.323 registros sin rechazar ninguno y dio 598 fallos de SSH, los mismos que `grep`. Sacó los escaneos, la búsqueda de páginas, las dos entradas, `sudo` y la cuenta nueva.
+- VULCANO creó las cuatro alertas que tocaban y ODÍN con Sonnet contó el ataque con las horas correctas.
+
+Fallos conocidos de la 1.5, pendientes de corregir:
+
+- `ariadna rastro` marca como detectados pasos que VULCANO no vio. No hay que fiarse de esa cuenta.
+- JANO no ve la inyección de comandos en una web, cuenta como servicio un puerto temporal del FTP y solo reconoce SSH en el puerto 22.
+- ODÍN no recibe las notas del caso.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| RED, ARIADNA, MÍMIR, JANO, VULCANO y vínculo | ✅ | ✅ | ✅ Kali | ✅ Kali, caso real, con los fallos de arriba |
+| ODÍN con IA, nivel Consulta | ✅ | ✅ | ✅ Kali | ✅ Kali con Claude Code |
+| ODÍN en nivel Acción y otros motores | ✅ | ✅ | ✅ Kali | ⏳ Kali |

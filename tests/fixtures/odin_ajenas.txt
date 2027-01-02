@@ -1,0 +1,20 @@
+# Tercera tanda: la escribió Codex viendo solo los nombres de los comandos. Una solución estaba mal y se corrigió (alertas).
+# Misma norma: no usarla para ajustar palabras ni instrucciones.
+¿Cómo creo un entorno de prácticas desde cero?|^urb red lab new
+¿Cómo puedo comparar dos escaneos para ver qué ha cambiado?|^urb red scans diff
+¿Cómo miro qué objetivo tengo seleccionado ahora mismo?|^urb red target show
+¿Cómo registro una vulnerabilidad que acabo de encontrar?|^urb red findings add
+¿Cómo corrijo un apunte que guardé antes?|^urb red notes edit
+¿Cómo puedo ver qué pinta tendrá el informe antes de generarlo?|^urb red report preview
+¿Cómo cargo una captura de tráfico de red para analizarla?|^urb blue ingest pcap
+¿Cómo abro una investigación nueva para un incidente?|^urb blue cases new
+¿Cómo puedo ver todos los indicadores de compromiso que tengo guardados?|^urb blue iocs list
+¿Cómo puedo ver las alertas que han ido saltando antes?|^urb blue alerts
+¿Cómo puedo guardar los resultados del análisis en un archivo para entregárselo al profe?|^urb jano exporta
+¿Cómo puedo dejar de usar una regla de detección sin borrarla?|^urb vulcano desactiva
+¿Cómo hago una copia de seguridad antes de tocar nada?|^urb backup create
+¿Cómo vuelvo a poner como pendiente una tarea que marqué como terminada por error?|^urb tasks reopen
+¿Cómo averiguo dónde está guardado el archivo de configuración?|^urb config path
+¿Cómo averiguo cuál es la puerta de enlace de mi equipo?|^urb network gateway
+¿Cómo puedo ver qué procesos se están ejecutando en mi ordenador?|^urb monitor procs
+¿Cómo miro si hay una versión nueva disponible sin instalarla?|^urb update check

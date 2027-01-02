@@ -185,7 +185,7 @@ _monitor_draw() {
     fi
     inner=$(( W - 4 ))
     ui_fit txt "${G_DIAM} URB ${G_ARROW} MONITOR   $state   $summary" $(( W - 10 ))
-    ui_at "$row" "$x0" "${T_TITLE}${txt}${C_RESET}${T_VALUE}$stamp${C_RESET}"
+    ui_at "$row" "$x0" "${T_TITLE}${txt}${C_RESET}  ${T_VALUE}$stamp${C_RESET}"
     row=$(( row + 2 ))
     if (( charts )); then
         local chart_h=$(((UI_ROWS-3)/2))
@@ -223,6 +223,9 @@ _monitor_draw() {
     # Memoria
     local mh=4; (( SWAP_TOTAL_KB > 0 )) && mh=5
     ui_box "$row" "$x0" "$W" "$mh" "MEMORY"
+    # Detrás de la barra van el porcentaje y lo usado: «100% 999.9G/999.9G»
+    (( bw > inner - 26 )) && bw=$(( inner - 26 ))
+    (( bw < 5 )) && bw=5
     ui_bar bar "$MEM_PCT" "$bw"; ui_pct_color pc "$MEM_PCT"
     ui_at $(( row + 1 )) $(( x0 + 2 )) "${T_LABEL}RAM  ${C_RESET}${bar} ${pc}$(printf '%3d%%' "$MEM_PCT")${C_RESET} ${T_DIM}$(fmt_kb "$MEM_USED_KB")/$(fmt_kb "$MEM_TOTAL_KB")${C_RESET}"
     ui_fit txt "available $(fmt_kb "$MEM_AVAIL_KB")" "$inner"

@@ -37,3 +37,14 @@ test_monitor_pause_switch_view_and_resume() {
     _dstty_same
     _dscreen_restored "$HOME/monitor.pty"
 }
+
+# A 80 columnas, la memoria cabe en su recuadro
+test_monitor_memory_fits_in_80_columns() {
+    command -v zsh >/dev/null && command -v tmux >/dev/null || return 0
+    source "$URB_HOME/tests/test_mimir.sh"
+    _mstart 80 24; _mkeys 'urb monitor' Enter; _mwait 'MEMORY'; sleep .5
+    local out; out="$(_mscreen)"; _mkeys q; _mstop
+    assert_ok grep -Eq '^[│┇] RAM .*[0-9.]+[KMG]/[0-9.]+[KMG] +[│┇]$' <<<"$out"
+    assert_ok grep -Eq '^[│┇] available' <<<"$out"
+    assert_ok grep -Eq ' [0-9]{2}:[0-9]{2}:[0-9]{2}' <<<"$(head -1 <<<"$out")"
+}

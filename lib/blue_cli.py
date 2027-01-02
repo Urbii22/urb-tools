@@ -10,7 +10,6 @@ from pathlib import Path
 
 from blue_store import create_database, open_database, now, parse_id, valid_name, visible, clean
 from blue_ingest import ingest, snapshot
-from blue_detect import run as detect
 
 ROOT = Path(os.environ.get('URB_BLUE_ROOT', '~/urb-blue')).expanduser()
 STATE = Path(os.environ.get('XDG_DATA_HOME', '~/.local/share')).expanduser() / 'urb-tools' / 'state' / 'active-blue'
@@ -95,6 +94,13 @@ def workspace(args):
                         continue
     elif args.action == 'status':
         print(f'Workspace: {active()}')
+    elif args.action == 'sensitive':
+        import blue_links
+        path = active()
+        if args.value:
+            blue_links.set_sensitive(path, args.value == 'on')
+        on = blue_links.workspace_sensitive(path)
+        print(f'{path.name}: ' + ('sensible. Sus datos no salen a la nube, tampoco con ODÍN' if on else 'sin marcar como sensible'))
 
 
 def ref(db, table, value, prefix):
@@ -107,6 +113,10 @@ def ref(db, table, value, prefix):
 def summary(db, path):
     counts = [db.execute('SELECT count(*) FROM ' + table).fetchone()[0] for table in ('sources', 'events', 'alerts', 'cases')]
     print(f'Workspace: {path.name}\nSources: {counts[0]}  Events: {counts[1]}  Alerts: {counts[2]}  Cases: {counts[3]}')
+    import blue_links
+    links = [clean(l['name']) for l in blue_links.allowed(path)]
+    if links: print('Linked labs: ' + ', '.join(links))
+    if blue_links.workspace_sensitive(path): print('Sensitive: yes (never sent to the cloud)')
 
 
 def update_hud(db, path):
@@ -240,12 +250,15 @@ def main():
     for action in ('new', 'use'):
         a.add_parser(action).add_argument('name')
     a.add_parser('list'); a.add_parser('status')
+    a.add_parser('sensitive').add_argument('value', nargs='?', choices=('on', 'off'))
     sub.add_parser('status'); sub.add_parser('sources')
     p = sub.add_parser('ingest'); p.add_argument('kind', choices=('windows', 'linux', 'web', 'pcap')); p.add_argument('path'); p.add_argument('--tz', default=''); p.add_argument('--year', type=int)
     p.add_argument('--ip', default=''); p.add_argument('--from', dest='since', default=''); p.add_argument('--to', dest='until', default=''); p.add_argument('--whole', action='store_true'); p.add_argument('--host', default='', help='web server name')
+    p = sub.add_parser('link'); p.add_argument('action', nargs='?', default='list', choices=('list', 'add', 'remove', 'show', 'copy')); p.add_argument('value', nargs='?')
+    p.add_argument('--copy', action='store_true'); p.add_argument('--lab'); p.add_argument('--case')
     p = sub.add_parser('iocs'); p.add_argument('action', nargs='?', default='list', choices=('add', 'list', 'remove')); p.add_argument('value', nargs='?')
     p = sub.add_parser('events'); p.add_argument('action', nargs='?', choices=('show',)); p.add_argument('event', nargs='?'); p.add_argument('--id'); p.add_argument('--user'); p.add_argument('--ip'); p.add_argument('--since'); p.add_argument('--limit', type=int, default=50)
-    p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int, default=5); p.add_argument('--window', type=int, default=600, help='window in seconds')
+    p = sub.add_parser('detect'); p.add_argument('action', choices=('rules', 'run')); p.add_argument('--threshold', type=int); p.add_argument('--window', type=int, help='window in seconds')
     p = sub.add_parser('alerts'); p.add_argument('action', nargs='?', default='list', choices=('list','show','status')); p.add_argument('alert', nargs='?'); p.add_argument('value', nargs='?')
     p = sub.add_parser('cases'); p.add_argument('action', nargs='?', default='list', choices=('new','list','show','link','note','evidence','status','close')); p.add_argument('value', nargs='?'); p.add_argument('extra', nargs='?'); p.add_argument('--alert')
     args = parser.parse_args()
@@ -302,19 +315,33 @@ def main():
                     if since is None: raise ValueError('--since requires an ISO timestamp with timezone, e.g. 2026-11-12T10:00+01:00')
                     conditions.append('timestamp_utc>=?'); values.append(since)
                 query = 'SELECT * FROM events' + (' WHERE ' + ' AND '.join(conditions) if conditions else '') + ' ORDER BY timestamp_utc IS NULL,timestamp_utc DESC,id DESC LIMIT ?'
-                print('ID | UTC (unknown last) | HOST | TYPE | USER | IP | RESULT')
+                print('ID | UTC (unknown last) | HOST | TYPE | USER | IP | RESULT')   # sin resultado, la línea original
                 for r in db.execute(query, (*values,args.limit)):
-                    print(f'{visible("E",r["id"])} | {r["timestamp_utc"] or "unknown"} | {r["host"]} | {r["event_type"]} | {r["username"]} | {r["ip"]} | {r["result"]}')
+                    print(f'{visible("E",r["id"])} | {r["timestamp_utc"] or "unknown"} | {r["host"]} | {r["event_type"]} | {r["username"]} | {r["ip"]} | {r["result"] or clean(r["message"])[:160]}')
         elif args.command == 'detect':
-            if args.action == 'rules': print('windows_4625: >=5 failures per IP in 600s (use --threshold and --window); a match is not a confirmed incident')
+            import vulcano
+            if args.action == 'rules':
+                for rule in vulcano.active(db):
+                    print(f'{rule.name} v{rule.version}: {rule.title} ({vulcano.when(rule)}, por {rule.group})')
+                print('--threshold and --window apply to windows_4625. More rules: urb vulcano. A match is not a confirmed incident')
             else:
-                a,b,c = detect(db,args.threshold,args.window)
-                skipped = db.execute("SELECT count(*) FROM events WHERE event_type='4625' AND (ip='' OR timestamp_utc IS NULL)").fetchone()[0]
-                print(f'Alerts: {a} created, {b} updated, {c} merged; {skipped} event(s) lack IP or usable time')
+                rules = vulcano.active(db)
+                custom = args.threshold is not None or args.window is not None
+                if custom:
+                    rules = [vulcano.adjusted(args.threshold, args.window)]
+                total = [0, 0, 0, 0]
+                for rule in rules:
+                    result = vulcano.detect(db, rule, custom)
+                    total = [a + b for a, b in zip(total, result)]
+                    if len(rules) > 1: print(f'{rule.name} v{rule.version}: {result[0]} created, {result[1]} updated, {result[2]} merged')
+                print(f'Alerts: {total[0]} created, {total[1]} updated, {total[2]} merged; {total[3]} event(s) lack {"IP" if len(rules) == 1 and rules[0].group == "ip" else "a group"} or usable time')
+                for name, hits, draft in [] if custom else vulcano.would_fire(db):
+                    print(f'{name} no está activa, pero habría avisado {hits} {"vez" if hits == 1 else "veces"}. Actívala: urb vulcano activa {name}{" --sin-probar" if draft else ""}'
+                          + (f' · Antes puedes probarla: urb vulcano prueba {name}' if draft else ''))
         elif args.command == 'alerts':
             if args.action == 'list':
                 for r in db.execute('SELECT a.*,count(ae.event_id) AS n FROM alerts a LEFT JOIN alert_events ae ON ae.alert_id=a.id GROUP BY a.id ORDER BY a.id'):
-                    print(f'{visible("A",r["id"])} | {r["status"]} | {r["ip"]} | {r["n"]} events | {r["first_time"]} - {r["last_time"]}' + (f' | merged into {visible("A",r["merged_into"])}' if r['merged_into'] else ''))
+                    print(f'{visible("A",r["id"])} | {r["status"]} | {r["group_value"]} | {r["n"]} events | {r["first_time"]} - {r["last_time"]} | {r["rule"]} v{r["rule_version"]}' + (f' | merged into {visible("A",r["merged_into"])}' if r['merged_into'] else ''))
             else:
                 aid = ref(db,'alerts',args.alert or '', 'A')
                 if args.action == 'show':
@@ -329,6 +356,9 @@ def main():
                     print('Alert updated')
         elif args.command == 'cases':
             cases(db, path, args)
+        elif args.command == 'link':
+            import blue_links
+            blue_links.command(db, path, args, ref, add_evidence, history)
         if (args.command == 'ingest' or (args.command == 'detect' and args.action == 'run') or
                 (args.command == 'alerts' and args.action == 'status') or
                 (args.command == 'cases' and args.action not in ('list', 'show'))):

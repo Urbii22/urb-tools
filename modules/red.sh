@@ -40,6 +40,7 @@ ${C_BOLD}LABS${C_RESET} (same workspaces as 'urb ctf')
   urb red lab use <name>                        Select an existing lab
   urb red lab list                              List labs (* = selected)
   urb red lab path [<name>]                     Print a lab path
+  urb red lab sensitive on|off                  Its data never leaves for the cloud
   urb red status                                Lab, target, scans, findings, VPN and session
 EOF
         ;;
@@ -204,7 +205,7 @@ red_lab() {
             ;;
         use|select)
             [[ $# -eq 1 ]] || { msg_err "Usage: urb red lab use <name>"; return 2; }
-            path="$(lab_by_name "$1")" || { msg_err "${LAB_ERR}"; msg_dim "    See: urb red lab list"; return 1; }
+            path="$(lab_by_name "$1")" || { lab_by_name "$1" >/dev/null; msg_err "${LAB_ERR}"; msg_dim "    See: urb red lab list"; return 1; }
             lab_active_set "$path" || return 1
             msg_ok "Active lab: $(lab_name "$path") (${path})"
             old="$(lab_target_get "$path" 2>/dev/null)" || old=""
@@ -217,10 +218,17 @@ red_lab() {
             elif [[ "$LAB_ERR" == "selected lab is no longer valid"* ]]; then msg_warn "The ${LAB_ERR#selected }"
             fi
             ;;
+        sensitive|sensible)
+            (( $# <= 1 )) && [[ "${1:-on}" == on || "${1:-off}" == off ]] || { msg_err "Usage: urb red lab sensitive on|off"; return 2; }
+            lab_resolve "$PWD" || { msg_err "$LAB_ERR"; return 1; }
+            if (( $# )); then lab_meta_set "$LAB_ROOT" sensitive "$([[ "$1" == on ]] && echo 1 || echo 0)" || return 1; fi
+            if [[ "$(lab_meta_get "$LAB_ROOT" sensitive 2>/dev/null)" == 1 ]]; then msg_ok "$(lab_name "$LAB_ROOT"): sensible. Sus datos no salen a la nube, tampoco con ODÍN"
+            else msg_info "$(lab_name "$LAB_ROOT"): sin marcar como sensible"; fi
+            ;;
         path)
             (( $# <= 1 )) || { msg_err "Usage: urb red lab path [<name>]"; return 2; }
             if [[ $# -eq 1 ]]; then
-                path="$(lab_by_name "$1")" || { msg_err "${LAB_ERR}"; return 1; }
+                path="$(lab_by_name "$1")" || { lab_by_name "$1" >/dev/null; msg_err "${LAB_ERR}"; return 1; }
             else
                 _red_require_lab || return 1
                 path="$LAB_ROOT"
@@ -268,6 +276,7 @@ red_status() {
     if lab_resolve "$PWD"; then
         _red_kv "Lab" "$(lab_name "$LAB_ROOT")  ${T_DIM}($(_red_lab_source_txt))${C_RESET}"
         _red_kv "Path" "$LAB_ROOT"
+        [[ "$(lab_meta_get "$LAB_ROOT" sensitive 2>/dev/null)" == 1 ]] && _red_kv "Sensitive" "yes — never sent to the cloud"
         if lab_target_read "$LAB_ROOT"; then
             t="$LAB_TARGET"
             _red_kv "Target" "${t:-${T_DIM}not set — urb red target set <ip>${C_RESET}}"

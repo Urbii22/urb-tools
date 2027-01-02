@@ -25,6 +25,7 @@ _UI_RESIZED=0
 _UI_MOUSE=0
 _UI_PRESS=""
 _UI_HIT_COUNT=0
+_UI_HIT_STEP=1
 
 # =============================================================================
 #  Tema y glifos
@@ -80,6 +81,11 @@ ui_load_logo() {
     style="$(cfg LOGO_STYLE block)"
     font="$(cfg LOGO_FONT slant)"
     UI_LOGO=()
+    case "${URB_LOGO:-}" in
+        none) UI_LOGO=(""); return 0 ;;
+        own)  theme_own_logo && return 0 ;;
+        block) style=block ;;
+    esac
     if [[ "$style" == "figlet" ]] && has_cmd figlet && is_safe_name "$font"; then
         mapfile -t UI_LOGO < <(figlet -w 200 -f "$font" "URB" 2>/dev/null)
         # Quitar líneas vacías finales
@@ -302,8 +308,9 @@ ui_mouse_reset() { printf '\e[?1000l\e[?1002l\e[?1003l\e[?1005l\e[?1006l\e[?1015
 
 # Los menús registran únicamente las filas visibles. Nunca se activa al pulsar:
 # esperamos que se suelte el botón en la misma celda para evitar arrastres.
+# paso: filas que ocupa cada opción (2 con densidad amplia)
 ui_mouse_region() {
-    _UI_HIT_Y=$1 _UI_HIT_X=$2 _UI_HIT_WIDTH=$3 _UI_HIT_COUNT=$4 _UI_HIT_FIRST=$5
+    _UI_HIT_Y=$1 _UI_HIT_X=$2 _UI_HIT_WIDTH=$3 _UI_HIT_COUNT=$4 _UI_HIT_FIRST=$5 _UI_HIT_STEP=${6:-1}
 }
 
 ui_mouse_end() {
@@ -321,11 +328,11 @@ _ui_mouse_event() {
         64M) UI_KEY=UP; _UI_PRESS=""; return ;;
         65M) UI_KEY=DOWN; _UI_PRESS=""; return ;;
     esac
-    if (( y < _UI_HIT_Y || y >= _UI_HIT_Y + _UI_HIT_COUNT ||
+    if (( y < _UI_HIT_Y || y >= _UI_HIT_Y + _UI_HIT_COUNT * _UI_HIT_STEP || (y - _UI_HIT_Y) % _UI_HIT_STEP ||
           x < _UI_HIT_X || x >= _UI_HIT_X + _UI_HIT_WIDTH )); then
         _UI_PRESS=""; return 0
     fi
-    UI_CLICK_INDEX=$((_UI_HIT_FIRST + y - _UI_HIT_Y))
+    UI_CLICK_INDEX=$((_UI_HIT_FIRST + (y - _UI_HIT_Y) / _UI_HIT_STEP))
     case "$button" in
         0M) _UI_PRESS="$x:$y:$UI_CLICK_INDEX"; return ;;
         0m) if [[ "$_UI_PRESS" == "$x:$y:$UI_CLICK_INDEX" ]]; then UI_KEY=CLICK; fi ;;
@@ -382,6 +389,13 @@ ui_install_traps() {
     trap '_UI_RESIZED=1' WINCH
 }
 
+# Para menús sueltos: si quien llama no cuida de la terminal, Ctrl+C la deja como
+# estaba. Devuelve 0 si ha puesto el trap, y entonces hay que quitarlo al salir.
+ui_guard_int() {
+    [[ -z "$(trap -p INT)" ]] || return 1
+    trap 'ui_mouse_end; printf "\e[0m\e[?25h"; ui_tty_restore; exit 130' INT
+}
+
 ui_remove_traps() { trap - EXIT INT QUIT TERM HUP TSTP WINCH; }
 
 # =============================================================================
@@ -399,14 +413,19 @@ ui_flush()   { printf '%s' "$UI_BUF"; UI_BUF=""; }
 # ui_box fila col ancho alto "TÍTULO" [color]
 ui_box() {
     local r=$1 c=$2 w=$3 h=$4 title="${5:-}" col="${6:-$T_BORDER}"
-    local inner=$(( w - 2 )) line blank i t rest
+    local inner=$(( w - 2 )) line full blank i t rest band=""
     (( w < 4 || h < 2 )) && return 0
-    ui_repeat line "$G_H" "$inner"
+    ui_repeat line "$G_H" "$inner"; full="$line"
     printf -v blank '%*s' "$inner" ''
     if [[ -n "$title" ]] && (( inner > 6 )); then
         t=" ${title} "
         (( ${#t} > inner - 2 )) && t="${t:0:inner-2}"
         rest=$(( inner - 1 - ${#t} ))
+        # El adorno, a la derecha del título; deja libre la esquina, donde van los avisos
+        if (( rest >= 28 )); then
+            ui_ornament band 12
+            [[ -n "$band" ]] && line="${line:0:rest - 24} ${band} ${line:0:10}"
+        fi
         ui_at "$r" "$c" "${col}${G_TL}${G_H}${C_RESET}${T_TITLE}${t}${C_RESET}${col}${line:0:rest}${G_TR}${C_RESET}"
     else
         ui_at "$r" "$c" "${col}${G_TL}${line}${G_TR}${C_RESET}"
@@ -414,7 +433,38 @@ ui_box() {
     for (( i = 1; i < h - 1; i++ )); do
         ui_at $(( r + i )) "$c" "${col}${G_V}${C_RESET}${blank}${col}${G_V}${C_RESET}"
     done
-    ui_at $(( r + h - 1 )) "$c" "${col}${G_BL}${line}${G_BR}${C_RESET}"
+    ui_at $(( r + h - 1 )) "$c" "${col}${G_BL}${full}${G_BR}${C_RESET}"
+}
+
+# ui_ornament VAR ancho → una línea de adorno del entorno; vacía si no toca
+ui_ornament() {
+    local -n __or_out=$1
+    local __on=$2 __op=""
+    __or_out=""
+    urb_is_utf8 || return 0
+    case "${URB_ORNAMENT:-none}" in greek) __op='╔╗╚╝' ;; roman) __op='╥╥╥╥' ;; norse) __op='╱╲╱╲' ;; *) return 0 ;; esac
+    (( __on < 4 )) && return 0
+    ui_repeat __or_out "$__op" $(( __on / 4 ))
+}
+
+# ui_tool red|blue|god SIGNO → una herramienta se ve siempre como su civilización,
+# la abras desde donde la abras, y lleva su signo en la cabecera
+ui_tool() {
+    urb_world "$1"
+    theme_shapes
+    theme_world_colors "$1"
+    if [[ "$URB_ORNAMENT" != none ]] && urb_is_utf8; then G_DIAM="$2"; fi
+}
+
+# ui_head fila col ancho "TÍTULO" ["NOMBRE"] → cabecera con el adorno a la derecha
+ui_head() {
+    local r=$1 c=$2 w=$3 text="$4" name="${5:-}" band="" left
+    [[ -n "$name" && "${URB_ORNAMENT:-none}" != none ]] && urb_is_utf8 || name=""
+    left=$(( w - ${#text} - 2 - (${#name} ? ${#name} + 1 : 0) ))
+    if (( left < 4 )); then name="" left=$(( w - ${#text} - 2 )); fi
+    ui_ornament band "$left"
+    ui_fit text "$text" $(( w - ${#band} - (${#name} ? ${#name} + 1 : 0) ))
+    ui_at "$r" "$c" "${T_TITLE}${text}${C_RESET}${T_LABEL}${band}${name:+ $name}${C_RESET}"
 }
 
 # ui_kv fila col ancho "Etiqueta" "valor" [color_valor] [ancho_etiqueta]
@@ -521,6 +571,8 @@ ui_menu() {
 
     if [[ ! -t 0 || ! -t 1 ]]; then msg_err "Interactive menu needs a terminal."; return 1; fi
     UI_NEED_CLEAR=1
+    local own=0
+    ui_guard_int && own=1
     stty -echo </dev/tty 2>/dev/null || true
     printf '\e[?25l'
     local rc=1
@@ -540,6 +592,7 @@ ui_menu() {
             *) : ;;
         esac
     done
+    (( own )) && trap - INT
     # Volver a modo "texto" para que el módulo pueda imprimir y pedir datos
     printf '\e[0m\e[2J\e[H\e[?25h'
     if [[ -n "$_UI_STTY" ]]; then stty "$_UI_STTY" </dev/tty 2>/dev/null || true
@@ -564,7 +617,7 @@ _ui_menu_draw() {
     local title="$1" sub="$2" sel="$3"; shift 3
     local -a items=("$@")
     local n=${#items[@]} i w h r0 c0 inner label desc txt line maxl=0 lw key
-    local visible first=0 row jump
+    local visible first=0 row jump step=1 air=1
     for i in "${items[@]}"; do label="${i%%|*}"; (( ${#label} > maxl )) && maxl=${#label}; done
     lw=$(( maxl + 2 ))
     w=$(( UI_COLS - 4 )); (( w > 76 )) && w=76
@@ -573,18 +626,22 @@ _ui_menu_draw() {
         ui_at 1 1 "${T_WARN}Terminal too small (${UI_COLS}x${UI_ROWS}). Resize or press q.${C_RESET}"
         ui_flush; return 0
     fi
-    visible=$(( UI_ROWS - 6 ))
-    (( visible > n )) && visible=$n
+    [[ "${URB_DENSITY:-}" == compact ]] && air=0
+    visible=$(( UI_ROWS - 4 - air * 2 ))
+    if (( visible > n )); then
+        # Amplia: una fila libre entre opciones, si caben todas
+        [[ "${URB_DENSITY:-}" == wide ]] && (( n * 2 - 1 <= visible )) && step=2
+        visible=$n
+    fi
     (( sel >= visible )) && first=$(( sel - visible + 1 ))
-    h=$(( visible + 4 ))
+    h=$(( visible * step - step + 3 + air * 2 ))
     r0=$(( (UI_ROWS - h - 2) / 2 + 1 )); (( r0 < 1 )) && r0=1
     c0=$(( (UI_COLS - w) / 2 + 1 ))
     inner=$(( w - 4 ))
     # Encabezado: URB ▸ TÍTULO
-    ui_fit line "${G_DIAM} URB ${G_ARROW} ${title}" "$w"
-    ui_at "$r0" "$c0" "${T_TITLE}${line}${C_RESET}"
+    ui_head "$r0" "$c0" "$w" "${G_DIAM} URB ${G_ARROW} ${title}"
     ui_box $(( r0 + 1 )) "$c0" "$w" "$h" "$sub"
-    ui_mouse_region $((r0+3)) $((c0+2)) "$inner" "$visible" "$first"
+    ui_mouse_region $((r0+2+air)) $((c0+2)) "$inner" "$visible" "$first" "$step"
     if (( n > visible )); then
         local position=" $((first+1))-$((first+visible))/$n "
         ui_at $((r0+h)) $((c0+w-${#position}-2)) "${T_KEY}${position}${C_RESET}"
@@ -597,7 +654,7 @@ _ui_menu_draw() {
         ui_fit txt "$label" "$lw"
         printf -v key ' [%d] ' "$(( i + 1 ))"
         ui_fit line "${key}${txt}${desc}" $(( inner - 2 ))
-        row=$(( r0 + 3 + i - first ))
+        row=$(( r0 + 2 + air + (i - first) * step ))
         if (( i == sel )); then
             ui_at "$row" $(( c0 + 2 )) "${T_SEL}${G_ARROW}${line} ${C_RESET}"
         else

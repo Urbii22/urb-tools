@@ -113,6 +113,8 @@ test_red_lab_new_and_select() {
     assert_eq "$(_URB red lab path)" "$HOME/urb-labs/box1"
     assert_eq "$(_URB red lab path box2)" "$HOME/urb-labs/box2"
     assert_status 1 _URB red lab use nope
+    assert_contains "$(_URB red lab use nope 2>&1)" 'lab not found: nope'
+    assert_contains "$(_URB red lab path nope 2>&1)" 'lab not found: nope'
     assert_status 2 _URB red lab new '../evil'
     assert_status 2 _URB red lab new ok --target '10.0.0.1;id'
     [[ ! -e "$HOME/urb-labs/ok" ]] || _fail "lab created despite invalid target"
@@ -305,7 +307,7 @@ test_red_and_god_sessions_are_isolated() {
     ( cd "$HOME/urb-labs/iso" && ( _type _keys_red_detach "$HOME/r.txt" ) | TERM=xterm-256color timeout 40 script -qfec "stty rows 30 cols 110; $urb --no-color red --no-anim" "$HOME/r.txt" >/dev/null 2>&1 )
     assert_eq "$(cat "$HOME/red_profile.txt" 2>/dev/null)" "red"
     assert_eq "$(cat "$HOME/god_profile.txt" 2>/dev/null)" "god"
-    assert_contains "$(sed 's/\x1b\[[0-9;]*m//g' "$HOME/red_prompt.txt" 2>/dev/null)" "[RED]"
+    assert_contains "$(sed 's/\x1b\[[0-9;]*m//g' "$HOME/red_prompt.txt" 2>/dev/null)" "[Ω RED]"
     assert_contains "$(sed 's/\x1b\[[0-9;]*m//g' "$HOME/red_prompt.txt" 2>/dev/null)" "10.10.10.9"
     tmux -L "$gs" has-session -t god 2>/dev/null || _fail "god session missing"
     tmux -L "$rs" has-session -t red 2>/dev/null || _fail "red session missing"

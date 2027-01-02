@@ -1,0 +1,11 @@
+nombre = "windows_4625"
+titulo = "Muchos accesos fallidos a Windows desde la misma IP"
+version = 1
+mitre = "T1110"
+tipo = "muchas"
+agrupa = "ip"
+veces = 5
+segundos = 600
+
+[busca]
+evento = "4625"

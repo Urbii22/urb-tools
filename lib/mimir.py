@@ -150,10 +150,11 @@ def memory():
 
 
 def command_rows(db, words):
+    import cross
     for row in db.execute("SELECT * FROM commands"):
         worked = row["ok_ms"] is not None
         folder = row["ok_dir"] if worked else row["last_dir"]
-        if not all(word in fold(f"{row['text']} {short(folder)} {folder}") for word in words):
+        if not all(cross.has(word, fold(f"{row['text']} {short(folder)} {folder}")) for word in words):
             continue
         when = row["ok_ms"] if worked else row["last_ms"]
         state = "ok" if worked else "int" if row["last_rc"] in INTERRUPTED else "mal"
@@ -229,7 +230,28 @@ def task_rows(words):
                    "info": "hecha" if done else "pendiente"}
 
 
-def search(query):
+def finding_rows(words):
+    """Hallazgos de tus laboratorios de RED."""
+    import cross
+    for lab, ident, fields, when in cross.findings():
+        name = cross.blue_links.lab_name(lab)
+        target = cross.blue_links.lab_meta(lab).get("target", "")
+        title = next((v for k, v in fields if k == "title"), "?")
+        if all(cross.has(w, fold(f"{ident} {name} {target} " + " ".join(v for k, v in fields if k != "log"))) for w in words):
+            yield {"ref": f"F:{ident}:{lab}", "kind": "hallazgo", "state": "", "fav": 0, "text": clean(f"{ident} {title}"),
+                   "place": clean(f"RED/{name}"), "ms": when, "info": next((v for k, v in fields if k == "status"), "")}
+
+
+def case_rows(words):
+    """Casos de tus espacios de BLUE."""
+    import cross
+    for space, number, title, status, created, parts in cross.cases():
+        if all(cross.has(w, fold(f"c-{number:03d} {space.name} " + " ".join(parts))) for w in words):
+            yield {"ref": f"C:C-{number:03d}:{space}", "kind": "caso", "state": "", "fav": 0, "text": clean(f"C-{number:03d} {title}"),
+                   "place": clean(f"BLUE/{space.name}"), "ms": int(dt.datetime.fromisoformat(created).timestamp() * 1000), "info": clean(status)}
+
+
+def search(query, everywhere=True):
     words = fold(query).split()
     rows, problem = [], None
     try:
@@ -239,6 +261,9 @@ def search(query):
         problem = f"No se pueden leer los comandos guardados: {error}"
     rows.extend(note_rows(words))
     rows.extend(task_rows(words))
+    if everywhere and words:
+        rows.extend(finding_rows(words))
+        rows.extend(case_rows(words))
     rows.sort(key=lambda r: (0 if r["fav"] else 1 if r["state"] == "ok" else 2, -r["ms"]))
     return rows, problem
 
@@ -300,6 +325,22 @@ def do_take(args):
 
 
 def do_show(args):
+    kind, _, rest = args.ref.partition(":")
+    if kind in ("F", "C"):
+        import cross
+        ident, _, place = rest.partition(":")
+        if kind == "F":
+            for lab, name, fields, _ in cross.findings():
+                if (name, str(lab)) == (ident, place):
+                    print(cross.blue_links.finding_text(lab, name, fields))
+                    print(f"\nAbrirlo: urb red lab use {cross.blue_links.lab_name(lab)}, y después: urb red findings show {name}")
+                    return
+        for space, number, title, status, created, parts in cross.cases() if kind == "C" else ():
+            if (f"C-{number:03d}", str(space)) == (ident, place):
+                print("\n".join(clean(p) for p in (f"{ident} · {title}", f"Procedencia: BLUE / {space.name}", f"Estado: {status}   Creado: {created}", *parts[1:40])))
+                print(f"\nAbrirlo: urb blue workspace use {space.name}, y después: urb blue cases show {ident}")
+                return
+        raise Problem("Eso ya no está disponible.")
     for line in saved_file(args.ref).splitlines():
         print(clean(line) if line.strip() else "")
 

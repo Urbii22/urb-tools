@@ -32,15 +32,16 @@ auditorías autorizadas y **BLUE** para investigar incidentes sin sacar los dato
 | **Workspaces y paneles** (`urb ws`, `urb layout`) | ✅ operativo | Montan varios paneles en una pestaña de QTerminal, cada uno con su comando. Ver [Workspaces](#workspaces-urb-ws). |
 | **Paleta** (`urb palette`) | ✅ operativo | Busca cualquier acción del dashboard mientras escribes, con favoritos y recientes. |
 | **Notas y tareas** (`urb tasks`) | ✅ operativo | Notas, tareas y fragmentos, generales o de cada workspace. |
-| **ODÍN** (`urb odin`) | ✅ operativo | Dices qué quieres hacer y te da el comando del manual. |
-| **MÍMIR** (`urb mimir`) | ✅ operativo | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. |
+| **ODÍN** (`urb odin`) | ✅ operativo | Dices qué quieres hacer y te da el comando del manual. Con IA opcional, conversa y te explica lo que ves. |
+| **MÍMIR** (`urb mimir`) | ✅ operativo | Recuerda los comandos que ya lanzaste, cuál funcionó y en qué carpeta. También encuentra hallazgos y casos. |
 | **ARIADNA** (`urb ariadna`) | ✅ operativo | El mapa de la auditoría: qué has visto, qué has probado y qué queda. |
 | **JANO** (`urb jano`) | ✅ operativo | Convierte registros y capturas en una línea temporal que se entiende. |
+| **VULCANO** (`urb vulcano`) | ✅ operativo | Prueba una regla de detección con casos malos y tráfico normal antes de activarla. |
 | **SETTINGS** (`urb config`) | ✅ operativo | Ver/editar configuración, activar/desactivar animaciones, motor de menús (propio o `fzf`), `urb doctor`. |
 
 Nada de lo que aparece en pantalla es simulado: todos los datos salen de `/proc`, `ip`, `ss`, `df`, `ps`, nmap o los logs reales.
 
-En desarrollo: **AQUILES** (prácticas en un laboratorio aislado), **VULCANO** (reglas de detección) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
+En desarrollo: **AQUILES** (prácticas en un laboratorio aislado) y **TÁRTARO** (sesiones desechables). La [web](https://urbii22.github.io/urb-tools/) enseña cómo serán.
 
 ---
 
@@ -509,15 +510,17 @@ Un árbol plegable con todas las sesiones abiertas, agrupadas por perfil y con s
 
 Pulsa **T**, elige **General** o un workspace y entra en **Notes**, **Tasks** o **Snippets**. También puedes buscar el workspace en **P** y elegir **Productivity**.
 
-En **6 → Themes** puedes previsualizar siete temas. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
+En **6 → Themes** puedes previsualizar siete temas o crear el tuyo: colores, bordes, marcador, densidad y logo (`urb theme new mio`). Cada entorno se viste de su civilización (Grecia en RED, Roma en BLUE y los nórdicos en GOD); con `urb theme style sobrio` quitas los adornos. **6 → Update** consulta GitHub y muestra los cambios antes de pedir confirmación. [Guía de uso](docs/COMMANDS.md#productividad).
 
 ### Probar las herramientas nuevas (`urb demo`)
 
-`urb demo` comprueba ODÍN, MÍMIR, ARIADNA y JANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
+`urb demo` comprueba ODÍN, MÍMIR, ARIADNA, JANO y VULCANO con datos inventados y te deja abrir cada una para verla funcionar. Con `urb jano demo` pruebas solo una. Todo ocurre en una carpeta temporal: tus datos no se tocan. [Manual de la demo](docs/COMMANDS.md#demo--probar-las-herramientas-nuevas).
 
 ### ODÍN: qué comando necesito (`urb odin`)
 
-`odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. Sin IA y sin red. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
+`odin comparar dos escaneos` busca en el manual y te enseña el comando. Eliges uno y queda escrito para que lo completes. De fábrica va sin IA y sin red.
+
+Si activas la IA en `odin ajustes`, conversa: explica la última salida, mira tus hallazgos o tu caso y te dice por dónde seguir. Funciona con la API de Claude, DeepSeek, Claude Code, Codex o un modelo local con Ollama. Antes de enviar algo te enseña qué y a quién, y lo marcado como sensible no sale a ningún servicio de fuera. [Manual de ODÍN](docs/COMMANDS.md#odín--qué-comando-necesito).
 
 ### ARIADNA: el mapa de la auditoría (`urb ariadna`)
 
@@ -526,6 +529,10 @@ Un árbol con los equipos y puertos de nmap, las páginas de `urb red recon web`
 ### JANO: la línea temporal de un caso (`urb jano`)
 
 Convierte los registros y capturas que importas en BLUE en hechos que se entienden: «PC-07 conecta con actualiza-app.example:443 cada 60 s, 41 veces». Lo llamativo dice siempre por qué, las sugerencias dan otra explicación normal y todo vuelve al paquete o la línea original. Marcas lo importante y exportas la historia del caso. Sin IA y sin red; las capturas necesitan `tshark`. [Manual de JANO](docs/COMMANDS.md#jano--la-línea-temporal-de-un-caso).
+
+### VULCANO: reglas que se prueban antes de activarlas (`urb vulcano`)
+
+Coges algo que has visto en JANO, haces una regla y ves si salta con el ataque y si molesta con el tráfico normal. Al cambiar el número se recalcula todo al momento. Probar no crea alertas, cada alerta guarda la versión de la regla que la creó y todo se exporta en Sigma. Sin IA y sin red. [Manual de VULCANO](docs/COMMANDS.md#vulcano--la-fragua-de-reglas).
 
 ### MÍMIR: la memoria de tu terminal (`urb mimir`)
 
@@ -627,7 +634,8 @@ shellcheck -x bin/urb lib/*.sh modules/*.sh godmode/*.sh godmode/hud/*.sh godmod
 | Versión | Qué es |
 |---|---|
 | **1.0** | Todo lo que ya existía antes de la práctica del máster (tag `v1.0`) |
-| **1.X** | Cada entrega de la práctica sube un número: 1.1, 1.2… |
+| **1.X** | Las entregas de la práctica |
+| **1.5** | MÍMIR, ODÍN con y sin IA, ARIADNA, JANO, VULCANO, el vínculo RED-BLUE, los temas y `urb demo`. Probada con un caso real en Kali |
 | **2.0** | La práctica terminada, con el alcance de [docs/URB-TOOLS-2.0.md](docs/URB-TOOLS-2.0.md) |
 
 `urb version` muestra la versión y `urb about`, además, la revisión de Git. Lo previsto para la 2.0 y lo que se deja para la 2.1 está en ese documento.

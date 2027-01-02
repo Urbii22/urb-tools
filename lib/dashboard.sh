@@ -58,6 +58,7 @@ DASH_ROWS=()          # filas del menú: "S|título de sección" o "I|índice"
 DASH_OFF=0            # primera fila visible del menú (desplazamiento)
 DASH_SEL=0
 DASH_STATUS="" DASH_STATUS_COL=""
+declare -gA D_WORLD=() # nombre de cada civilización, con el estilo mítico
 declare -gA D_SES=()  # estado de sesión por perfil (attached|detached|multiple|none|error)
 
 _dash_parse() {
@@ -181,7 +182,14 @@ _dash_personal() {
 # Estado de las sesiones de los perfiles del menú (solo lectura: nunca crea nada)
 _dash_collect_sessions() {
     local i t
-    D_SES=()
+    D_SES=() D_WORLD=()
+    if urb_is_utf8 && [[ "${URB_SET_ORNAMENT:-}" != none ]]; then
+        for t in god red blue; do
+            urb_style "$t"; [[ "$URB_STYLE" == mitico ]] || continue
+            case "$t" in god) D_WORLD[god]='ᚢᚱᛒ' ;; red) D_WORLD[red]='ΑΧΙΛΛΕΥΣ' ;; blue) D_WORLD[blue]='IANVS' ;; esac
+        done
+        urb_style "${URB_PROFILE:-}"
+    fi
     declare -F sess_query >/dev/null || return 0
     for i in "${!DI_KIND[@]}"; do
         [[ "${DI_KIND[i]}" == "env" && "${DI_STATE[i]}" == "ready" ]] || continue
@@ -384,6 +392,8 @@ _dash_item_tag() {
         productivity) if (( D_TASKS )); then DTAG="$D_TASKS pending"; DTAG_COL=$T_WARN; fi ;;
     esac
     [[ "${DI_KIND[i]}" == "env" ]] || return 0
+    # Sin sesión abierta, el nombre de su civilización
+    DTAG="${D_WORLD[$t]:-}" DTAG_COL=$T_LABEL
     case "${D_SES[$t]:-}" in
         attached) DTAG="${G_DOT} attached"; DTAG_COL=$T_OK ;;
         detached) DTAG="${G_DOT} detached"; DTAG_COL=$T_WARN ;;
@@ -730,9 +740,10 @@ _dash_guide() {
         UI_MENU_HINT=""
         ui_resume
         _dash_activate "$DASH_SEL"
-        return
+        return 0
     done
     ui_resume
+    return 1        # ha salido sin elegir nada
 }
 
 # --- Bucle principal --------------------------------------------------------------
@@ -759,7 +770,11 @@ dashboard_run() {
     _dash_boot
     _dash_collect_static
     _dash_collect
-    if [[ "${3:-}" == guide ]]; then _dash_guide; _dash_collect; fi
+    if [[ "${3:-}" == guide ]]; then
+        # Quien abre «urb guide» y sale sin elegir vuelve a su terminal, no al panel
+        _dash_guide || { _dash_cleanup; ui_remove_traps; return 0; }
+        _dash_collect
+    fi
     UI_NEED_CLEAR=1
     last=$SECONDS
 

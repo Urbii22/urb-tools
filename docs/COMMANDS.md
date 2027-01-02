@@ -22,6 +22,64 @@ En **6 → Themes** elige una paleta y revisa la vista previa antes de pulsar **
 
 `urb theme list` muestra el tema actual. Usa `urb theme set matrix`, o elige `blood`, `cyberpunk`, `arctic`, `retro` o `minimal`. `urb theme set classic` recupera los colores propios de cada perfil. La preferencia se guarda en `~/.config/urb-tools/theme` (respeta `XDG_CONFIG_HOME`).
 
+Con `--en` eliges un tema solo para un entorno, y `classic` lo quita:
+
+```bash
+urb theme set arctic --en blue
+urb theme set classic --en blue
+```
+
+### Tu propio tema
+
+```bash
+urb theme new mio red
+urb theme edit mio
+urb theme set mio
+```
+
+`urb theme new` crea el tema a partir de otro (cualquiera de los de URB, o `red`, `blue` y `god`) y abre el editor. `↑ ↓` elige qué cambiar, `← →` lo cambia y lo ves al momento, `Enter` deja escribir el valor, `x` vuelve al de la base, `g` guarda y `q` sale. Si hay cambios sin guardar, pregunta antes de perderlos.
+
+El tema es un fichero de texto en `~/.config/urb-tools/themes/mio.theme`. Puedes editarlo a mano, copiarlo o compartirlo, y una actualización no lo toca:
+
+| Clave | Valores |
+|---|---|
+| `base` | El tema del que parte. Lo que no pongas sale de ahí |
+| `primary`, `electric`, `deep`, `accent`, `label` | Un color de 0 a 255: principal, secundario, bordes, acento y etiquetas |
+| `gradient` | Hasta seis colores para el logo, separados por espacios |
+| `border` | `thin`, `rounded`, `double`, `heavy`, `ascii` o `none` |
+| `marker` | El símbolo de la opción elegida: `▶ ▸ ❯ ➤ → ● ◆ » > *` |
+| `density` | `compact`, `normal` o `wide` (una fila libre entre opciones, si caben) |
+| `ornament` | `greek`, `roman`, `norse` o `none`. Sin él, el de cada entorno. El estilo sobrio lo quita siempre |
+| `logo` | `block`, `none` u `own`: tu arte ASCII en `mio.logo`, hasta 10 líneas de 60 columnas |
+
+El fichero se lee como datos y nunca se ejecuta. Un valor no válido se cambia por el de la base, y `urb theme list` dice cuál es. Los colores de bien, aviso y error no se tocan, y siempre llevan su símbolo.
+
+### Estilo mítico o sobrio
+
+De serie, cada entorno se viste de su civilización: RED es Grecia, BLUE es Roma y GOD, los nórdicos. Si prefieres una terminal más neutra, elige el estilo sobrio:
+
+```bash
+urb theme style                      # el que hay en cada entorno
+urb theme style sobrio               # en todos
+urb theme style mitico --en god      # solo en GOD
+urb theme style comun --en god       # GOD vuelve a usar el de todos
+```
+
+También está en **6 → Themes → Estilo**. Se ve al abrir una terminal nueva.
+
+| | Mítico | Sobrio |
+|---|---|---|
+| Entrada y salida | Se cierra una greca, se levanta un templo o las runas se convierten en URB | El logo y una línea |
+| Portada | Casco corintio, templo o los dos cuervos de Odín, con las órdenes para empezar | Una línea con las órdenes |
+| Menús, HUD y prompt | Marco, signo y colores de su mundo | Líneas finas y `◆` |
+| Herramientas | Signo y nombre antiguo: `◐◑ JANO · IANVS` | Solo el nombre |
+
+Ninguna orden cambia, y los datos, tablas y hallazgos se ven igual en los dos. Las animaciones duran menos de un segundo y cualquier tecla las salta. La portada y las escenas necesitan sitio: en un panel pequeño queda una línea de adorno.
+
+El estilo se guarda aparte del tema, en `~/.config/urb-tools/style`, así que puedes combinarlo con cualquiera. Con un tema elegido, los colores son los del tema.
+
+Si tienes `zsh-syntax-highlighting` (Kali suele traerlo), lo que escribes en GOD, RED y BLUE toma los colores del tema: los comandos de URB en el color del entorno, los que no existen en rojo y las referencias como `F-003` en amarillo. Sin él todo funciona igual.
+
 ## Copias personales
 
 En **6 → Personal backups**, selecciona **Create backup**. Para recuperar datos, elige una copia de la lista. Verás cuántos archivos faltan antes de confirmar. Si ya completaste una tarea, restaurar una copia anterior conserva su estado actual.
@@ -102,12 +160,12 @@ La paleta guarda solo los identificadores de las acciones en `~/.local/share/urb
 
 ## Demo — probar las herramientas nuevas
 
-`urb demo` comprueba MÍMIR, ODÍN, ARIADNA y JANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
+`urb demo` comprueba MÍMIR, ODÍN, ARIADNA, JANO y VULCANO con datos inventados y después te deja probarlas a mano. Usa los comandos normales de URB, así que si algo falla en la demo, falla de verdad.
 
 | Orden | Qué hace |
 |---|---|
-| `urb demo` | Comprueba las cuatro, da el resumen y te deja elegir cuál abrir |
-| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo` y `urb ariadna demo` |
+| `urb demo` | Comprueba todas, da el resumen y te deja elegir cuál abrir |
+| `urb jano demo` | Solo una herramienta. También `urb mimir demo`, `urb odin demo`, `urb ariadna demo` y `urb vulcano demo` |
 | `urb demo --comprobar` | Solo las comprobaciones, sin abrir nada. Sale con código 1 si algo falla |
 
 **Qué significa cada línea.** `✔` va bien. `✘` falla, y debajo sale el comando y su respuesta. `-` no se ha podido comprobar y dice qué falta: `tshark` para las capturas o `wireshark` para abrirlas.
@@ -120,7 +178,7 @@ Para buscar la palabra en MÍMIR usa `mimir -- demo`.
 
 ## ODÍN — qué comando necesito
 
-Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De momento funciona **sin IA**: busca y ordena, no redacta. No usa la red, no lanza nada y necesita `python3`.
+Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de URB que lo hace, sacado de este manual. De fábrica funciona **sin IA**: busca y ordena, no redacta, no usa la red y no lanza nada. Si quieres que converse y explique, activa la IA en `odin ajustes`. Necesita `python3`.
 
 `urb odin`, `urb god ask` y `urb odi` abren lo mismo. Dentro de URB basta con `odin` u `odi`, y en GOD también `ask`. No hacen falta comillas, ni siquiera con `?`.
 
@@ -134,7 +192,41 @@ Escribes con tus palabras qué quieres hacer y ODÍN te enseña el comando de UR
 
 **Elegir.** Del `1` al `5` deja escrita esa respuesta, `Enter` la primera, `m` abre el manual y `q` sale. Los huecos como `<nombre>` no se escriben: el comando se corta ahí para que lo completes.
 
-**Límite.** Si tu pregunta usa palabras que no están en el manual ni en `commands/odin.words`, puede fallar: mira las cinco respuestas o prueba con otras palabras. Las respuestas con IA, la conversación y los cambios de ajustes todavía no existen.
+**Límite.** Si tu pregunta usa palabras que no están en el manual ni en `commands/odin.words`, puede fallar: mira las cinco respuestas o prueba con otras palabras.
+
+### ODÍN con IA
+
+Con la IA activada, `odin` es una conversación: le cuentas qué pasa y contesta con lo que hay en tu terminal, tu laboratorio o tu caso. Sirve igual en GOD, RED y BLUE.
+
+| Orden | Qué hace |
+|---|---|
+| `odin ajustes` | Activar la IA: nivel, motor, modelo y clave. También en Settings → IA |
+| `odin explícame la salida anterior` | Lee lo último que ha salido en la terminal. Necesita estar dentro de URB |
+| `odin estoy atascado, ¿por dónde sigo?` | Mira los hallazgos y los escaneos del laboratorio, o tu caso de BLUE |
+| `comando \| odin - qué significa esto` | Le pasas la salida de otro programa |
+| `odin nuevo` · `odin sigue` · `odin olvida` | Empieza otra conversación, recuerda en qué estabas o la borra. Hay una por laboratorio o espacio, aunque preguntes desde otra terminal |
+| `odin pon los bordes redondeados en RED` | Enseña el antes y el después de un ajuste y lo cambia si aceptas |
+| `odin deshaz` | Revierte el último cambio de ajustes |
+| `odin permisos` | Qué has dejado enviar y a quién. `odin permisos retira 2` lo quita |
+| `odin clave claude-api` | Guarda la clave en el llavero del sistema. También `deepseek`; con `borra` la quita |
+| `odin probar` | Una pregunta corta: dice si el motor responde y cuánto tarda |
+| `odin --manual …` | Solo el manual, aunque la IA esté activada |
+
+**Niveles.** `Apagada` es el buscador. `Consulta` lee y contesta, y tú lanzas los comandos. `Acción` propone un paso, te enseña el comando exacto y lo lanza si dices que sí; después sigue con el resultado. Se queda escrito, para que lo lances tú, lo que lleva `sudo`, borra, escribe encima de un fichero, abre un intérprete u otro programa, sale de tu carpeta (también a través de un enlace), envía un fichero tuyo o habla con una máquina que no es claramente tu objetivo. Esa lista ayuda, pero no aísla: lo que aceptas se ejecuta con tu usuario.
+
+| Motor | Qué necesita | Dónde van tus datos |
+|---|---|---|
+| `claude-api` | Clave de la API. Se paga por uso | Anthropic |
+| `deepseek` | Clave de la API. Se paga por uso | DeepSeek |
+| `claude` | Claude Code con tu sesión iniciada | Anthropic |
+| `codex` | Codex con tu sesión iniciada | OpenAI |
+| `local` | Ollama, en este equipo o en otro tuyo | No salen de tus equipos |
+
+**Tus datos.** La primera vez enseña el destino y los fragmentos, y pregunta. El permiso vale para ese laboratorio, ese destino y ese tipo de dato. Lo marcado como [sensible](#datos-sensibles) no sale nunca a un servicio de fuera. Las claves que reconoce se tapan antes de enviar, pero ese filtro puede fallar. Las conversaciones se guardan en `~/.local/share/urb-tools/odin/`, solo legibles por tu usuario.
+
+**Claves.** Nunca se guardan en `urb.conf`. Van en el llavero (`sudo apt install libsecret-tools`) o en `ANTHROPIC_API_KEY` y `DEEPSEEK_API_KEY`.
+
+**Cada respuesta** dice el motor, el tiempo y los tokens, y URB comprueba que los comandos existen en el manual. Puede equivocarse: contrasta con la evidencia. Si el motor falla, ODÍN lo dice y busca en el manual; nunca cambia de motor por su cuenta.
 
 ## ARIADNA — el mapa de la auditoría
 
@@ -156,15 +248,18 @@ Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. N
 | `ariadna F-003` | Va al paso que dio ese hallazgo. También vale `80`, `80/login` o `P-002` |
 | `ariadna --texto` | El mapa en texto. `--todo` incluye lo descartado |
 | `ariadna caminos` | Caminos abiertos que quedan por probar, lo último primero |
+| `ariadna rastro` | Qué pasos dejaron rastro en los registros de BLUE y cuáles detectó VULCANO |
 | `ariadna paso "subir una shell" --en 80/upload --resultado falla` | Añade un paso a mano. Admite `--nota`, `--hallazgo F-003` y `--acceso "admin"` |
 | `ariadna resultado 22 falla "pide clave"` | Apunta el resultado de algo que ya está en el mapa |
 | `ariadna descarta 22 "motivo"` | Quita un camino y guarda por qué. `ariadna recupera 22` lo devuelve |
 | `ariadna alcance` | Qué está permitido, quién autoriza y hasta cuándo. Se cambia con `--permitir`, `--autoriza` y `--hasta AAAA-MM-DD` |
 | `ariadna exporta` | Guarda el mapa en Markdown en `reports/`. `--output` elige el fichero, sin sobrescribir |
 
-**En pantalla.** `↑↓` mover, `←→` plegar, `Enter` ver y apuntar el resultado, `n` paso, `x` descartar o recuperar, `c` solo caminos, `t` todo, `v` marcar como visto, `a` alcance, `e` exportar, `q` salir. Se refresca al terminar un escaneo.
+**En pantalla.** `↑↓` mover, `←→` plegar, `Enter` ver y apuntar el resultado, `n` paso, `x` descartar o recuperar, `c` solo caminos, `t` todo, `r` rastro en BLUE, `v` marcar como visto, `a` alcance, `e` exportar, `q` salir. Se refresca al terminar un escaneo.
 
 **Caminos que vuelven.** Si apuntas un acceso nuevo, lo que falló antes en ese equipo y las páginas que pedían permiso se proponen otra vez, con el motivo. Es una regla fija, no una predicción.
+
+**Rastro en BLUE.** Cruza la hora y el destino de cada paso con los espacios de BLUE que pueden leer este laboratorio (`urb blue link add <laboratorio>`). `dejó rastro` significa que hay registros que encajan, `detectado` que además saltó una alerta y `sin rastro en lo importado` que había datos de esa hora y nada encaja. Si no hay datos de esa hora, lo dice. Es una coincidencia, no una prueba: cuenta desde media hora antes de apuntar el paso.
 
 **Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`. `urb red recon` **avisa** si el objetivo está fuera o el permiso ha terminado, pero escanea igualmente. `urb scan` no lo mira.
 
@@ -172,13 +267,13 @@ Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. N
 
 ## MÍMIR — la memoria de tu terminal
 
-Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. No usa IA, no sale del equipo y necesita `python3`.
+Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿dónde apunté aquello?». Busca en los comandos que lanzaste dentro de GOD, RED o BLUE, en tus notas y en tus tareas. Si escribes algo, también en los hallazgos de RED y los casos de BLUE. No usa IA, no sale del equipo y necesita `python3`.
 
 **Formas de llamarlo.** `urb mimir`, `urb god recall` y `urb mim` abren lo mismo, con o sin tilde y en mayúsculas o minúsculas. Dentro de URB basta con `mimir` o `mim`, y en GOD también `recall`. Si ya tienes un comando con ese nombre, URB avisa y queda la forma con `urb`.
 
 | Orden | Qué hace |
 |---|---|
-| `urb mimir [texto]` | Busca en tus comandos, notas y tareas. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas |
+| `urb mimir [texto]` | Busca en tus comandos, notas, tareas, hallazgos y casos. Sin texto enseña lo más reciente. Tienen que aparecer todas las palabras, sin importar tildes ni mayúsculas. Una IP se busca exacta: `10.0.0.1` no encuentra `10.0.0.10` |
 | `urb mimir --texto [texto]` | Lista en texto, para scripts. `-n N` cambia el límite de 50. Sale con código 1 si no hay resultados |
 | `urb mimir -- pausa` | Busca una palabra que también es una orden |
 | `urb mimir favorito <M-12>` | Marca o desmarca un comando guardado como favorito |
@@ -187,11 +282,13 @@ Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba?» y «¿d
 | `urb mimir reanuda` | Vuelve a apuntar los comandos que lanzas |
 | `urb mimir estado` | Si la memoria está apuntando, cuántos comandos hay y dónde se guardan |
 
-**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota o una tarea, `Enter` la muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
+**En pantalla.** `↑↓` mover, `Enter` dejar el comando escrito, `i` ir a su carpeta, `f` favorito, `x` borrar, `/` buscar, `?` ayuda y `q` salir. `Enter` nunca lanza nada: el comando queda en la línea para que lo revises. En una nota, una tarea, un hallazgo o un caso, `Enter` lo muestra. También funciona con `urb mimir` y desde `urb palette` si los abres en la terminal de GOD, RED o BLUE. Fuera de ella, por ejemplo desde el dashboard, el comando se enseña y se copia al portapapeles si es posible.
 
 **Orden.** Primero los favoritos, después lo que funcionó y por último el resto, siempre de más a menos reciente. Un comando repetido sale una vez, con sus usos y la carpeta donde funcionó por última vez. `✔` significa que alguna vez terminó con código 0, `✘` que siempre ha fallado y `-` que se interrumpió.
 
 **Qué no se apunta.** Lo que empieza por un espacio, lo que parece llevar una clave o un token, las propias búsquedas y la salida de los comandos. El filtro de claves puede fallar en los dos sentidos: si se cuela algo, bórralo con `x`. MÍMIR tampoco importa tu historial anterior ni modifica el de Zsh.
+
+**Lo sensible.** Un laboratorio o espacio marcado como sensible solo sale en la búsqueda si estás dentro: en su carpeta o con él activo en su entorno.
 
 **Dónde está.** En `~/.local/share/urb-tools/mimir/`, solo legible por tu usuario. Se conservan los 20.000 comandos más recientes y todos los favoritos. `urb backup` no incluye esta base, porque puede contener datos delicados.
 
@@ -210,13 +307,15 @@ Convierte lo que has importado en BLUE en una **línea temporal de hechos**. Cad
 | `urb jano historial` | Los relojes y nombres cambiados a mano, con su fecha |
 | `urb jano <H-012>` | Por qué llama la atención un hecho y de qué registros sale. Con `--todo`, también las líneas o paquetes originales |
 
-**Teclas de la pantalla.** `Enter` enseña los originales, `w` abre Wireshark, `m` marca, `a` acepta, `x` descarta con motivo, `e` guarda evidencia, `s` exporta, `/` filtra, `t` muestra el ruido, `r` corrige un reloj, `c` dice qué cubren los datos y `q` sale. Si no hay ningún caso abierto, lo crea al marcar.
+**Teclas de la pantalla.** `Enter` enseña los originales, `w` abre Wireshark, `m` marca, `n` confirma que es actividad normal, `v` crea una regla de VULCANO, `a` acepta, `x` descarta con motivo, `e` guarda evidencia, `s` exporta, `/` filtra, `t` muestra el ruido, `r` corrige un reloj, `c` dice qué cubren los datos y `q` sale. Si no hay ningún caso abierto, lo crea al marcar.
 
 **Historia del caso.** Estas órdenes usan el último caso abierto de BLUE o el que digas con `--caso C-001`.
 
 | Orden | Qué hace |
 |---|---|
 | `urb jano marca <H-012>` | Añade el hecho a la historia del caso; otra vez, lo quita |
+| `urb jano normal <H-012>` | Es actividad normal confirmada; otra vez, lo quita. VULCANO mide con esto las falsas alarmas |
+| `urb jano regla <H-012> [nombre]` | Crea una regla de VULCANO con lo que tienen en común sus registros |
 | `urb jano acepta <H-012>` | Acepta la sugerencia. En el informe sale como hipótesis |
 | `urb jano descarta <H-012> "motivo"` | Descarta la sugerencia. El hecho sigue ahí y el motivo queda en el historial del caso |
 | `urb jano evidencia <H-012>` | Guarda en el caso el hecho y sus líneas o paquetes originales, con su SHA-256 |
@@ -241,6 +340,8 @@ La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en u
 
 **Registro web.** `urb blue ingest web access.log [--host web.example]` lee los registros de Apache y Nginx (`common` y `combined`). Si la misma petición está en la captura y en el registro (IP, método, ruta y 2 segundos de margen), sale una sola vez y marcada `WEB+PCAP`.
 
+**Lo que se hace en el equipo.** De syslog salen las órdenes con `sudo`, los cambios de usuario con `su`, las cuentas creadas o borradas, los cambios de contraseña, la entrada en grupos y las tareas de `cron`. De Windows, cuentas y grupos, servicios y tareas nuevas y el borrado del registro de seguridad. Lo habitual sale resumido; lo que conviene mirar lleva `!` y su motivo. Las demás líneas se cuentan como «sin clasificar» y, si filtras por una palabra que sale en ellas, JANO te dice en cuáles.
+
 **Relojes.** Si el servidor iba adelantado o atrasado, JANO compara las peticiones que están en las dos fuentes y propone el ajuste. No lo aplica solo: se acepta con `urb jano reloj SRC-002 aplica`. La hora original no se toca y el cambio queda en `urb jano historial`.
 
 **Hechos y sugerencias.** Un hecho sale tal cual de los datos: «12 accesos fallidos a srv desde 203.0.113.9». Una sugerencia combina varios indicios y siempre se escribe como `podría ser`, con al menos otra explicación normal. Se cuentan indicios, no porcentajes.
@@ -250,6 +351,60 @@ La evidencia lleva las líneas y paquetes tal cual, incluido lo que hubiera en u
 **Qué cubre.** Al final se ve el tramo de cada fuente, los huecos y lo que no se ha podido leer, situar en el tiempo o clasificar. Que algo no salga no significa que no pasara.
 
 **Límites.** Cuántos fallos son muchos o cuánto dura una ventana está en `config/jano.conf`. Se cambia copiando la clave a `~/.config/urb-tools/jano.conf`. Los hechos se recalculan solos y conservan su número.
+
+## VULCANO — la fragua de reglas
+
+Crea una regla de detección y la prueba contra casos malos y contra tráfico normal **antes** de fiarte de ella. Probar no crea alertas ni toca el caso. No usa IA ni la red y necesita Python 3.11 o posterior.
+
+**Formas de llamarlo.** `urb vulcano`, `urb blue rules` y `urb vul` abren lo mismo. Dentro de URB basta con `vulcano` o `vul`, y en BLUE también `rules`. Usa el workspace activo de BLUE.
+
+| Orden | Qué hace |
+|---|---|
+| `urb vulcano` | La pantalla: la lista de reglas. `Enter` abre una y `n` crea otra |
+| `urb vulcano --texto` | Todas las reglas y su estado |
+| `urb vulcano <regla>` | Aciertos, falsas alarmas y qué pasaría con otro número |
+| `urb vulcano nueva <regla> <campo=valor> [--veces 20 --segundos 60]` | Crea un borrador; admite varios campos. Sin `--veces`, una vez basta para que salte |
+| `urb vulcano cambia <regla> <campo=valor>` | Cambia lo que digas y sube la versión. `codigo=` quita ese campo |
+| `urb vulcano prueba <regla>` | Guarda el resultado de probar esta versión |
+| `urb vulcano activa <regla>` | Desde ahora crea alertas con `urb blue detect run`. `--sin-probar` activa un borrador |
+| `urb vulcano desactiva <regla>` | Deja de crear alertas. Las que hizo siguen ahí |
+| `urb vulcano normal <SRC-002>` | Esa fuente entera es tráfico normal; otra vez, lo quita |
+| `urb vulcano sigma <regla> [--output regla.yml]` | La exporta en Sigma para convertirla al SIEM que uses |
+
+**Teclas de una regla.** `↑ ↓` eligen, `◄ ►` cambian el número y se ve el efecto al momento, `Enter` escribe un número o enseña qué hizo saltar una muestra, `b` cambia lo que busca, `o` por qué agrupa, `i` el título y la técnica MITRE, `f` marca una fuente como normal, `g` guarda, `p` guarda la prueba, `a` activa y `s` exporta.
+
+**Con qué se prueba.** Con lo que ya has revisado tú. Los hechos marcados en un caso de JANO (`m`) son la muestra mala. Lo confirmado como normal (`n`, o una fuente entera) es la buena. Lo que nadie ha revisado se cuenta aparte y no se llama falsa alarma. Sin muestra normal se lee «no evaluado», nunca un cero.
+
+| Estado | Qué significa |
+|---|---|
+| `borrador` | Todavía no ha detectado un caso malo, o no se ha visto con tráfico normal |
+| `probada` | Ha detectado al menos un caso malo y ha pasado por tráfico normal |
+| `activa` | Crea alertas en este workspace |
+
+**Versiones.** Cada cambio sube la versión y vuelve a ser borrador. La que estaba activa sigue funcionando hasta que actives la nueva, y cada alerta conserva la regla y la versión que la creó.
+
+**El archivo.** Una regla es un TOML con datos, sin código. Las de fábrica están en `config/rules/` y las tuyas en `~/.config/urb-tools/rules/`; una tuya con el mismo nombre sustituye a la de fábrica. Si la editas a mano, sube `version`.
+
+```toml
+nombre = "web-404-masivos"
+titulo = "Muchas páginas que no existen pedidas desde la misma IP"
+version = 1
+mitre = "T1595.003"
+tipo = "muchas"          # o "una": una vez basta
+agrupa = "ip"            # ip, equipo, usuario, destino o dominio
+veces = 20
+segundos = 60
+
+[busca]
+fuente = "web"           # windows, linux, web o pcap
+codigo = 404
+```
+
+Campos de `[busca]`: `fuente`, `evento`, `equipo`, `usuario`, `ip`, `resultado` (`success` o `failure`), `destino`, `puerto`, `dominio`, `metodo`, `ruta`, `codigo`, `bytes_salida`, `bytes_entrada`, `agente` y `mensaje`. Se tienen que cumplir todos. Una lista vale por cualquiera de sus valores, `*` es cualquier texto y los números admiten `">= 500"`. No distingue mayúsculas.
+
+**Sigma.** Las reglas de una vez salen como una regla normal. Las de muchas veces añaden una correlación, que no todos los conversores admiten: se avisa al exportar. En los registros de Linux, que son texto, se buscan palabras.
+
+Que una regla funcione con tus datos no garantiza que funcione en otra red. Por eso se enseña «2 de 2» y no un porcentaje.
 
 ## URB BLUE — análisis SOC offline
 
@@ -292,10 +447,14 @@ de red con `tshark`. Los dos se analizan con [JANO](#jano--la-línea-temporal-de
 (`urb jano`), igual que los de Windows y Linux. `iocs add|list|remove` gestiona tus
 listas de IP y dominios.
 
-Al abrir un workspace creado con la 1.0 se actualiza su base. Antes se guarda una
-copia completa al lado, `blue.sqlite3.v1-<fecha>.bak`; puedes borrarla cuando
+Al abrir un workspace creado con una versión anterior se actualiza su base. Antes se guarda una
+copia completa al lado, `blue.sqlite3.v1-<fecha>.bak` (o `v2`); puedes borrarla cuando
 compruebes que todo sigue en su sitio.
 
+`detect run` aplica las reglas activas y `detect rules` las enseña. De fábrica solo
+está activa `windows_4625`; las demás se prueban y se activan con
+[VULCANO](#vulcano--la-fragua-de-reglas) (`urb vulcano`). Si una regla sin activar habría saltado con
+tus datos, `detect run` lo dice y da el comando para activarla; no crea la alerta. Las que desactivas tú no se vuelven a ofrecer.
 `detect run [--threshold 5] [--window 600]` agrupa fallos Windows 4625 por IP
 en ventanas móviles de diez minutos por defecto. Los intervalos de coincidencia
 que comparten eventos se fusionan: una ejecución posterior amplía la alerta
@@ -318,6 +477,24 @@ Referencia completa de todos los comandos de URB-Tools: sintaxis, parámetros, v
 - Convenciones: `<valor>` es obligatorio, `[valor]` es opcional y `a|b` significa una cosa u otra.
 
 > Usa URB-Tools solo contra sistemas propios o con autorización explícita por escrito.
+
+### Vincular un laboratorio de RED
+
+BLUE no lee ningún laboratorio de RED hasta que tú lo permites, y el permiso es de cada espacio de BLUE.
+
+| Comando | Qué hace |
+|---|---|
+| `urb blue link` | Los laboratorios que puede leer este espacio, los retirados y las copias hechas |
+| `urb blue link add <laboratorio>` | Permite leer sus hallazgos. Con `--copy`, también copiar sus evidencias |
+| `urb blue link show F-001` | Lee un hallazgo del laboratorio vinculado. Dice siempre de dónde sale |
+| `urb blue link copy F-001 --case C-001` | Copia al caso las evidencias de ese hallazgo, con su SHA-256 |
+| `urb blue link remove <laboratorio>` | Retira el permiso. Lo ya copiado se queda y te dice qué es |
+
+Si dos laboratorios vinculados tienen un `F-001`, pide que elijas con `--lab <laboratorio>`. Un laboratorio se reconoce por su ruta y su fecha de creación: si lo borras y creas otro con el mismo nombre, el nuevo no hereda el permiso. El laboratorio no se modifica.
+
+### Datos sensibles
+
+`urb red lab sensitive on` marca el laboratorio activo y `urb blue workspace sensitive on` el espacio activo. ODÍN no manda nada de ellos a un servicio de fuera, y MÍMIR solo los encuentra estando dentro. Si copias una evidencia de un laboratorio sensible, el espacio de BLUE queda marcado también. Con `off` se quita y sin nada dice cómo está.
 
 ## Índice
 
@@ -387,7 +564,7 @@ Configuración del usuario: `~/.config/urb-tools/urb.conf`, que se superpone a `
 | `urb config path` | Rutas que usa URB-Tools |
 | `urb config init` | Crea tu fichero a partir de los valores por defecto (nunca sobrescribe) |
 | `urb config edit` | Lo abre en `$VISUAL`/`$EDITOR` (si no, `nano` o `vi`) |
-| `urb config set CLAVE VALOR` | Cambia un valor en tu fichero (escritura atómica) |
+| `urb config set CLAVE VALOR` | Cambia un valor en tu fichero (escritura atómica). Si URB no usa ese nombre, lo guarda y avisa |
 
 Claves principales (valores por defecto entre paréntesis):
 
@@ -409,12 +586,22 @@ Claves principales (valores por defecto entre paréntesis):
 | `DISCOVER_PRIVATE_ONLY` (`1`) | Descubrimiento solo en redes privadas |
 | `MONITOR_INTERVAL` (`2`), `MONITOR_PROCS` (`12`) | Monitor |
 | `LOGS_LIMIT` (`200`) | Líneas máximas de `urb logs` |
+| `AI_LEVEL` (`apagada`), `AI_ENGINE` | IA de ODÍN: `apagada`, `consulta` o `accion`, y el motor. Mejor desde `odin ajustes` |
+| `AI_MODEL_CLAUDE_API`, `AI_MODEL_DEEPSEEK`, `AI_MODEL_CLAUDE`, `AI_MODEL_CODEX` | Modelo de cada motor: `claude-haiku-5-5`, `deepseek-flash`, `sonnet` y `gpt-6-luna`. Claude Code también ofrece `haiku`, que gasta menos. Cuidado con los modelos grandes de Codex: agotan el límite del plan |
+| `AI_LOCAL_URL` (`http://127.0.0.1:11434`), `AI_LOCAL_MODEL`, `AI_LOCAL_KEEP` (`5m`) | Ollama: dirección, modelo y cuánto sigue cargado sin usarlo |
+| `AI_TIMEOUT` (`90`) | Segundos que ODÍN espera una respuesta |
 | `GOD_HUD_POSITION` (`top`), `GOD_MOUSE` (`1`) | HUD y ratón de God Mode / URB Red. Con `1` la rueda desplaza la salida y arrastrar copia al portapapeles (xclip/xsel/wl-copy; Shift + arrastrar: selección de QTerminal); con `0` la rueda envía ↑/↓ y recorre el historial de Zsh. Se aplica al abrir o reconectar |
 
 **Precedencia:** valor explícito en el comando > tu configuración > valor por defecto.
 
 ### `urb doctor`
 Comprueba Bash, sistema, terminal, UTF-8, dependencias (obligatorias y opcionales, con el paquete a instalar) y si `~/.local/bin` está en el `PATH`. Devuelve `1` si falta alguna obligatoria.
+
+### `urb doctor lab`
+Dice si está todo listo antes de empezar un laboratorio: laboratorio, objetivo, por dónde se llega a él, nmap, Python, `tshark`, permiso para capturar tráfico, espacio en disco, permiso de escritura y ODÍN. Cada problema trae debajo el comando que lo arregla.
+- **Solo mira:** no envía nada al objetivo ni cambia nada en tu equipo.
+- **Marcas:** `✔` listo, `!` limita alguna función y `✘` hay que arreglarlo antes de empezar.
+- **Código de salida:** `0` si puedes empezar y `1` si falta algo imprescindible.
 
 ---
 

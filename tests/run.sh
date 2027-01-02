@@ -19,6 +19,8 @@ export EXPECTED_VERSION
 # `script -c` usa $SHELL para lanzar la orden y las pruebas la escriben para Bash
 SHELL="$(command -v bash)"
 export SHELL
+# Las pruebas no dejan __pycache__ en el repo
+export PYTHONDONTWRITEBYTECODE=1
 
 if [[ -t 1 ]]; then G=$'\e[32m' RD=$'\e[31m' Y=$'\e[33m' D=$'\e[90m' Z=$'\e[0m'; else G="" RD="" Y="" D="" Z=""; fi
 

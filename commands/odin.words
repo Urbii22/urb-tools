@@ -82,11 +82,19 @@ reanudar reanuda
 = urb ariadna caminos: queda falta probar pendiente siguiente caminos ideas
 = urb ariadna paso: apuntar probado intentado paso
 = urb jano: linea temporal pasado ocurrido incidente cuando
+= urb jano normal: normal legitimo legitima inofensivo confirmar
+= urb vulcano: regla reglas probar falsas alarmas falsos positivos deteccion
+= urb vulcano nueva: crear nueva escribir regla
+= urb vulcano activa: activar encender regla
+= urb vulcano sigma: exportar sigma siem regla
 = urb serve: compartir pasar enviar mandar transferir servir archivo archivos fichero ficheros carpeta maquina victima http
 = urb layout: dividir partir pantalla terminal paneles trozos cuatro dos tres
 = urb backup create: guardar salvar copia seguridad formatear datos personales cosas
 = urb backup restore: recuperar restaurar copia volver datos
 = urb theme set: tema color colores aspecto rojo verde oscuro
+= urb theme new: crear nuevo tema propio mio personalizar
+= urb theme style: estilo mitico sobrio profesional serio sencillo limpio adornos decoracion quitar griego romano nordico vikingo mitologia
+= urb theme edit: cambiar editar tema borde bordes marcador logo densidad personalizar
 = urb tasks add: tarea pendiente recordar apuntar recordatorio
 = urb tasks list: tengo tareas pendientes lista
 = urb productivity: notas apuntes fragmentos snippets escribir
@@ -94,6 +102,7 @@ reanudar reanuda
 = urb sessions kill: cerrar terminar matar sesion
 = urb workspace new: espacio trabajo plantilla pestañas
 = urb doctor: falta instalado instalar funciona dependencias
+= urb doctor lab: todo listo preparado empezar laboratorio comprobar antes
 = urb update check: nueva version actualizacion
 = urb version: version instalada
 = urb mimir: buscar comando lanzado antes historial recordar

@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS history (
 # Versión 2: capturas de red, registro web, hechos de JANO y listas. Se guarda en
 # PRAGMA user_version; las bases anteriores tienen un 0. Las columnas nuevas llevan
 # valor por defecto, así que la 1.0 puede seguir abriendo una base migrada.
-VERSION = 2
+VERSION = 3
 KINDS = ('windows', 'linux', 'web', 'pcap')
 SOURCES_V2 = """
 CREATE TABLE sources_v2 (
@@ -112,6 +112,46 @@ TABLES_V2 = (
     "CREATE TABLE jano_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 )
 
+# Versión 3: reglas de VULCANO. Cada alerta guarda qué regla y versión la creó y
+# por qué campo se agrupó; las que ya había son de windows_4625, versión 1, por IP.
+CHANGES_V3 = (
+    "ALTER TABLE alerts ADD COLUMN rule_version INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE alerts ADD COLUMN group_field TEXT NOT NULL DEFAULT 'ip'",
+    "ALTER TABLE alerts ADD COLUMN group_value TEXT NOT NULL DEFAULT ''",
+    "UPDATE alerts SET group_value=ip",
+    "ALTER TABLE sources ADD COLUMN normal INTEGER NOT NULL DEFAULT 0",
+    """CREATE TABLE case_normal (
+ case_id INTEGER NOT NULL REFERENCES cases(id), fact_id INTEGER NOT NULL REFERENCES facts(id),
+ created TEXT NOT NULL, PRIMARY KEY(case_id, fact_id)
+)""",
+    """CREATE TABLE rule_versions (
+ name TEXT NOT NULL, version INTEGER NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL,
+ PRIMARY KEY(name, version)
+)""",
+    """CREATE TABLE rule_tests (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, version INTEGER NOT NULL, created TEXT NOT NULL,
+ bad INTEGER NOT NULL, bad_hit INTEGER NOT NULL, normal INTEGER NOT NULL, false_alarms INTEGER NOT NULL
+)""",
+    "CREATE TABLE rule_active (name TEXT PRIMARY KEY, version INTEGER NOT NULL, created TEXT NOT NULL)",
+)
+
+
+def to_v2(db):
+    db.execute(SOURCES_V2)
+    db.execute('INSERT INTO sources_v2(id,sha256,filename,kind,imported_at,timezone,year,records,rejected,snapshot) '
+               'SELECT id,sha256,filename,kind,imported_at,timezone,year,records,rejected,snapshot FROM sources')
+    db.execute('DROP TABLE sources')
+    db.execute('ALTER TABLE sources_v2 RENAME TO sources')
+    for column in EVENTS_V2:
+        db.execute('ALTER TABLE events ADD COLUMN ' + column)
+    for table in TABLES_V2:
+        db.execute(table)
+
+
+def to_v3(db):
+    for change in CHANGES_V3:
+        db.execute(change)
+
 
 def migrate(db, path=None):
     """Lleva la base a VERSION en una sola transacción. Con path, antes la copia."""
@@ -123,20 +163,16 @@ def migrate(db, path=None):
     db.execute('PRAGMA foreign_keys=OFF')   # no tiene efecto dentro de una transacción
     db.execute('BEGIN IMMEDIATE')
     try:
-        if db.execute('PRAGMA user_version').fetchone()[0] == VERSION:   # otra terminal llegó antes
+        version = db.execute('PRAGMA user_version').fetchone()[0]
+        if version == VERSION:   # otra terminal llegó antes
             db.rollback()
             return False
         if path is not None:
-            backup_database(path)
-        db.execute(SOURCES_V2)
-        db.execute('INSERT INTO sources_v2(id,sha256,filename,kind,imported_at,timezone,year,records,rejected,snapshot) '
-                   'SELECT id,sha256,filename,kind,imported_at,timezone,year,records,rejected,snapshot FROM sources')
-        db.execute('DROP TABLE sources')
-        db.execute('ALTER TABLE sources_v2 RENAME TO sources')
-        for column in EVENTS_V2:
-            db.execute('ALTER TABLE events ADD COLUMN ' + column)
-        for table in TABLES_V2:
-            db.execute(table)
+            backup_database(path, max(1, version))
+        if version < 2:
+            to_v2(db)
+        if version < 3:
+            to_v3(db)
         if db.execute('PRAGMA foreign_key_check').fetchone():
             raise ValueError('workspace database has broken references; nothing was changed')
         db.execute(f'PRAGMA user_version={VERSION}')
@@ -149,10 +185,10 @@ def migrate(db, path=None):
         db.execute('PRAGMA foreign_keys=ON')
 
 
-def backup_database(path):
+def backup_database(path, version):
     """Copia completa junto a la base, antes de cambiar su formato."""
     stamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    target = path.with_name(f'{path.name}.v1-{stamp}.bak')
+    target = path.with_name(f'{path.name}.v{version}-{stamp}.bak')
     os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
     source, copy = sqlite3.connect(str(path), timeout=15), sqlite3.connect(str(target))
     try:

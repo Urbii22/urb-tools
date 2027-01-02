@@ -220,6 +220,8 @@ Se basa en `zsh-syntax-highlighting`, que Kali suele traer. URB solo le pone los
 
 Cada entorno lleva detalles de la suya, solo en el marco: nunca en tablas, hallazgos ni registros.
 
+**Ampliado por el autor el 31 de diciembre de 2026:** la identidad gana protagonismo y pasa a ser opcional. Hay dos estilos, **mítico** (de serie) y **sobrio** (sin adornos, emblemas ni escenas), para todo URB o por entorno: `urb theme style mitico|sobrio [--en red|blue|god]`. El mítico añade una escena de entrada, una portada con emblema (casco corintio, templo o los dos cuervos de Odín) y el signo de cada herramienta. Los nombres de las herramientas no cambian, porque también son los comandos.
+
 | Entorno | Adorno | Nombre en su alfabeto | Animación de entrada |
 |---|---|---|---|
 | RED, Grecia | Greca `╔╗╚╝╔╗╚╝` | `ΑΧΙΛΛΕΥΣ` | La greca avanza desde los lados, se cierra y aparece el logo |
@@ -229,60 +231,67 @@ Cada entorno lleva detalles de la suya, solo en el marco: nunca en tablas, halla
 - **Cabecera:** una sola línea de adorno. También un marcador de selección propio por entorno.
 - **Animación:** en `godmode/animations/fx.sh`. Menos de un segundo, se salta con cualquier tecla y mantiene las comprobaciones reales de debajo.
 - **Salida:** la misma al revés y más corta.
-- **Se puede apagar:** `ornament=greek | roman | norse | none` en el tema.
+- **Se puede apagar:** `urb theme style sobrio`, o `ornament=greek | roman | norse | none` en el tema.
 - **Runas:** comprobar que se ven en QTerminal; si no, solo trenzado. Usar únicamente ᚢ, ᚱ y ᛒ, y evitar las que usan grupos extremistas, como ᛟ o ᛋ repetida.
 - **Datos siempre normales:** `S-004`, nunca `S-IV`.
 
 ## Ajustes de IA: un proveedor por servicio
 
-En **Settings → IA** se elige quién responde en cada herramienta. Todas parten del mismo valor por defecto y solo cambias las que quieras.
+En **Settings → IA** (o `odin ajustes`) se elige si ODÍN usa IA, con qué motor y hasta dónde llega. Es la única herramienta que la usa: ARIADNA, JANO y VULCANO van con reglas fijas, y AQUILES y TÁRTARO tienen sus propios ajustes.
 
 ```
-┌ SETTINGS · IA ────────────────────────────────────────────────┐
-│ Por defecto      Local · Ollama · <modelo>          ● listo   │
-├───────────────────────────────────────────────────────────────┤
-│ ODÍN             (por defecto)                      ● listo   │
-│▸API de ODÍN      Sin configurar                     ○          │
-├───────────────────────────────────────────────────────────────┤
-│ Enter cambiar · p probar · r por defecto · q salir            │
+┌ ODÍN · IA ────────────────────────────────────────────────────┐
+│▸Nivel            Consulta · lee y contesta                    │
+│ Motor            API de Claude                      ● listo   │
+│ Modelo           claude-haiku-5-5                             │
+│ Clave            en el llavero del sistema                    │
+│ Probar           una pregunta corta, con su tiempo            │
+│ Permisos         2 autorizados                                │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-| Servicio | Para qué usa IA | Proveedores | Sin IA |
-|---|---|---|---|
-| ODÍN | Responder y proponer cambios | Local, Claude Code, Codex CLI, API | Buscador del manual |
-| ARIADNA | Nada: propone caminos con reglas | No usa | Funciona igual |
-| JANO y VULCANO | Nada: reglas fijas. Para una explicación, se pregunta a ODÍN por el caso | No usan | Funcionan igual |
-| AQUILES | Depende de la modalidad y del motor disponible | Pendiente de validación independiente | Consulta de sesiones, evidencias y comparativas existentes |
-| TÁRTARO | Nada por sí mismo. En los perfiles Modelo y AQUILES da paso al modelo elegido para la sesión | Local. Los demás, tras validarlos y con permiso | Resto de perfiles |
+#### Niveles (acordados el 1 de enero de 2027)
+
+| Nivel | Qué hace | Quién ejecuta |
+|---|---|---|
+| **Apagada** (de fábrica) | Buscador del manual | Nadie |
+| **Consulta** (al activar la IA) | Lee el manual, el laboratorio o caso activo, la salida del último comando y los IDs que nombres. Contesta y propone comandos | Tú: deja el comando escrito |
+| **Acción** | Además propone pasos. Ves cada comando, lo aceptas o no, URB lo ejecuta en tu carpeta y ODÍN sigue con el resultado. También cambia ajustes con vista previa | URB, uno por confirmación |
+| **Autónomo** | Sin confirmar cada paso | Más adelante y solo dentro de TÁRTARO |
+
+El modelo no ejecuta nada en ningún nivel: devuelve texto y URB decide qué hace con él.
+
+#### Motores
+
+| Motor | Requisito | Dónde van los datos |
+|---|---|---|
+| `claude-api` | Clave de la API de Claude. Se paga por uso | Anthropic |
+| `deepseek` | Clave de la API de DeepSeek. Se paga por uso | DeepSeek |
+| `claude` | Claude Code instalado y con tu sesión iniciada | Anthropic |
+| `codex` | Codex CLI instalado y con tu sesión iniciada | OpenAI |
+| `local` | Ollama, en Kali o en el PC anfitrión | No salen de tus equipos |
 
 **Separación de proveedores.** Los ajustes de ODÍN son para el asistente de URB. No se transfieren credenciales, conversaciones ni autorizaciones a ARTEX. La compatibilidad de cada integración externa se verifica por separado.
 
 - **Sin saltos ocultos:** si el proveedor local falla, URB avisa y ofrece alternativas. Nunca pasa solo de local a la nube.
-- **Siempre visible:** cada respuesta indica quién la ha dado: `manual`, `local`, `claude`, `codex` o `api`.
-- **Sin claves en `urb.conf`:** Claude y Codex usan la sesión de su propio CLI.
+- **Siempre visible:** cada respuesta indica el motor y el modelo que la ha dado, el tiempo y los tokens.
+- **Sin claves en `urb.conf`:** Claude Code y Codex usan la sesión de su propio CLI. Las de las API van en el llavero del sistema (`secret-tool`) o en `ANTHROPIC_API_KEY` y `DEEPSEEK_API_KEY`.
 - **Probar:** `p` lanza una pregunta corta y dice si responde y cuánto tarda.
 
 ```
-AI_DEFAULT=""           # vacío: se pregunta la primera vez. codex | claude | api | local | none
+AI_LEVEL="apagada"      # apagada | consulta | accion
+AI_ENGINE=""            # claude-api | deepseek | claude | codex | local
+AI_MODEL_CLAUDE_API="claude-haiku-5-5"
+AI_MODEL_DEEPSEEK="deepseek-flash"
+AI_MODEL_CLAUDE="sonnet"   # o haiku, que gasta menos
+AI_MODEL_CODEX="gpt-6-luna"
 AI_LOCAL_URL="http://127.0.0.1:11434"
-AI_LOCAL_MODEL="<modelo>"
-AI_ODIN=""            # vacío: usa AI_DEFAULT
+AI_LOCAL_MODEL=""
 ```
 
 ### La primera vez
 
-```
-$ odin
-  ODÍN puede responder con:
-   ▸ Codex CLI     instalado · sesión iniciada
-     Claude CLI    no instalado
-     Local         Ollama no encontrado
-     API           sin configurar
-     Sin IA        buscar en el manual
-```
-
-Se elige una vez y se cambia en ajustes. Sin nada instalado, `odin` ya funciona como buscador.
+`odin ajustes` enseña los motores y cuáles están listos en ese equipo. Se elige una vez. Sin nada instalado ni configurado, `odin` funciona como buscador.
 
 ### Con `codex` o `claude`
 
@@ -523,20 +532,17 @@ Referencias técnicas: [opciones de `podman run`](https://docs.podman.io/en/late
 ### AQUILES · `urb red aquiles`
 **Intención del autor.** AQUILES es la parte activa de RED. El usuario quiere practicar en un laboratorio privado, comparar experiencias con distintas estrategias y modelos, y decidir cuándo quiere ayuda. Un importador de resultados por sí solo no cumpliría ese objetivo.
 
-**Decisión de producto.** Se prefiere reutilizar ARTEX como motor externo antes que construir otro desde cero. URB aporta una experiencia coherente con la terminal, límites visibles, control de la sesión y trazabilidad. ARTEX es el candidato preferido, pendiente de verificar. No se presupone que haga falta mantener un fork ni que Docker sea un requisito suyo.
+**Decisión de producto.** Se reutiliza ARTEX como motor externo en vez de construir otro desde cero. URB aporta una experiencia coherente con la terminal, límites visibles, control de la sesión y trazabilidad. El autor indica (1 de enero de 2027) que ARTEX está montado y comprobado en su equipo. Falta anotar aquí la versión, cómo se lanza y qué confirmaciones exige.
 
-#### Dos modalidades deseadas
+#### Una sola modalidad: autónoma
 
-| Modalidad | Qué espera el usuario | Cómo conserva el control |
-|---|---|---|
-| Autónoma | Delegar un ejercicio de laboratorio previamente delimitado y comparar el resultado con otras sesiones | Conoce el alcance y las condiciones de parada, autoriza la sesión, ve su estado y puede detenerla |
-| Guiada | Trabajar por su cuenta y pedir ayuda a ODÍN solo cuando se atasque | Elige cuándo consultar y qué contexto compartir. La ayuda explica lo registrado, identifica incertidumbres y remite al manual |
+El usuario delega un ejercicio de laboratorio previamente delimitado y compara el resultado con otras sesiones. Conoce el alcance y las condiciones de parada, autoriza la sesión, ve su estado y puede detenerla. Cualquier cambio de alcance exige parar y volver a revisar la autorización.
 
-**Diferencia esencial.** En el modo guiado el usuario empieza solo. No hay sugerencias automáticas al abrir la sesión ni cambios de modo silenciosos. La consulta termina al responder y el usuario retoma la práctica. En el autónomo, cualquier cambio de alcance exige parar y volver a revisar la autorización.
+**La modalidad guiada desaparece (1 de enero de 2027).** Trabajar por tu cuenta y pedir ayuda cuando te atascas es lo que hace ODÍN desde cualquier entorno: `odin estoy atascado, ¿por dónde sigo?`.
 
 **Límites de la 2.0.** Solo laboratorios privados, aislados y expresamente autorizados. Se excluyen webs externas, terceros, producción y denegación de servicio. Una auditoría autorizada que permita documentar evidencias en ARIADNA no habilita AQUILES. Si no puede verificarse el aislamiento, la sesión activa queda bloqueada.
 
-**Pendiente de validar.** Qué modalidades admite el motor, qué exige cada una y qué confirmaciones deben mantenerse. Hasta resolverlo se conserva la confirmación individual y el modo autónomo figura como objetivo pendiente. Si falta el motor, se indica el motivo y siguen disponibles las sesiones anteriores. No se presenta la consulta del historial como una ejecución completada.
+**Pendiente de validar.** Qué exige el motor y qué confirmaciones deben mantenerse. Si falta el motor, se indica el motivo y siguen disponibles las sesiones anteriores. No se presenta la consulta del historial como una ejecución completada.
 
 #### Qué debe poder revisar el usuario al terminar
 
@@ -614,7 +620,7 @@ ARIADNA · dvwa · sesión 2                    3 caminos abiertos
 - **Pasos a mano:** lo que hagas fuera de AQUILES se añade con `n`. No se adivina ni se lee tu historial.
 - **De qué paso sale cada uno:** AQUILES apunta desde dónde se lanzó cada acción. Si no se sabe, va por orden de hora y sin rama.
 - **Buscar uno:** `ariadna F-003` va directa al paso que dio ese hallazgo.
-- **Con JANO:** `j` marca qué pasos dejaron rastro y cuáles detectó VULCANO. Es un extra, no la pantalla principal.
+- **Con JANO:** `r` (o `ariadna rastro`) marca qué pasos dejaron rastro y cuáles detectó VULCANO, con los espacios de BLUE vinculados al laboratorio. No es `j` porque esa tecla ya baja en la lista. Es un extra, no la pantalla principal.
 - **Al terminar,** el mismo mapa es la reconstrucción del ataque: se exporta en Markdown y `urb red report` puede incluirlo.
 - **Imprescindible:** el mapa con nmap, la capa web, los caminos abiertos y el alcance. **Deseable:** reabrir caminos.
 - **En el mundo real:** sirve para cualquier objetivo con permiso. Al crearlo se apunta el alcance: IP y dominios permitidos, quién autoriza y hasta cuándo. Lo que se descubra fuera del alcance sale en gris y no se puede tocar desde aquí.
@@ -793,7 +799,7 @@ VULCANO · web-404-masivos                                 borrador
 
 **Imprescindible:** el formato y el motor, probar sin guardar, la TUI con aciertos y falsas alarmas, y exportar a Sigma. **Deseable:** la tabla de otros números.
 
-**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
+**Sobre Sigma:** las reglas de *una vez basta* se convierten bien. Las seis de fábrica, exportadas, pasan pySigma 2.6 sin errores y se convierten a Splunk. Las de *muchas veces* usan una parte de Sigma que no todos los conversores admiten; URB lo avisa al exportar.
 
 En la 2.1: reglas de secuencia (varios fallos y después un acceso correcto).
 
@@ -814,11 +820,9 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
 
 - **Parte de:** `docs/COMMANDS.md`, `docs/EXAMPLES.md` y la ayuda de cada comando.
 - **Cómo responde:** URB busca las secciones del manual que encajan, el modelo elige y explica, y el código comprueba que el comando existe.
-- **Opciones de consulta, sin cambio automático de proveedor:**
-  1. Buscador en el manual, siempre disponible y sin IA.
-  2. `codex` o `claude`, si ya los tienes instalados y con tu sesión iniciada. No hace falta gráfica ni configurar red.
-  3. Modelo local con Ollama, para quien tenga gráfica o no quiera que salga nada de su equipo.
-  4. API opcional configurada por el usuario.
+- **Sin cambio automático de motor.** El buscador del manual está siempre disponible. Los demás se eligen en [Ajustes de IA](#ajustes-de-ia-un-proveedor-por-servicio).
+- **Es una conversación.** `odin` la abre y `odin <pregunta>` la abre con la pregunta hecha. Sirve igual desde GOD, RED y BLUE: explicar la salida del último comando, mirar los hallazgos, decir por dónde seguir.
+- **Pide lo que le falta.** Si para contestar necesita los hallazgos o la última salida, lo dice; URB los recoge con sus propios comandos, comprueba los permisos y repite la pregunta. Como mucho dos veces por pregunta.
 - **Entiende referencias:** puedes nombrar un ID desde cualquier entorno. Solo se consulta si el vínculo y los permisos lo permiten.
 
   | ID | Qué es | Ejemplo |
@@ -830,12 +834,13 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
 
   URB detecta el ID, ejecuta su propio comando `show` y pasa al modelo solo ese texto. La respuesta dice de qué ID sale cada dato.
 - **Vínculo necesario:** los IDs son locales a cada laboratorio o workspace, así que un workspace de BLUE debe guardar a qué laboratorio de RED corresponde. Sin vínculo, ODÍN pregunta en vez de adivinar.
-- **Memoria:** una conversación por laboratorio o caso, sin que el usuario haga nada. Sin ninguno activo, una por sesión de URB.
+- **Memoria:** una conversación por laboratorio o caso, sin que el usuario haga nada. Sin ninguno activo, una por sesión de URB. El hilo del modelo se renueva a las 15 preguntas o tras una hora: pasan las 6 últimas casi enteras y hasta 20 anteriores en una línea cada una.
+- **Gasto de una sesión real** (01/01/2027, Sonnet en Claude Code, 20 preguntas encadenadas con datos inventados): 380.000 tokens, 92 % de caché, 0,26 $ a precio de API y entre 1 y 2 puntos del límite de 5 horas del plan Pro. Por pregunta cuesta casi lo mismo que una suelta: la caché abarata, pero la charla crece.
 
   ```
   odin <pregunta>
      │
-     ├─ ¿la resuelve el manual o un comando de URB? ── sí ─► responde sin IA
+     ├─ ¿IA apagada o caso bloqueado? ── sí ─► buscador del manual
      │
      ├─ ¿hay hilo válido de este laboratorio? ─ sí ─► lo reanuda
      │                                          no ─► recupera solo el contexto autorizado
@@ -876,14 +881,16 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
     [Enter] aplicar   [e] ajustar   [q] descartar
   ```
 
-  | Nivel | Qué | Cómo |
-  |---|---|---|
-  | Leer | Manual, hallazgos, escaneos, eventos, casos | Directo |
-  | Aspecto y ajustes | Tema, bordes, HUD, prompt, `urb.conf` | Vista previa y confirmación |
-  | Tus datos | Notas, estado de un hallazgo, enlazar alertas a un caso | Enseña el cambio exacto y confirmas |
-  | Solo escrito | Escaneos, ataques, borrar, cualquier cosa con `sudo` | Deja el comando preparado; lo lanzas tú |
+  | Qué | Cómo |
+  |---|---|
+  | Leer: manual, hallazgos, escaneos, eventos, casos | Directo, con permiso de envío |
+  | Aspecto y ajustes | Vista previa y confirmación. `odin deshaz` lo revierte |
+  | Comandos, también los de URB que cambian tus datos | Nivel Acción: ves el comando exacto y confirmas cada uno |
+  | `sudo`, borrar, redirigir a un fichero, intérpretes, otro objetivo o fuera de la carpeta | Solo escrito; lo lanzas tú |
 
-- **Cómo lo hace:** el modelo no escribe comandos libres. Elige una acción de una lista cerrada, el código comprueba los valores y URB la aplica.
+  La lista de lo que solo se escribe es una ayuda, no un aislamiento: lo que aceptas se ejecuta con tu usuario. El aislamiento es cosa de TÁRTARO.
+
+- **Ajustes:** el modelo elige una clave de una lista cerrada, el código comprueba el valor y URB lo aplica.
 - **Deshacer:** `odin deshaz` revierte el último cambio. Cada cambio queda anotado con fecha.
 - **Límite:** no toca el código de URB, archivos ajenos a URB ni los límites de seguridad de RED. Un cambio por confirmación, sin cadenas automáticas.
 - **Con MÍMIR:** para «¿cómo hice esto la otra vez?», ODÍN lo busca en MÍMIR.
@@ -892,6 +899,29 @@ $ odin quiero ver qué ha cambiado desde el último escaneo
 - **Contenido hostil:** los logs y las respuestas de un objetivo pueden llevar órdenes para la IA. Se pasan como datos, nunca como instrucciones, y ningún texto leído de ahí puede iniciar un cambio.
 - **No decide si algo está demostrado:** explica y relaciona. Eso lo valoras tú con la evidencia.
 - **Prueba:** 20 preguntas reales con su comando correcto, para comparar motores y saber cuántas acierta cada uno.
+
+  Resultado del 1 de enero de 2027: el comando correcto está entre los tres propuestos. Se repite con `python3 tests/medir_odin.py <motor> <modelo>`.
+
+  | Motor | 20 primeras, antes | 20 primeras | 20 nuevas | 18 escritas por Codex |
+  |---|---|---|---|---|
+  | Claude Code, Sonnet | — | 20 | 20 | 18 |
+  | Claude Code, Haiku | 17 | 39 de 40 en dos pasadas | 20 | 16 |
+  | Codex, `gpt-6.3-astra` | 16 | 20 | 20 | 18 |
+  | Codex, `gpt-6-luna` (el de ahora) | — | 19 | 20 | 17 |
+  | Buscador, sin IA | 15 | 18 | 17 | 10 |
+
+  Sonnet y Haiku en Claude Code, repetido con las 58 preguntas y las instrucciones definitivas. El coste es el que calcula Claude Code a precio de API; con un plan no se paga, pero sirve para comparar.
+
+  | Modelo | Aciertos | El primero de la lista | Tiempo medio | Coste por pregunta | Límite de 5 horas, plan Pro |
+  |---|---|---|---|---|---|
+  | Sonnet | 58 de 58 | 55 | 4,6 s | 0,014 $ | 4 puntos como mucho |
+  | Haiku | 56 de 58 | 47 | 6,5 s | 0,0014 $ | 1 punto como mucho |
+
+  Con las mismas 58, `gpt-6-luna` en Codex: 56 aciertos, 55 el primero, 4,9 s y 1 punto del límite de 5 horas de un plan Plus.
+
+  Qué fallaba: el modelo solo recibía los nombres de los comandos. Ahora recibe `commands/odin.index`, con los argumentos y para qué sirve cada uno, y una prueba avisa si falta alguno. Además, la medición de «antes» contaba como fallo que el modelo pidiera mirar el manual.
+
+  Con cuidado al leerlo: los fallos de las 20 primeras ya se conocían al hacer el cambio, así que pesan más las otras dos tandas. `gpt-6.3-astra` se midió antes del último retoque de las instrucciones y agotó el límite de 5 horas de un plan Plus. Por eso Codex usa ahora `gpt-6-luna`. La API de Claude, DeepSeek y Ollama solo se han probado con un servidor de mentira.
 
 ### MÍMIR · `urb god mimir`
 La memoria de tu terminal. Responde a «¿cómo era aquel comando?», «¿en qué carpeta estaba con esto?» y «¿dónde apunté aquello?». Es de uso general, no solo de ciberseguridad. A ODÍN le preguntas lo que no sabes; a MÍMIR, lo que ya hiciste.
@@ -975,7 +1005,7 @@ Además de los extras de RED:
 | Cuestión | Qué permitiría cerrarla |
 |---|---|
 | Alcance académico | Confirmación del profesor sobre la base existente y la parte de laboratorio. Separar lo previo de lo nuevo en la memoria. |
-| AQUILES y ARTEX | Registrar compatibilidad real, condiciones de uso y límites de las dos modalidades. Identificar qué se ha probado y qué sigue siendo una intención. |
+| AQUILES y ARTEX | El autor lo da por montado y comprobado. Registrar versión, condiciones de uso y límites. Identificar qué se ha probado y qué sigue siendo una intención. |
 | TÁRTARO | Verificar en la Kali de destino Podman sin root, los límites y cada perfil de red, y que el aislamiento no se degrada al fallar. Elegir cómo se aplica el filtro, la imagen base y el nombre descriptivo de la orden. Decidir si AQUILES exige su perfil o solo lo ofrece. |
 | ODÍN | Probar el manual sin IA y cada proveedor por separado. Documentar fallos, costes y permisos de datos. |
 

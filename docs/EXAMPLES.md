@@ -275,6 +275,8 @@ urb ariadna resultado 22 falla "pide clave"          # apuntar el resultado de u
 urb ariadna paso "admin por defecto" --en 80/login --acceso admin
 urb ariadna caminos                                  # qué queda por probar
 urb ariadna descarta 3306 "solo escucha en local"
+urb blue link add demo                               # en BLUE: permite leer este laboratorio
+urb ariadna rastro                                   # qué pasos se ven en tus registros
 urb red report generate --map                        # informe con el mapa dentro
 ```
 
@@ -295,6 +297,18 @@ urb jano                                             # la pantalla; ? enseña la
 urb jano reloj                                       # ¿iba adelantado algún servidor?
 urb jano --texto --filtro PC-07                      # lo mismo, en texto
 urb jano exporta                                     # la historia del caso en Markdown
+```
+
+Con el caso marcado, crea una regla y pruébala antes de fiarte:
+
+```bash
+urb vulcano normal SRC-002                           # esa fuente es un día normal
+urb jano regla H-001 paginas-a-ciegas                # con lo que tienen en común sus registros
+urb vulcano paginas-a-ciegas                         # aciertos, falsas alarmas y otros números
+urb vulcano prueba paginas-a-ciegas                  # guarda el resultado
+urb vulcano activa paginas-a-ciegas
+urb blue detect run                                  # ahora sí crea alertas
+urb vulcano sigma paginas-a-ciegas --output regla.yml
 ```
 
 JANO dice qué pasó y cuándo, no quién tiene la culpa. Lo que sugiere es una hipótesis hasta que la compruebes.

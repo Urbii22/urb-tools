@@ -132,7 +132,8 @@ lab_resolve() {
     return 1
 }
 
-# lab_by_name NOMBRE → ruta del lab dentro de LABS_DIR (validada)
+# lab_by_name NOMBRE → ruta del lab dentro de LABS_DIR (validada). Dentro de $( )
+# LAB_ERR se pierde: para enseñar el motivo hay que repetir la llamada fuera.
 lab_by_name() {
     local name="$1" path
     is_safe_name "$name" || { LAB_ERR="invalid lab name: ${name}"; return 2; }

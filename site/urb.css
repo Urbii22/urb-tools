@@ -224,7 +224,7 @@ html:not(.js) :is(.scenes, .ctrl) { display: none; } html:not(.js) .stage { grid
   .demo .head, .proof { grid-template-columns: minmax(0, 1fr); } .demo .head .lead { justify-self: start; } .proof { gap: 1.4rem; }
   .scenes { grid-template-columns: 1fr 1fr; } .stage { grid-template-columns: minmax(0, 1fr); margin-inline: calc(var(--m) * -1); padding: .5rem 0; } .stage .screen { padding: .35rem .25rem; }
   .ctrl { padding: 1rem var(--m) .6rem; } .ctrl .now { min-height: 3.4em; margin: 0; } .proof .term { font-size: .75rem; padding-inline: .8rem; }
-  .have { grid-template-columns: minmax(0, 1fr); } .next nav { grid-template-columns: 1fr 1fr; } .next nav a:last-child { grid-column: 1 / -1; }
+  .have { grid-template-columns: minmax(0, 1fr); } .next nav { grid-template-columns: 1fr 1fr; } .next nav a:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .trio { flex-direction: column; } .trio a { min-height: 23rem; flex: none; }
   .trio .t { margin-top: auto; }
   .mode, .janus, .tool, .split, .duo, .trioc, .foot .in { grid-template-columns: minmax(0, 1fr); }

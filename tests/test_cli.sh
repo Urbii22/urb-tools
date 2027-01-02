@@ -59,6 +59,8 @@ test_config_commands() {
     assert_status 0 "$urb" config set REFRESH_INTERVAL 3
     assert_contains "$("$urb" --no-color config show)" "REFRESH_INTERVAL"
     assert_status 2 "$urb" config set 'bad key' 1
+    assert_contains "$("$urb" config set CLAVE_INVENTADA 1 2>&1)" 'no usa ningún ajuste llamado CLAVE_INVENTADA'
+    assert_not_contains "$("$urb" config set REFRESH_INTERVAL 3 2>&1)" 'ningún ajuste'
 }
 
 test_modules_run_standalone() {

@@ -54,3 +54,15 @@ test_menu_page_navigation_clamps_to_entries() {
     UI_KEY=END; ui_page pos 9; assert_eq "$pos" 8
     UI_KEY=HOME; ui_page pos 9; assert_eq "$pos" 0
 }
+
+# «urb guide» abierta suelta: q sale del todo, sin dejarte en el panel
+_guide_quit() { sleep 1.4; printf q; sleep 1; }
+test_guide_q_leaves_when_opened_alone() {
+    source "$URB_HOME/tests/test_dashboard.sh"
+    _dhave_script || return 0
+    _dpty "$HOME/solo.log" '--no-anim guide' _guide_quit 24 80
+    assert_eq "$(_drc "$HOME/solo.log")" 0
+    assert_contains "$(cat "$HOME/solo.log")" 'GUÍA RÁPIDA'
+    assert_not_contains "$(cat "$HOME/solo.log")" 'Stay ethical'
+    _dscreen_restored "$HOME/solo.log"
+}

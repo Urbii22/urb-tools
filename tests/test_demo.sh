@@ -68,10 +68,12 @@ test_demo_opens_a_shell_with_the_first_command_written() {
     tmux -L "$sock" -f /dev/null new-session -d -x 80 -y 24 -c "$HOME" \
         env HOME="$HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_DATA_HOME="$XDG_DATA_HOME" TMPDIR="$TMPDIR" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
         bash -c "'$URB_HOME/bin/urb' --no-color demo odin; echo salida=\$?; exec sleep 60"
-    _dw 'probar ODÍN a mano'; _dk Enter
-    _dw '❯ odin comparar dos escaneos'; _dk Enter
+    # Las teclas pulsadas durante las comprobaciones no cuentan como respuesta
+    _dw 'ODÍN'; _dk -l 'zz'; _dk Down Down Enter
+    _dw 'probar ODÍN a mano'; assert_not_contains "$(tmux -L "$sock" capture-pane -p)" 'Escribe un número'; _dk Enter
+    _dw '➤ odin comparar dos escaneos'; _dk Enter
     _dw 'dejar escrito'; _dk 1
-    _dw '❯ urb red scans diff'; _dk C-u; _dk 'echo real=$SOY_REAL casa=$HOME' Enter
+    _dw '➤ urb red scans diff'; _dk C-u; _dk 'echo real=$SOY_REAL casa=$HOME' Enter
     _dw "real= casa=$TMPDIR/urb-demo."
     # No se puede abrir una demo dentro de otra
     _dk 'clear; urb demo jano' Enter; _dw 'Ya estás dentro de una demo'

@@ -26,7 +26,7 @@ for _f in lib/utils.sh lib/ui.sh lib/system.sh lib/lab.sh lib/diagnose.sh lib/fi
           modules/scan.sh modules/network.sh modules/monitor.sh \
           modules/logs.sh modules/ctf.sh modules/settings.sh modules/red.sh modules/findings.sh modules/inventory.sh \
           modules/serve.sh godmode/session.sh modules/sessions.sh modules/blue.sh modules/layout.sh modules/workspace.sh \
-          modules/tasks.sh modules/productivity.sh modules/mimir.sh modules/odin.sh modules/ariadna.sh modules/jano.sh modules/demo.sh modules/update.sh modules/backup.sh modules/palette.sh; do
+          modules/tasks.sh modules/productivity.sh modules/mimir.sh modules/odin.sh modules/ariadna.sh modules/jano.sh modules/vulcano.sh modules/demo.sh modules/update.sh modules/backup.sh modules/palette.sh; do
     # shellcheck source=/dev/null
     source "${URB_HOME}/${_f}" || { echo "urb: failed to load ${_f}" >&2; exit 1; }
 done
@@ -54,7 +54,7 @@ urb_help() {
         palette)          palette_help; return 0 ;;
         productivity)     productivity_help; return 0 ;;
         tasks|task)       tasks_help; return 0 ;;
-        theme)            theme_main list; echo 'urb theme set NAME (or SETTINGS > Themes)'; return 0 ;;
+        theme)            theme_help; return 0 ;;
         update)           update_help; return 0 ;;
         backup)           backup_help; return 0 ;;
         demo)             demo_help; return 0 ;;
@@ -94,7 +94,7 @@ ${C_BOLD}COMMANDS${C_RESET}
   ${T_KEY}palette${C_RESET} [text]       Find actions, favorites and recent commands (dashboard P)
   ${T_KEY}productivity${C_RESET} [NAME]  Notes, tasks and snippets (dashboard T)
   ${T_KEY}tasks${C_RESET} [action]      List, add and complete tasks across workspaces
-  ${T_KEY}theme${C_RESET} list|set NAME  Choose a color theme
+  ${T_KEY}theme${C_RESET} list|set|new|edit  Colors, borders and logo
   ${T_KEY}update${C_RESET} check|apply   Check GitHub main or update with backup
   ${T_KEY}about${C_RESET}               Identify this copy and compare with your Git clone
   ${T_KEY}guide${C_RESET}               Guía interactiva en español (dashboard ?)
@@ -102,7 +102,7 @@ ${C_BOLD}COMMANDS${C_RESET}
 $(names_help)
   ${T_KEY}demo${C_RESET} [tool]          Comprueba las herramientas nuevas con datos inventados
   ${T_KEY}serve${C_RESET} [options]      Local HTTP server for the current directory (python3)
-  ${T_KEY}doctor${C_RESET}               Check dependencies and environment
+  ${T_KEY}doctor${C_RESET} [lab]         Check dependencies, or if all is ready for a lab
   ${T_KEY}manual${C_RESET} [which]       Manual: (none) commands · examples · atajos (keyboard shortcuts)
   ${T_KEY}help${C_RESET} [cmd] [section] Help (e.g. urb help red scans) — also: urb-help
   ${T_KEY}version${C_RESET}              Show version
@@ -252,7 +252,7 @@ main() {
         logs|log)            logs_main "$@" ;;
         ctf|lab)             ctf_main "$@" ;;
         config|settings)     settings_main "$@" ;;
-        doctor)              urb_doctor ;;
+        doctor)              urb_doctor "$@" ;;
         demo)                demo_main "$@" ;;
         god|godmode)         urb_god "$@" ;;
         red)                 red_main "$@" ;;

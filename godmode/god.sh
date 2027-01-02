@@ -268,7 +268,10 @@ god_start() {
     local clip; clip="$(god_clip_cmd)"
     urb_read_theme "${GOD_DIR}/themes/urb.theme" 1
     [[ "$P_THEME" != "urb" ]] && urb_read_theme "${GOD_DIR}/themes/${P_THEME}.theme" 1
+    export URB_PROFILE="$P_PROFILE"
     urb_appearance
+    theme_shapes
+    ui_load_logo
     export URB_GOD_DIR="$GOD_DIR" URB_GOD_TERM="$term" URB_GOD_HUD_POSITION="$pos" URB_GOD_CLIP="$clip"
     export URB_PROFILE="$P_PROFILE" URB_PROFILE_TAG="$P_TAG" URB_PROFILE_LABEL="$P_LABEL" \
            URB_PROFILE_THEME="$P_THEME" URB_PROFILE_HUD="$P_HUD" URB_PROFILE_CMD="$P_CMD"
@@ -322,6 +325,10 @@ god_start() {
     # Ratón (GOD_MOUSE): se aplica también al reconectar, así un cambio en la
     # configuración vale sin cerrar la sesión y sin alterar las demás.
     god_tmux set-option -t "=${session}:" mouse "$mouse" >/dev/null 2>&1 || msg_warn "${P_NAME}: could not set the mouse mode (${mouse})."
+    # Bordes de los paneles según el tema (tmux 3.2 o posterior)
+    local lines=""
+    case "$URB_BORDER" in thin|rounded) lines=single ;; double|heavy) lines="$URB_BORDER" ;; greek) lines=double ;; roman) lines=single ;; norse) lines=heavy ;; ascii) lines=simple ;; esac
+    [[ -n "$lines" ]] && god_tmux set-option -g pane-border-lines "$lines" >/dev/null 2>&1
     # Portapapeles: también al reconectar (servidores arrancados antes de instalar xclip)
     god_tmux set-option -s copy-command "$clip" >/dev/null 2>&1 || true
 
