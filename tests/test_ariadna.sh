@@ -116,7 +116,7 @@ test_ariadna_report_map_and_missing_evidence() {
 }
 
 test_recon_web_only_gets_linked_pages() {
-    _newlab; _web
+    _newlab; _no_gobuster; _web
     _scan 0 "127.0.0.1|tcp|${WEB_PORT}|open|http|Server|"
     assert_contains "$(_URB red recon web --dry-run)" 'no se ha enviado nada'
     assert_fail test -e "$HOME/hits"
@@ -144,7 +144,7 @@ test_recon_web_only_gets_linked_pages() {
 }
 
 test_recon_web_limits_and_refusals() {
-    _newlab
+    _newlab; _no_gobuster
     assert_status 1 _URB red recon web
     assert_status 2 _URB red recon web --pages 201
     _web '<a href="/fuera">x</a><a href="/muchas">x</a>'
@@ -228,6 +228,12 @@ test_red_recon_warns_outside_scope_without_blocking() {
     assert_contains "$out" 'Command  nmap'
 }
 
+# Como si gobuster no estuviera, aunque lo tenga el equipo
+_no_gobuster() {
+    mkdir -p "$HOME/sin"; ln -s /usr/bin/* "$HOME/sin/"; rm -f "$HOME/sin/gobuster"
+    export PATH="$HOME/sin"
+}
+
 # gobuster de mentira: contesta como la 3.8 y apunta con qué lo llaman
 _gobuster() {
     mkdir -p "$HOME/gb"; printf 'admin\nayuda\n' >"$HOME/lista.txt"
@@ -276,9 +282,9 @@ test_recon_web_also_tries_names_with_gobuster() {
 }
 
 test_recon_web_says_when_little_was_found() {
-    _newlab; _web 'nada que ver'
+    _newlab; _no_gobuster; _web 'nada que ver'
     _scan 0 "127.0.0.1|tcp|${WEB_PORT}|open|http|Server|"
-    local out; out="$(PATH=/usr/bin:/bin _URB red recon web)"; _web_stop
+    local out; out="$(_URB red recon web)"; _web_stop
     assert_contains "$out" 'W-001  1 página, 0 formularios, completo'
     assert_contains "$out" 'Ha salido poco'
     assert_contains "$out" 'sudo apt install gobuster'
