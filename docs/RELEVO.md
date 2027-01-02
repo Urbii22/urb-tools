@@ -8,6 +8,8 @@ Solo el estado actual y el siguiente paso. El historial está en [DIARIO.md](../
 
 **Probada en Kali (02/01/2027):** el autor dice que la suite y `urb demo` pasan sin fallos, y la ha usado en un caso real completo (RickdiculouslyEasy). Los fallos encontrados están en `docs/PRUEBA-REAL.md`, en la rama `docs/caso-real`. El más importante: `ariadna rastro` marca como detectados pasos que VULCANO no vio.
 
+**En `fix/prueba-real`, sin unir:** los arreglos de esa prueba y las mejoras acordadas. Detalle y estado de cada una al final de `DIARIO.md`.
+
 **De la 2.0 quedan por programar AQUILES y TÁRTARO.**
 
 `urb demo` comprueba las cinco herramientas con datos inventados (`modules/demo.sh`, `lib/demo_data.py`, `lib/demo_captures.py`). Cada herramienta nueva debe añadir sus funciones `_demo_<nombre>_steps` y `_demo_<nombre>_hand` y su nombre en `DEMO_TOOLS`.
@@ -50,7 +52,28 @@ En la web, la portada enseña lo disponible y `site/viene.html`, AQUILES y TÁRT
 **Segunda revisión en Kali (31/12/2026):** Claude Code revisó `feat/integracion` (`a1dd783`): se puede unir. Sus siete fallos están corregidos, sin volver a probar en Kali. El autor ha probado `feat/civilizaciones` (estilos mítico y sobrio), antes de esta unión, y le gusta.
 **Pruebas (WSL sin `tshark`, 01/01/2027):** 367 de 367 tests en `d94fae3`, cinco ficheros a la vez, y los 24 de JANO tras el último arreglo, que añade uno (368 en total) · `shellcheck -S warning` sin avisos.
 **Revisión de extremo a extremo (01/01/2027):** hecha por Claude Code; fallos corregidos en `fix/revision-e2e`, unida a `feat/sprint-2.0`. Detalle y prueba para Kali al final de `DIARIO.md`. Queda aparte la mezcla de inglés y español en RED y los menús.
-**Siguiente paso:** corregir los fallos de la prueba real en una rama nueva y repetirla en Kali con los mismos ficheros. Después, la base de TÁRTARO (`feat/tartaro-podman` lleva la prueba previa de Podman) y luego AQUILES.
+**Siguiente paso:** probar `fix/prueba-real` en Kali con los mismos ficheros y unirla. Al unirla, borrar `docs/PRUEBA-REAL.md` de `docs/caso-real`. Después, la base de TÁRTARO (`feat/tartaro-podman` lleva la prueba previa de Podman) y luego AQUILES.
+
+## Arreglos de la prueba real
+
+En Kali, con la rama instalada, la víctima encendida y los ficheros de la otra vez (cambia los nombres si son otros):
+
+```bash
+sudo apt install gobuster dirb
+bash tests/run.sh jano                   # con tshark: ninguna de capturas se debe omitir
+urb red lab use rick && urb red services # el 22 sale como ssh?
+urb red services show 13337              # lo que dijeron los scripts
+urb red flags
+urb red recon web                        # enseña la orden de gobuster; salen /passwords y /robots.txt
+urb blue workspace new rick2 && urb blue workspace use rick2
+urb blue ingest pcap ~/rick.pcap         # un espacio nuevo: en el antiguo no cambia nada
+urb blue ingest web ~/web.log
+urb jano                                 # SSH en el 22222, FTP anónimo y la orden en tracertool.cgi
+urb blue link add rick && urb ariadna rastro   # el FTP y el nc al 60000 no salen como detectados
+urb layout god red blue
+urb red                                  # título, clic derecho, Ctrl+B c, y dentro: nc $target 60000
+urb odin '¿hubo otros ataques a la web?' # en BLUE: un solo permiso y usa la nota del caso
+```
 
 ## Guía de revisión en Kali
 

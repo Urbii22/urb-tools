@@ -1098,3 +1098,31 @@ Fallos conocidos de la 1.5, pendientes de corregir:
 | RED, ARIADNA, MÍMIR, JANO, VULCANO y vínculo | ✅ | ✅ | ✅ Kali | ✅ Kali, caso real, con los fallos de arriba |
 | ODÍN con IA, nivel Consulta | ✅ | ✅ | ✅ Kali | ✅ Kali con Claude Code |
 | ODÍN en nivel Acción y otros motores | ✅ | ✅ | ✅ Kali | ⏳ Kali |
+
+## 2027-01-02 · Arreglos de la prueba real (rama `fix/prueba-real`)
+
+Salen de la lista que se abrió al atacar RickdiculouslyEasy. El reparto entre la 2.0 y la 2.1 lo decidió el autor.
+
+- **Rastro.** Un paso solo cuenta como detectado si la alerta es de su mismo servicio. Apuntar varios pasos seguidos ya no deja a los últimos sin tiempo que mirar.
+- **JANO.** Ve una orden o un fichero del sistema dentro de un parámetro web y guarda solo la señal. Reconoce SSH por su saludo, sube la entrada anónima por FTP, no cuenta los puertos del FTP pasivo y junta lo que pide un escáner. Una fuente importada antes no tiene estas señales: hace falta un espacio nuevo.
+- **VULCANO.** Regla `linux-usuario-nuevo`, sin activar, como las demás.
+- **RED.** Se ve lo que dicen los scripts de nmap y la duda de `ssh?`. `recon web` prueba una lista corriente con gobuster. `$target`, `urb red flags` y `Ctrl+B c` en la portada. La nota del informe ya no lleva una barra de más.
+- **ODÍN.** Un permiso de envío por laboratorio y destino, lo que solo lee se lanza sin otra pregunta y las notas de los casos abiertos viajan con la lista. Sin «sí a todo».
+- **Otros.** `urb layout god red blue`, título de la pestaña, un solo menú con el clic derecho, aviso de espera en JANO, VULCANO y al importar, y `doctor lab` dice que no mira si el objetivo responde.
+
+| Feature | Código | Tests | Instalado | Probado en vivo |
+|---|---|---|---|---|
+| Rastro por servicio | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| JANO: web | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| JANO: SSH fuera del 22 y FTP | ✅ | ✅ WSL, con paquetes simulados | ⏳ Kali | ⏳ Kali, con `tshark` real |
+| Regla de cuentas nuevas | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali |
+| Scripts de nmap y `ssh?` | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL con nmap · ⏳ Kali |
+| `recon web` con gobuster | ✅ | ✅ WSL, con un gobuster de mentira | ⏳ Kali | ⏳ Kali, con el de verdad |
+| `$target`, `urb red flags` y portada | ✅ | ✅ WSL | ⏳ Kali | ✅ WSL (`$target` y portada) · ⏳ Kali |
+| ODÍN: permiso, lecturas y notas | ✅ | ✅ WSL, con un motor de mentira | ⏳ Kali | ⏳ Kali |
+| Layout por nombres, título y clic derecho | ✅ | ✅ WSL | ⏳ Kali | ⏳ Kali, en QTerminal |
+| Aviso de espera | ✅ | — | ⏳ Kali | ⏳ Kali |
+
+Resultado (WSL, sin `tshark`; las pruebas de JANO con capturas reales se omiten sin él y cuentan como pasadas): 383 de 383 tests en `44216d3`, cinco ficheros a la vez · `shellcheck -S warning` sin avisos.
+
+Los pasos para Kali están en [docs/RELEVO.md](docs/RELEVO.md#arreglos-de-la-prueba-real).
