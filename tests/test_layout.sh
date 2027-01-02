@@ -251,3 +251,29 @@ test_layout_add_reports_a_split_or_send_failure() {
     assert_eq "$rc" 1
     assert_contains "$out" "could not send 'claude'"
 }
+
+test_layout_by_name_opens_those_panes_without_touching_files() {
+    _fake_busctl
+    _sent() { awk -F'|' '$4 == "sendText" { if (sub(/^.* && /, "", $6)) print $6; else print "-" }' "$HOME/bus.log"; }
+    assert_ok env PATH="$HOME/fakebin:$PATH" "$URB_HOME/bin/urb" --no-color layout claude god red blue
+    assert_eq "$(_sent)" $'claude\nurb god\nurb red\nurb blue'
+    assert_eq "$(grep -c '|newTab|' "$HOME/bus.log")" 1
+    : >"$HOME/bus.log"
+    assert_ok env PATH="$HOME/fakebin:$PATH" "$URB_HOME/bin/urb" --no-color layout blue urb zsh
+    assert_eq "$(_sent)" $'urb blue\nurb dashboard\n-'
+    : >"$HOME/bus.log"
+    assert_ok env PATH="$HOME/fakebin:$PATH" "$URB_HOME/bin/urb" --no-color layout 3 god red
+    assert_eq "$(_sent)" $'urb god\nurb red\nurb red'
+    [[ ! -e "$HOME/.config/urb-tools/layout.conf" && ! -e "$HOME/.config/urb-tools/layout-3.conf" ]] || _fail 'escribió un fichero de layout'
+}
+
+test_layout_by_name_rejects_mistakes_before_opening() {
+    _fake_busctl
+    export PATH="$HOME/fakebin:$PATH"
+    assert_status 2 _URB layout god got
+    assert_contains "$(_URB layout god got 2>&1)" "Unknown app 'got'"
+    assert_contains "$(_URB layout red 2>&1)" 'urb layout add red'
+    assert_contains "$(_URB layout 2 god red blue 2>&1)" 'do not fit in 2 panes'
+    assert_status 2 _URB layout god god god god god god god god god god
+    [[ ! -e "$HOME/bus.log" ]] || _fail 'abrió QTerminal con una orden mala'
+}

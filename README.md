@@ -568,6 +568,8 @@ El layout de 4 paneles queda así.
 
 `urb layout edit 3` personaliza el de 3 paneles. Usa `show` para ver la configuración y `reset` para restaurarla. El de 4 usa `~/.config/urb-tools/layout.conf` con posiciones `tl`, `tr`, `bl` y `br`. Los demás usan `layout-N.conf` con posiciones numeradas desde `1`. En cada línea se indica la posición, la carpeta (`.` para la actual) y el comando (`-` para dejar solo la shell). Requiere QTerminal y `busctl`.
 
+Para elegir las ventanas en la propia orden, dilas por su nombre: `urb layout claude god red blue`. Van de izquierda a derecha y de arriba abajo, y no cambia ningún fichero. Valen `god`, `red`, `blue`, `claude`, `codex`, `urb` y `zsh`.
+
 Para añadir un panel a la pestaña en la que ya estás, usa `urb layout add claude` o `urb layout add codex`. También admite `god`, `red` y `blue`. El panel aparece debajo del actual y arranca en la misma carpeta. Claude y Codex requieren que sus comandos estén disponibles en la shell de QTerminal.
 
 **HUD:** con suficiente anchura (GOD desde 140 columnas, RED desde 150) aparece `SES n`, el número de sesiones URB activas. Se calcula como mucho una vez cada 10 s (caché compartida en `$XDG_RUNTIME_DIR`) y no consulta tmux si no existe el socket. Con menos anchura, se oculta.

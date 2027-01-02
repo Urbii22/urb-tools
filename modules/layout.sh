@@ -20,6 +20,12 @@ ${C_BOLD}urb layout${C_RESET} — open a work layout in QTerminal
 
 ${C_BOLD}USAGE${C_RESET}
   urb layout [N]          Open a new tab with N panes (2–9, default: 4)
+  urb layout APP APP...   Open a new tab with those panes, 2 to 9, in that order:
+                          left to right, then down
+                          APP: god, red, blue, claude, codex, urb, zsh
+                          urb layout claude god red blue
+  urb layout N APP...     The same with N panes; the last one is repeated
+                          urb layout 3 god red   opens GOD, RED and RED
   urb layout add APP      Split the current pane and run APP below it
                           APP: god, red, blue, claude, codex
   urb layout show [N]     Print the layout file for N panes
@@ -239,6 +245,40 @@ _layout_open_panes() {
     msg_ok "Layout opened in a new QTerminal tab with $# panes."
 }
 
+# _layout_app NOMBRE → orden que se escribe en el panel ('' = solo una shell)
+_layout_app() {
+    case "$1" in
+        god|red|blue) printf 'urb %s' "$1" ;;
+        claude|codex) printf '%s' "$1" ;;
+        urb) printf 'urb dashboard' ;;
+        zsh) ;;
+        *) return 1 ;;
+    esac
+}
+
+# layout_named PANELES NOMBRE... → abre esos paneles sin leer ni escribir ficheros
+layout_named() {
+    local count="$1" i app cmd; shift
+    local -a apps=("$@") positions=()
+    for app in "${apps[@]}"; do
+        _layout_app "$app" >/dev/null || {
+            msg_err "Unknown app '$app'. Choose god, red, blue, claude, codex, urb or zsh."; return 2; }
+    done
+    if (( count == 1 )); then
+        msg_err "A layout needs at least 2 panes. To add one to this tab: urb layout add ${apps[0]}"; return 2
+    elif (( count > 9 || ${#apps[@]} > count )); then
+        (( count > 9 )) && msg_err "A layout has 9 panes at most." || msg_err "${#apps[@]} apps do not fit in ${count} panes."
+        return 2
+    fi
+    command -v busctl >/dev/null 2>&1 || { msg_err "urb layout needs busctl (systemd), which was not found."; return 1; }
+    declare -gA LAYOUT_DIR=() LAYOUT_CMD=()
+    for (( i = 1; i <= count; i++ )); do
+        cmd="$(_layout_app "${apps[i <= ${#apps[@]} ? i - 1 : ${#apps[@]} - 1]}")"
+        positions+=("$i"); LAYOUT_DIR[$i]=. LAYOUT_CMD[$i]="$cmd"
+    done
+    _layout_open_panes "${positions[@]}"
+}
+
 layout_add() {
     local cmd win tab pane new_pane
     if (( $# != 1 )); then
@@ -280,7 +320,9 @@ layout_main() {
         open|show|edit|reset) (( $# > 0 )) && shift ;;
         add) shift; layout_add "$@"; return ;;
         help|-h|--help) layout_help; return ;;
+        [2-9]) (( $# > 1 )) && { layout_named "$@"; return; }; action=open ;;
         [0-9]*) action=open ;;
+        god|red|blue|claude|codex|urb|zsh) layout_named "$#" "$@"; return ;;
         *) msg_err "Unknown layout action: $1"; msg_dim "    Run 'urb layout help'."; return 2 ;;
     esac
     local count="${1-4}" file="$LAYOUT_FILE" i

@@ -489,12 +489,15 @@ if (( $+functions[compdef] )); then
                 fi ;;
             layout)
                 if (( CURRENT == 3 )); then
-                    compadd -- {2..9} add show edit reset help
+                    compadd -- god red blue claude codex urb zsh {2..9} add show edit reset help
                 elif (( CURRENT == 4 )); then
                     case ${words[3]} in
                         add) compadd -- god red blue claude codex ;;
                         show|edit|reset) compadd -- {2..9} ;;
+                        *) compadd -- god red blue claude codex urb zsh ;;
                     esac
+                elif [[ ${words[3]} != (add|show|edit|reset|help) ]]; then
+                    compadd -- god red blue claude codex urb zsh
                 fi ;;
             god)
                 if (( CURRENT == 3 )); then compadd -- --no-anim --status --kill --check --help recall "${_urb_tool_ids[@]}"

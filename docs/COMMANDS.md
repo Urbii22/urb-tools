@@ -993,6 +993,14 @@ Abre una pestaña nueva de QTerminal con entre 2 y 9 paneles. En cada uno hace `
 - Errores: sin QTerminal en D-Bus → `only works in QTerminal` (código 1); si un panel no se pudo preparar, se avisa cuál.
 - `urb sessions popup` es el lanzador interno que usan `Ctrl+B s` y `sessions`.
 
+### `urb layout <ventana> <ventana>…`
+
+Abre una pestaña con las ventanas que digas, entre 2 y 9, sin tocar ningún fichero. Se colocan de izquierda a derecha y de arriba abajo, en la carpeta en la que estás.
+
+- Valen `god`, `red`, `blue`, `claude`, `codex`, `urb` (el dashboard) y `zsh` (solo la shell). Se pueden repetir: `urb layout claude god red blue`, `urb layout red red blue`.
+- Con un número delante, se repite la última hasta llegar a él: `urb layout 3 god red` abre GOD, RED y RED.
+- Un nombre que no existe, o más nombres que paneles, avisa y no abre nada. Con una sola ventana te recuerda `urb layout add`.
+
 ### `urb layout add <god|red|blue|claude|codex>`
 
 Añade un panel debajo del activo en la misma pestaña de QTerminal. Arranca `urb god`, `urb red`, `urb blue`, `claude` o `codex` en la carpeta desde la que lo lanzas. Puedes usarlo desde una shell normal de QTerminal o desde una sesión de URB abierta allí. Claude y Codex necesitan sus respectivas CLI disponibles en la shell nueva.
