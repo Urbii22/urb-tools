@@ -92,11 +92,21 @@ else
     PROMPT+="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[%(!.%F{$URB_C_BAD}.%F{$URB_C_WHITE})%n%F{$URB_C_ELECTRIC}@%F{$URB_C_WHITE}%m%F{$URB_C_PRIMARY}]"
 fi
 
+# Título de la pestaña: tmux lee @urb_where. Solo se lanza tmux cuando cambia
+typeset -g _urb_titled=""
+_urb_title() {
+    [[ "$1" != "$_urb_titled" && -n "${TMUX_PANE:-}" ]] || return 0
+    _urb_titled="$1"
+    if [[ -n "$1" ]]; then tmux set-option -p -t "$TMUX_PANE" @urb_where "$1" 2>/dev/null
+    else tmux set-option -pu -t "$TMUX_PANE" @urb_where 2>/dev/null; fi
+    return 0
+}
 if [[ "${URB_PROFILE:-}" == blue ]]; then
     _urb_blue_ctx() {
         local file="${XDG_DATA_HOME:-$HOME/.local/share}/urb-tools/state/active-blue" name=""
         [[ -r "$file" ]] && IFS= read -r name <"$file"
         [[ "$name" =~ '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' ]] || name='no workspace'
+        _urb_title "${name#no workspace}"
         _urb_blue_seg="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[%F{$URB_C_WHITE}${name}%F{$URB_C_PRIMARY}]"
     }
     add-zsh-hook precmd _urb_blue_ctx
@@ -127,6 +137,7 @@ if [[ "$_urb_tag" == RED ]]; then
         fi
         if [[ -z "$root" ]]; then
             _urb_red_seg="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[%F{$URB_C_DIM}no lab%F{$URB_C_PRIMARY}]"
+            _urb_target_follow ""; _urb_title ""
             return
         fi
         while IFS= read -r line || [[ -n "$line" ]]; do
@@ -136,13 +147,36 @@ if [[ "$_urb_tag" == RED ]]; then
             esac
         done <"$root/.urb-lab"
         [[ -n "$name" ]] || name="${root:t}"
+        _urb_target_follow "$tgt"
         # Datos de fichero: solo caracteres seguros en el prompt (sin % ni $)
         name="${name//[^A-Za-z0-9._-]/?}"; tgt="${tgt//[^A-Za-z0-9._:\/-]/?}"
         _urb_red_seg="%F{$URB_C_ELECTRIC}${_urb_h}%F{$URB_C_PRIMARY}[%F{$URB_C_WHITE}${name}"
         if [[ -n "$tgt" ]]; then _urb_red_seg+=" %F{$URB_C_ELECTRIC}▸ %F{$URB_C_GREEN}${tgt}"
         else _urb_red_seg+=" %F{$URB_C_DIM}▸ no target"; fi
         _urb_red_seg+="%F{$URB_C_PRIMARY}]"
+        _urb_title "${name}${tgt:+ ▸ ${tgt}}"
     }
+    # $target vale el objetivo del laboratorio, para lo que URB no lanza: nc $target 60000.
+    # Cambia al cambiar de laboratorio u objetivo; si le das otro valor, se respeta hasta entonces.
+    typeset -g _urb_target_last="" _urb_target_guard=""
+    _urb_target_follow() {
+        [[ "$1" =~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,252}$' ]] || 1=""
+        [[ "$1" != "$_urb_target_last" ]] || return 0
+        _urb_target_last="$1"
+        if [[ -n "$1" ]]; then typeset -g target="$1"; else unset target; fi
+    }
+    # Sin objetivo, la orden no llega a lanzarse con un hueco: con nounset, zsh la corta
+    _urb_target_preexec() {
+        [[ "$3" == *\$target* || "$3" == *\$\{target* ]] && (( ! $+target )) || return 0
+        print -u2 -r -- "URB RED: no hay objetivo. Ponlo con: urb red target set <ip>"
+        [[ -o nounset ]] || { _urb_target_guard=1; setopt nounset; }
+    }
+    _urb_target_precmd() {
+        [[ -n "$_urb_target_guard" ]] || return 0
+        _urb_target_guard=""; unsetopt nounset
+    }
+    add-zsh-hook preexec _urb_target_preexec
+    add-zsh-hook precmd _urb_target_precmd
     add-zsh-hook precmd _urb_red_ctx
 
     # urblab [nombre] → cd al laboratorio (el del directorio actual o el seleccionado).
@@ -176,7 +210,7 @@ _urb_register_context_command() {
 }
 if [[ "${URB_PROFILE:-}" == red ]]; then
     _urb_register_context_command scan recon
-    for _urb_context_name in recon services scans findings notes target lab status report; do
+    for _urb_context_name in recon services scans findings flags notes target lab status report; do
         _urb_register_context_command "$_urb_context_name" "$_urb_context_name"
     done
     unset _urb_context_name
@@ -207,10 +241,14 @@ if [[ -r "${URB_HOME:-}/commands/tools.names" ]]; then
         local last=$? id="$1" out rc content
         if [[ ! -t 0 || ! -t 1 ]]; then "${URB_HOME}/bin/urb" "$@"; return; fi
         out="$(command mktemp "${TMPDIR:-/tmp}/urb-pick.XXXXXXXX")" || return 1
+        [[ -z "${TMUX_PANE:-}" ]] || tmux set-option -p -t "$TMUX_PANE" @urb_tool "${(U)id}" 2>/dev/null
         {
             URB_LAST_RC=$last URB_PICK_OUT="$out" "${URB_HOME}/bin/urb" "$@"; rc=$?
             content="$(<"$out")"
-        } always { command rm -f -- "$out" }
+        } always {
+            command rm -f -- "$out"
+            [[ -z "${TMUX_PANE:-}" ]] || tmux set-option -pu -t "$TMUX_PANE" @urb_tool 2>/dev/null
+        }
         case "$content" in
             cmd$'\n'*) print -rz -- "${content#*$'\n'}" ;;
             cd$'\n'*)  builtin cd -- "${content#*$'\n'}" && print -r -- "${(U)id}: $PWD" ;;
@@ -371,7 +409,7 @@ if (( $+functions[compdef] )); then
                 fi ;;
             red)
                 if (( CURRENT == 3 )); then
-                    compadd -- lab target status recon findings notes scans services report ariadna campaign --no-anim --kill --session --help
+                    compadd -- lab target status recon findings flags notes scans services report ariadna campaign --no-anim --kill --session --help
                     return
                 fi
                 case "${words[3]}" in
@@ -520,7 +558,7 @@ if (( $+functions[compdef] )); then
             help)
                 if (( CURRENT == 3 )); then compadd -- scan network monitor logs ctf config god red blue sessions layout workspace ws palette productivity tasks theme update about backup demo guide serve manual "${_urb_tool_ids[@]}"
                 elif [[ "${words[3]}" == red ]] && (( CURRENT == 4 )); then
-                    compadd -- shell lab target recon scans services findings notes report context
+                    compadd -- shell lab target recon scans services findings flags notes report context
                 fi ;;
             serve)   compadd -- --port --bind --dir --yes ;;
             manual)  (( CURRENT == 3 )) && compadd -- commands examples atajos path ;;
@@ -561,7 +599,7 @@ _urb_portada() {
     local i name what line
     case "$_urb_tag" in
         RED)  name='ΑΧΙΛΛΕΥΣ' what='Ataque en laboratorio'
-              cmds=('urb red status' 'Laboratorio y objetivo' 'urb red recon initial' 'Primer escaneo' 'ariadna' 'El mapa de la campaña') ;;
+              cmds=('urb red status' 'Laboratorio y objetivo' 'urb red recon initial' 'Primer escaneo' 'ariadna' 'El mapa de la campaña' 'Ctrl+B c' 'Otra ventana') ;;
         BLUE) name='IANVS' what='Investigación de incidentes'
               cmds=('workspace status' 'Tus datos y alertas' 'jano' 'La línea temporal' 'vulcano' 'Las reglas de detección') ;;
         *)    name='ᚢᚱᛒ' what='Tu terminal, con memoria'
@@ -569,7 +607,7 @@ _urb_portada() {
     esac
     cmds+=(exit 'Cerrar')
     side=('' "%B%F{$URB_C_PRIMARY}URB ${_urb_tag}%b  %F{$URB_C_LABEL}${name}" "%F{$URB_C_WHITE}${what}" '')
-    for i in 1 3 5 7; do side+=("%F{$URB_C_PRIMARY}${URB_MARKER} %F{$URB_C_WHITE}${(r:22:)cmds[i]}%F{$URB_C_DIM}${cmds[i+1]}"); done
+    for (( i = 1; i < ${#cmds}; i += 2 )); do side+=("%F{$URB_C_PRIMARY}${URB_MARKER} %F{$URB_C_WHITE}${(r:22:)cmds[i]}%F{$URB_C_DIM}${cmds[i+1]}"); done
     for (( i = 1; i <= ${#art} || i <= ${#side}; i++ )); do
         line="${art[i]:-}"
         print -P -- "%F{${shade[(i + 1) / 2]:-$URB_C_PRIMARY}}${(r:29:)line}%f${side[i]:-}%f"
@@ -595,7 +633,7 @@ if [[ -z "${URB_GOD_GREETED:-}" ]]; then
     fi
     if (( _urb_cover )); then :
     elif [[ "$_urb_tag" == RED ]]; then
-        print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
+        print -P "%F{$URB_C_PRIMARY}◆ URB RED%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}urb red status%F{$URB_C_DIM} · %F{$URB_C_WHITE}urblab%F{$URB_C_DIM} · %F{$URB_C_WHITE}urb red recon initial%F{$URB_C_DIM} · %F{$URB_C_WHITE}Ctrl+B c%F{$URB_C_DIM} window · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     elif [[ "$_urb_tag" == BLUE ]]; then
         print -P "%F{$URB_C_PRIMARY}◆ URB BLUE%f %F{$URB_C_DIM}· %F{$URB_C_WHITE}workspace status%F{$URB_C_DIM} · %F{$URB_C_WHITE}events%F{$URB_C_DIM} · %F{$URB_C_WHITE}jano%F{$URB_C_DIM} · %F{$URB_C_WHITE}exit%F{$URB_C_DIM} leave%f"
     else

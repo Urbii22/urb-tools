@@ -125,6 +125,7 @@ Sesión GOD (god-1234-56789)          ← lo que ves en Ctrl+B s
 | `Ctrl+B c` | Ventana nueva **en la carpeta actual** |
 | `Ctrl+B %` / `Ctrl+B "` | Dividir en la **carpeta actual** (izq/der · arriba/abajo) |
 | Rueda del ratón | Desplaza la salida; al bajar del todo (o con `q`) vuelves al prompt |
+| Clic derecho | El menú de QTerminal (copiar, pegar, dividir). El de tmux está quitado para que no salgan los dos |
 | Arrastrar con el ratón | Selecciona y **copia al portapapeles** al soltar; queda marcado; clic o `q` para salir |
 | `Shift` + arrastrar | Selección normal de QTerminal (sin tmux) |
 | Clic en un panel | Lo activa |

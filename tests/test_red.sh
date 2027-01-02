@@ -332,3 +332,37 @@ test_red_existing_commands_unaffected() {
     assert_status 0 _URB version
     assert_status 0 _URB scan profiles
 }
+
+test_red_flags_reads_only_the_lab() {
+    local out
+    _URB red lab new demo --target 10.0.0.7 >/dev/null 2>&1; local lab="$HOME/urb-labs/demo"
+    printf 'nada\nbanner FLAG:{una \e[31mroja} fin\n' >"$lab/scans/a.nmap"; cp "$lab/scans/a.nmap" "$lab/notes/copia.txt"
+    python3 -c 'import sys; open(sys.argv[1],"wb").write(b"x"*(4*1024*1024-5)+b" thm{partida}\0")' "$lab/evidencia.bin"
+    printf 'CTF{otra}\nmiflag{no}\n' >"$lab/c.txt"; printf 'HTB{fuera}' >"$HOME/fuera.txt"; ln -s "$HOME/fuera.txt" "$lab/enlace.txt"
+    out="$(_URB red flags)"
+    assert_contains "$out" 'FLAG:{una'; assert_not_contains "$out" $'\e'
+    assert_contains "$out" 'notes/copia.txt:2, scans/a.nmap:2'
+    assert_contains "$out" 'thm{partida}'
+    assert_not_contains "$out" fuera; assert_not_contains "$out" 'miflag'
+    assert_contains "$(_URB red flags CTF)" 'CTF{otra}'
+    assert_contains "$(_URB red flags NADA)" 'Ninguna flag de NADA{}'
+    assert_status 2 _URB red flags '../x'
+}
+
+test_red_target_variable_follows_the_lab() {
+    command -v zsh >/dev/null && command -v script >/dev/null || return 0
+    _URB red lab new uno --target 10.0.0.7 >/dev/null 2>&1; _URB red lab new dos >/dev/null 2>&1; _URB red lab use uno >/dev/null
+    local out; cat >"$HOME/ordenes" <<'Z'
+echo "va=$target"
+target=10.9.9.9
+echo "mio=$target"
+$URB_HOME/bin/urb red lab use dos >/dev/null
+echo "hueco=$target" | tee lanzado
+echo "sigue=$otra"
+exit
+Z
+    out="$(cd "$HOME" && URB_GOD_DIR="$URB_HOME/godmode" ZDOTDIR="$URB_HOME/godmode/zsh" URB_PROFILE=red URB_PROFILE_TAG=RED URB_GOD_GREETED=1 TERM=dumb script -qc 'zsh -i' /dev/null <"$HOME/ordenes" 2>&1)"
+    assert_contains "$out" 'va=10.0.0.7'; assert_contains "$out" 'mio=10.9.9.9'
+    assert_contains "$out" 'no hay objetivo'; assert_contains "$out" 'sigue='
+    assert_eq "$(cat "$HOME/lanzado" 2>/dev/null)" ''
+}

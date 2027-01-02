@@ -18,7 +18,7 @@ _URB_RED_LOADED=1
 
 # Ayuda por secciones: 'urb help red' muestra todas; 'urb help red <sección>'
 # solo una. La sección recon se genera desde commands/red-recon.spec.
-RED_HELP_SECTIONS=(shell lab target recon scans services findings notes report context)
+RED_HELP_SECTIONS=(shell lab target recon scans services findings flags notes report context)
 
 _red_help_section() {
     case "$1" in
@@ -32,6 +32,7 @@ ${C_BOLD}SHELL${C_RESET}
   In RED: scan = recon; recon, services, scans, findings, notes, target,
   lab, report and status run the corresponding 'urb red' command directly.
   Existing commands take precedence; on conflict use 'urb red <command>'.
+  \$target is the lab's target, for any other tool: nc \$target 60000
 EOF
         ;;
         lab|labs) cat <<EOF
@@ -99,6 +100,12 @@ ${C_BOLD}FINDINGS${C_RESET} (one file per finding in <lab>/findings/)
           confirmed (verified with evidence; not necessarily a vulnerability)
           discarded (hypothesis tested and ruled out)
           checked (check done, nothing found)
+EOF
+        ;;
+        flags) cat <<EOF
+${C_BOLD}FLAGS${C_RESET} (reads the lab's files; nothing is sent)
+  urb red flags [NAME...]                       FLAG{}, THM{} and HTB{} found in the lab;
+                                                'urb red flags CTF' looks for CTF{} instead
 EOF
         ;;
         notes) cat <<EOF
@@ -493,6 +500,19 @@ _red_shell() {
     URB_COLOR="${color_mode:-${URB_COLOR:-auto}}" exec bash "$god" --profile red "$@"
 }
 
+# Busca flags en los ficheros del laboratorio
+red_flags() {
+    local py name
+    case "${1:-}" in -h|--help|help) red_help flags; return 0 ;; esac
+    for name in "$@"; do
+        [[ "$name" =~ ^[A-Za-z0-9_]{1,30}(\{\})?$ ]] || { msg_err "Usage: urb red flags [NAME...]   e.g. urb red flags CTF"; return 2; }
+    done
+    _red_require_lab || return 1
+    py="$(svc_python)" || { msg_err "python3 is required (sudo apt install python3)"; return 127; }
+    msg_section "URB RED / FLAGS ${G_SEP} $(lab_name "$LAB_ROOT")"
+    "$py" -B "$URB_HOME/lib/flags.py" "$LAB_ROOT" "$@"
+}
+
 red_main() {
     case "${1:-}" in
         "")                 _red_shell ;;
@@ -507,6 +527,7 @@ red_main() {
         findings|finding)   shift; red_findings "$@" ;;
         scans|scan)         shift; red_scans "$@" ;;
         services|service)   shift; red_services "$@" ;;
+        flags|flag)         shift; red_flags "$@" ;;
         notes|note)         shift; red_notes "$@" ;;
         report)             shift; red_report "$@" ;;
         -h|--help|help)     red_help ;;

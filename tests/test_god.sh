@@ -286,3 +286,21 @@ test_god_mouse_setting_applies_on_reconnect() {
     assert_contains "$(cat "$HOME/m2.txt")" "Detached from God Mode"
     _tmux_cleanup "$URB_GOD_SOCKET"
 }
+
+# El título dice el laboratorio y el objetivo, y el clic derecho no abre el menú de tmux
+_keys_title() {
+    sleep 3; tmux -L "$URB_RED_SOCKET" display -p -t red: '#{T:set-titles-string}' >"$HOME/titulo"
+    printf 'urb red target set 10.0.0.8 >/dev/null\r'; sleep 2; tmux -L "$URB_RED_SOCKET" display -p -t red: '#{T:set-titles-string}' >>"$HOME/titulo"
+    tmux -L "$URB_RED_SOCKET" list-keys -T root >"$HOME/teclas"
+    printf '\002d'; sleep 1.5
+}
+test_red_tab_title_and_single_right_click_menu() {
+    _have_god_deps || return 0
+    URB_RED_SOCKET="$(_god_socket)"; export URB_RED_SOCKET PATH="$URB_HOME/bin:$PATH"
+    "$URB_HOME/bin/urb" red lab new rick --target 10.0.0.7 >/dev/null 2>&1
+    ( cd "$HOME" && _god_pty "$HOME/t.txt" "$URB_HOME/bin/urb --no-color red --no-anim" _keys_title )
+    assert_eq "$(cat "$HOME/titulo" 2>/dev/null)" $'RED · rick ▸ 10.0.0.7\nRED · rick ▸ 10.0.0.8'
+    assert_contains "$(cat "$HOME/teclas" 2>/dev/null)" 'WheelUpPane'
+    assert_eq "$(grep -cE ' (MouseDown3Pane|MouseDown3Status|MouseDown3StatusLeft) ' "$HOME/teclas")" 0
+    _tmux_cleanup "$URB_RED_SOCKET"
+}
