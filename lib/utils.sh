@@ -13,7 +13,7 @@ _URB_UTILS_LOADED=1
 
 # Esquema: 1.0 = base previa a la práctica; cada entrega sube a 1.X; 2.0 al cerrar
 # docs/URB-TOOLS-2.0.md. Único sitio donde se cambia la versión.
-URB_VERSION="1.0"
+URB_VERSION="1.5"
 URB_NAME="URB-Tools"
 
 # --- Rutas del usuario (XDG). Nunca se tocan fuera de estas carpetas. ---------

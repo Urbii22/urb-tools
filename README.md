@@ -634,7 +634,8 @@ shellcheck -x bin/urb lib/*.sh modules/*.sh godmode/*.sh godmode/hud/*.sh godmod
 | Versión | Qué es |
 |---|---|
 | **1.0** | Todo lo que ya existía antes de la práctica del máster (tag `v1.0`) |
-| **1.X** | Cada entrega de la práctica sube un número: 1.1, 1.2… |
+| **1.X** | Las entregas de la práctica |
+| **1.5** | MÍMIR, ODÍN con y sin IA, ARIADNA, JANO, VULCANO, el vínculo RED-BLUE, los temas y `urb demo`. Probada con un caso real en Kali |
 | **2.0** | La práctica terminada, con el alcance de [docs/URB-TOOLS-2.0.md](docs/URB-TOOLS-2.0.md) |
 
 `urb version` muestra la versión y `urb about`, además, la revisión de Git. Lo previsto para la 2.0 y lo que se deja para la 2.1 está en ese documento.
