@@ -612,7 +612,7 @@ ARIADNA · dvwa · sesión 2                    3 caminos abiertos
   - **Sin duplicados:** si vuelves a escanear, el nodo se actualiza. Si un puerto ya no aparece, se atenúa, no se borra.
   - Lo recién descubierto se marca como `nuevo` hasta que lo miras. Con ARIADNA abierta en un panel, se refresca al terminar cada escaneo.
   - Las ramas con muchos elementos se pliegan: `/  42 páginas ▸`.
-  - `recon web` solo mira el objetivo del laboratorio activo, con tope de páginas y de velocidad. Buscar subdominios y páginas ocultas queda para ARGOS, en la 2.1.
+  - `recon web` solo mira el objetivo del laboratorio activo, con tope de páginas y de velocidad. Además de los enlaces, prueba una lista corriente con gobuster (decisión del autor tras la prueba real, 02/01/2027). Buscar subdominios queda para ARGOS, en la 2.1.
 - **Caminos abiertos:** salen de cruzar lo que encontró `recon` con lo que ya se ha atacado. Sin IA.
 - **Reabrir caminos:** al conseguir algo, como una sesión de administrador, vuelve a proponer lo que falló sin ella. Con unas pocas reglas fijas y siempre diciendo por qué lo propone.
 - **Orden:** primero lo que se acaba de abrir. No calcula probabilidades de éxito.
@@ -982,6 +982,10 @@ Además de los extras de RED:
 - **TÁRTARO con microVM:** un kernel independiente para pruebas que un contenedor no cubre. Hace falta KVM dentro de Kali y, si Kali es una máquina virtual, virtualización anidada. Queda por elegir el motor, con [Firecracker](https://github.com/firecracker-microvm/firecracker) como ejemplo. Si no está disponible, se explica y no se sustituye por un contenedor.
 - **MÍMIR:** consultar una IP o un hash en servicios de internet, siempre pidiendo permiso.
 - **AQUILES Replay:** repasar una sesión paso a paso sin volver a ejecutar nada.
+- **Informe (nombre por decidir, propuesta CLÍO):** a partir de `urb red report generate --map`, una plantilla maquetada y en español que cuente el ataque en orden. Los datos los ponen los scripts; la IA, opcional, redacta un borrador y cita de dónde sale cada frase.
+- **ODÍN en un panel fijo:** `odin -p` a la derecha, que mire el panel de trabajo y deje ahí escrito el comando elegido.
+- **Resumen al salir de ARIADNA:** hasta diez líneas con lo que funcionó, los hallazgos y los caminos sin probar.
+- **Shell sin cifrar en una captura:** buscar una señal fiable que no guarde el contenido.
 - **JANO:** vista de conexiones.
 - **VULCANO:** reglas de secuencia.
 - **ODÍN:** resumir hilos largos para no perder lo antiguo.

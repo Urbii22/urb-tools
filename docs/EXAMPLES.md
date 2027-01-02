@@ -269,7 +269,7 @@ urb manual path             # rutas de los ficheros
 ```bash
 urb red lab new demo --target 127.0.0.1
 urb red recon initial                                # equipos y puertos
-urb red recon web                                    # páginas y formularios enlazados
+urb red recon web                                    # páginas enlazadas y, con gobuster, las que no lo están
 urb ariadna                                          # el mapa; la primera vez pregunta el alcance
 urb ariadna resultado 22 falla "pide clave"          # apuntar el resultado de un puerto
 urb ariadna paso "admin por defecto" --en 80/login --acceso admin

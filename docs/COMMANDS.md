@@ -212,7 +212,7 @@ Con la IA activada, `odin` es una conversación: le cuentas qué pasa y contesta
 | `odin probar` | Una pregunta corta: dice si el motor responde y cuánto tarda |
 | `odin --manual …` | Solo el manual, aunque la IA esté activada |
 
-**Niveles.** `Apagada` es el buscador. `Consulta` lee y contesta, y tú lanzas los comandos. `Acción` propone un paso, te enseña el comando exacto y lo lanza si dices que sí; después sigue con el resultado. Se queda escrito, para que lo lances tú, lo que lleva `sudo`, borra, escribe encima de un fichero, abre un intérprete u otro programa, sale de tu carpeta (también a través de un enlace), envía un fichero tuyo o habla con una máquina que no es claramente tu objetivo. Esa lista ayuda, pero no aísla: lo que aceptas se ejecuta con tu usuario.
+**Niveles.** `Apagada` es el buscador. `Consulta` lee y contesta, y tú lanzas los comandos. `Acción` propone un paso, te enseña el comando exacto y lo lanza si dices que sí; después sigue con el resultado. Lo que solo mira (`urb red status`, `ls`, `cat` de un fichero de tu carpeta…) se lanza al elegirlo, sin otra pregunta. Se queda escrito, para que lo lances tú, lo que lleva `sudo`, borra, escribe encima de un fichero, abre un intérprete u otro programa, sale de tu carpeta (también a través de un enlace), envía un fichero tuyo o habla con una máquina que no es claramente tu objetivo. Esa lista ayuda, pero no aísla: lo que aceptas se ejecuta con tu usuario.
 
 | Motor | Qué necesita | Dónde van tus datos |
 |---|---|---|
@@ -222,7 +222,7 @@ Con la IA activada, `odin` es una conversación: le cuentas qué pasa y contesta
 | `codex` | Codex con tu sesión iniciada | OpenAI |
 | `local` | Ollama, en este equipo o en otro tuyo | No salen de tus equipos |
 
-**Tus datos.** La primera vez enseña el destino y los fragmentos, y pregunta. El permiso vale para ese laboratorio, ese destino y ese tipo de dato. Lo marcado como [sensible](#datos-sensibles) no sale nunca a un servicio de fuera. Las claves que reconoce se tapan antes de enviar, pero ese filtro puede fallar. Las conversaciones se guardan en `~/.local/share/urb-tools/odin/`, solo legibles por tu usuario.
+**Tus datos.** La primera vez enseña el destino y los fragmentos, y pregunta. El permiso se pide una vez por laboratorio y destino, y vale para todo lo que enseña la lista. Con «solo esta vez» vale para lo que tienes delante. Lo marcado como [sensible](#datos-sensibles) no sale nunca a un servicio de fuera. Las claves que reconoce se tapan antes de enviar, pero ese filtro puede fallar. Las conversaciones se guardan en `~/.local/share/urb-tools/odin/`, solo legibles por tu usuario.
 
 **Claves.** Nunca se guardan en `urb.conf`. Van en el llavero (`sudo apt install libsecret-tools`) o en `ANTHROPIC_API_KEY` y `DEEPSEEK_API_KEY`.
 
@@ -601,7 +601,7 @@ Comprueba Bash, sistema, terminal, UTF-8, dependencias (obligatorias y opcionale
 
 ### `urb doctor lab`
 Dice si está todo listo antes de empezar un laboratorio: laboratorio, objetivo, por dónde se llega a él, nmap, Python, `tshark`, permiso para capturar tráfico, espacio en disco, permiso de escritura y ODÍN. Cada problema trae debajo el comando que lo arregla.
-- **Solo mira:** no envía nada al objetivo ni cambia nada en tu equipo.
+- **Solo mira:** no envía nada al objetivo ni cambia nada en tu equipo. Por eso no sabe si el objetivo responde, y lo recuerda al final.
 - **Marcas:** `✔` listo, `!` limita alguna función y `✘` hay que arreglarlo antes de empezar.
 - **Código de salida:** `0` si puedes empezar y `1` si falta algo imprescindible.
 
@@ -717,6 +717,7 @@ con los mismos argumentos, opciones, salida y códigos que la CLI completa:
 | `services ...` | `urb red services ...` |
 | `scans ...` | `urb red scans ...` |
 | `findings ...` | `urb red findings ...` |
+| `flags ...` | `urb red flags ...` |
 | `notes ...` | `urb red notes ...` |
 | `target ...` | `urb red target ...` |
 | `lab ...` | `urb red lab ...` |
@@ -767,6 +768,7 @@ Perfil para laboratorios sobre la misma infraestructura de God Mode:
 | `urb red status` | Laboratorio (y de dónde sale), ruta, objetivo, escaneos (último completo), resumen de hallazgos, VPN y sesión |
 
 - **`urblab [nombre]`:** función de la Zsh de RED que cambia el directorio **de esa misma shell** al laboratorio (el del directorio actual, el seleccionado o el indicado). Fuera de RED no existe.
+- **`$target`:** en la Zsh de RED vale el objetivo del laboratorio, para las herramientas que URB no lanza: `nc $target 60000`, `ssh -p 22222 usuario@$target`. Cambia al cambiar de laboratorio u objetivo. Si no hay objetivo, avisa y la orden no se lanza. Si le das otro valor, se respeta hasta que cambies de laboratorio u objetivo.
 - **Contexto:** el laboratorio sale del **directorio actual** (un `.urb-lab` en él o en un padre) y, si no hay, del **seleccionado** con `urb red lab use`.
 - **Requisitos:** los de God Mode para la shell; `nmap` para `recon` y `python3` para `services`.
 - **Relacionados:** las secciones 5 a 9.
@@ -888,7 +890,8 @@ Muestra la fecha, el objetivo, el perfil, el estado, los ficheros con su tamaño
   - Una fila por `host + puerto + protocolo` (TCP y UDP por separado), con la **observación más reciente**.
   - Si un escaneo posterior vio el puerto cerrado, deja de aparecer como abierto. Si un escaneo posterior no lo incluyó, **no** se da por cerrado.
   - Los datos que nmap no informó aparecen como `unknown`. Una `*` indica que vienen de un escaneo parcial o incompleto.
-- **`show <ref>`:** `8080`, `8080/udp`, `10.10.10.3:8080` o `10.10.10.3:8080/tcp`. Muestra el estado actual (y de qué escaneo sale), la versión, cuándo se vio por primera vez y el historial (`S-001=open S-003=closed`).
+- **`show <ref>`:** `8080`, `8080/udp`, `10.10.10.3:8080` o `10.10.10.3:8080/tcp`. Muestra el estado actual (y de qué escaneo sale), la versión, cuándo se vio por primera vez y el historial (`S-001=open S-003=closed`). Debajo, entero, lo que dijeron los scripts de nmap en ese puerto; al terminar `urb red recon ... scripts` sale en una línea por puerto, y también está en ARIADNA. Es texto de la máquina atacada: se enseña sin controles de terminal.
+- **`ssh?`:** la interrogación es la duda de nmap. Solo supone el servicio por el número de puerto.
 - **Caché `<lab>/scans/.services`:**
   - Se reconstruye **solo** al ejecutar `urb red services` y solo si cambió algún XML o el índice. `refresh` la fuerza.
   - Si el analizador falla, se conserva el inventario anterior.
@@ -938,6 +941,11 @@ Añade una nota con marca temporal al hallazgo (hasta 1000 caracteres, de una l�
 - **`--scan`:** asocia el `.nmap` del escaneo indicado; `latest` es el último escaneo completo.
 - **Duplicados:** se detectan aunque se escriban de otra forma; se informa y no se añaden.
 - **Ejemplos:** `urb red findings evidence F-001 --scan latest` · `urb red findings evidence F-001 evidence/http.txt`
+
+### `urb red flags [NOMBRE…]`
+- Busca flags de CTF en los ficheros del laboratorio (escaneos, notas, evidencias, capturas) y dice en qué fichero y línea está cada una.
+- De fábrica, `FLAG{}`, `THM{}` y `HTB{}`, sin distinguir mayúsculas y también escritas `FLAG:{…}`. `urb red flags CTF` busca `CTF{}`.
+- Solo lee. No sigue enlaces y no mira ficheros ocultos ni de más de 200 MB.
 
 ### `urb red notes` · `urb red notes add "<texto>"` · `urb red notes edit`
 - Notas generales del laboratorio en `notes/notes.md`, el mismo fichero que crea `urb ctf`.

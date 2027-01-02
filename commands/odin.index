@@ -49,7 +49,7 @@ urb logs ssh :: accesos e intentos fallidos por SSH en este equipo
 urb logs errors :: errores del sistema en este equipo
 urb logs search <texto> :: busca un texto en los registros de este equipo
 urb serve [--port N] [--dir carpeta] [--bind IP] :: comparte una carpeta por HTTP para descargar ficheros desde otra máquina
-urb layout [N] [ventanas] :: abre una pestaña dividida en varias terminales a la vez, de 2 a 9 paneles; las ventanas se dicen por su nombre: urb layout god red blue
+urb layout [N] [ventanas] :: pestaña dividida en varias terminales, de 2 a 9 paneles; admite nombres: urb layout god red blue
 urb layout add <god|red|blue|claude|codex> :: añade otra terminal a la pestaña actual
 urb layout show <N> :: enseña la configuración de una división en paneles
 urb layout edit <N> :: cambia qué abre cada panel
