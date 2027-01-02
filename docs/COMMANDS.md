@@ -259,7 +259,7 @@ Reúne en un árbol lo que has descubierto, lo que has probado y lo que queda. N
 
 **Caminos que vuelven.** Si apuntas un acceso nuevo, lo que falló antes en ese equipo y las páginas que pedían permiso se proponen otra vez, con el motivo. Es una regla fija, no una predicción.
 
-**Rastro en BLUE.** Cruza la hora y el destino de cada paso con los espacios de BLUE que pueden leer este laboratorio (`urb blue link add <laboratorio>`). `dejó rastro` significa que hay registros que encajan, `detectado` que además saltó una alerta y `sin rastro en lo importado` que había datos de esa hora y nada encaja. Si no hay datos de esa hora, lo dice. Es una coincidencia, no una prueba: cuenta desde media hora antes de apuntar el paso.
+**Rastro en BLUE.** Cruza la hora y el destino de cada paso con los espacios de BLUE que pueden leer este laboratorio (`urb blue link add <laboratorio>`). `dejó rastro` significa que hay registros que encajan, `detectado` que además saltó una alerta y `sin rastro en lo importado` que había datos de esa hora y nada encaja. Si no hay datos de esa hora, lo dice. Cada registro solo cuenta para los pasos de su servicio: el de la web, para los puertos web; los accesos por SSH, para los de SSH. Si nada de lo importado puede enseñar ese servicio, dice `sin registros de ese servicio`. Si el paso no cuelga de un puerto ni dice de qué va, nunca sale como `detectado`. Es una coincidencia, no una prueba: cuenta desde media hora antes de apuntar el paso, o desde el paso anterior en el mismo servicio.
 
 **Fuera del alcance** se ve en gris y no se puede tocar desde aquí. El alcance de ARIADNA limita el mapa y `recon web`. `urb red recon` **avisa** si el objetivo está fuera o el permiso ha terminado, pero escanea igualmente. `urb scan` no lo mira.
 

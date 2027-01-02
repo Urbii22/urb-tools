@@ -95,3 +95,40 @@ test_cross_screens_80x24() {
     tmux -L "$sock" send-keys End Up Enter; _xw 'Procedencia:' || return
     tmux -L "$sock" send-keys q; sleep 0.5; tmux -L "$sock" send-keys q; _xw 'fin-dos'
 }
+
+# Cada registro solo cuenta para los pasos de su servicio, y una alerta también
+test_cross_trace_does_not_mix_services() {
+    local now i out
+    _csetup; now="$(date +%s)"; cd urb-labs/uno || return
+    mkdir -p scans
+    printf 'S-001|192.0.2.1_x|%s\n' "$now" >scans/.index
+    { printf '<?xml version="1.0"?>\n<nmaprun scanner="nmap" start="%s"><host><status state="up"/><address addr="192.0.2.1" addrtype="ipv4"/><ports>' "$now"
+      for i in 21:ftp 80:http 22222:ssh; do
+          printf '<port protocol="tcp" portid="%s"><state state="open"/><service name="%s"/></port>' "${i%:*}" "${i#*:}"
+      done
+      printf '</ports></host><runstats><finished time="%s" exit="success"/></runstats></nmaprun>\n' "$now"; } >scans/192.0.2.1_x.xml
+    for (( i = 0; i < 12; i++ )); do _cline $(( now - 60 + i * 2 )) Failed 203.0.113.9; done >"$HOME/auth.log"
+    for (( i = 0; i < 40; i++ )); do
+        printf '203.0.113.9 - - [%s] "GET /p%s HTTP/1.1" 404 196 "-" "x"\n' "$(LC_ALL=C date -u -d "@$(( now - 60 + i ))" '+%d/%b/%Y:%H:%M:%S +0000')" "$i"
+    done >"$HOME/web.log"
+    _curb blue ingest linux "$HOME/auth.log" >/dev/null; _curb blue ingest web "$HOME/web.log" >/dev/null
+    _curb blue link add uno >/dev/null
+    _curb ariadna paso 'FTP anonimo' --en 192.0.2.1:21/tcp --resultado funciona >/dev/null || _fail 'no apunta el paso'
+    _curb ariadna paso 'Buscar carpetas' --en 192.0.2.1:80/tcp --resultado funciona >/dev/null
+    _curb ariadna paso 'Probar claves' --en 192.0.2.1:22222/tcp --resultado funciona >/dev/null
+    _curb ariadna paso 'Subir con sudo' --en 192.0.2.1:22222/tcp --resultado funciona >/dev/null
+    python3 - "$HOME/urb-blue/caso/blue.sqlite3" <<'P'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+for n, (rule, kind) in enumerate((("ssh-fallos", "ssh_auth"), ("web-404-masivos", "web")), 1):
+    db.execute("INSERT INTO alerts(id,rule,threshold,window_seconds,ip,first_time,last_time,created) VALUES(?,?,5,60,'203.0.113.9','x','x','x')", (n, rule))
+    db.execute("INSERT INTO alert_events SELECT ?,id FROM events WHERE event_type=?", (n, kind))
+db.commit()
+P
+    out="$(_curb ariadna rastro)"
+    assert_contains "$(grep -A1 'FTP anonimo' <<<"$out")" 'sin registros de ese servicio'
+    assert_contains "$(grep -A1 'Buscar carpetas' <<<"$out")" 'web-404-masivos'
+    assert_contains "$(grep -A1 'Probar claves' <<<"$out")" 'ssh-fallos'
+    assert_not_contains "$(grep -A1 'Subir con sudo' <<<"$out")" 'detectado'
+    assert_contains "$out" 'Vistos por VULCANO: 2'
+}
