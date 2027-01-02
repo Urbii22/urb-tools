@@ -391,3 +391,35 @@ test_zsh_completion_is_registered_and_cheap() {
     assert_not_contains "$(sed -n '/_urb_complete() {/,/^    }/p' "$URB_HOME/godmode/zsh/.zshrc")" "nmap "
     assert_not_contains "$(sed -n '/_urb_complete() {/,/^    }/p' "$URB_HOME/godmode/zsh/.zshrc")" '$(urb'
 }
+
+# Lo que dicen los scripts de nmap se ve sin abrir el .nmap, y como dato
+test_scripts_output_and_unsure_service() {
+    _newlab
+    local d out; d="$(_LAB)/scans"
+    cat >"$d/127.0.0.1_full_20261110-090000.xml" <<'X'
+<?xml version="1.0"?>
+<nmaprun scanner="nmap" args="nmap -T4 -p- -sV -sC 127.0.0.1" start="1794300000"><host><status state="up"/><address addr="127.0.0.1" addrtype="ipv4"/><ports>
+<port protocol="tcp" portid="22"><state state="open"/><service name="ssh" method="table" conf="3"/></port>
+<port protocol="tcp" portid="2222"><state state="open"/><service name="ssh" method="probed" conf="10"/><script id="ssh-hostkey" output="&#xa;  2048 aa:bb"/></port>
+<port protocol="tcp" portid="13337"><state state="open"/><service name="unknown" method="table" conf="3"/><script id="fingerprint-strings" output="&#xa;  NULL: &#xa;    FLAG:{de \n prueba}&#x9b;31m&#xa;    C:\temp"/></port>
+</ports><hostscript><script id="smb-os-discovery" output="Inventado 1.0"/></hostscript></host><runstats><finished exit="success"/></runstats></nmaprun>
+X
+    out="$(_URB red services)"
+    assert_contains "$out" 'ssh? '; assert_contains "$out" 'unknown?'
+    assert_eq "$(grep -c 'ssh?' <<<"$out")" 1
+    out="$(_URB red services show 13337)"
+    assert_contains "$out" 'fingerprint-strings (S-001)'; assert_contains "$out" 'FLAG:{de \n prueba}'; assert_contains "$out" 'C:\temp'
+    assert_not_contains "$out" $'\u009b'
+    assert_contains "$(_URB ariadna 13337)" 'FLAG:{de \n prueba}'
+    out="$(python3 -I "$URB_HOME/lib/nmap_services.py" summary "$d/.services" S-001 80)"
+    assert_contains "$out" '13337/tcp  fingerprint-strings: FLAG:{de \n prueba} 31m · C:\temp'
+    assert_contains "$out" 'host       smb-os-discovery: Inventado 1.0'
+    assert_not_contains "$out" 'ssh-hostkey'
+}
+
+test_report_note_has_no_stray_bar() {
+    _newlab; _URB red findings add 'Uno' >/dev/null; _URB red findings note F-001 'sin contraseña | ojo' >/dev/null
+    local out; out="$(_URB red report preview 2>/dev/null | grep 'Investigation note')"
+    assert_contains "$out" ' — sin contraseña \| ojo'
+    assert_not_contains "${out%% — *}" '|'
+}

@@ -294,6 +294,10 @@ def build(lab, campaign=None):
     names = {s["host"]: s["hostname"] for s in services if s["hostname"]}
     for host, sid in seen_hosts.items():
         host_node(host, sid, names.get(host, ""))
+    from nmap_services import scripts as read_scripts
+    said, cache = {}, lab / "scans" / ".services"
+    for row, lines in read_scripts(cache) if cache.is_file() else ():
+        said.setdefault((row["host"], row["port"], row["proto"]), []).append((row, lines))
     covered = {}
     order = sorted(scans, key=lambda s: (scans[s]["epoch"], int(s[2:])))
     for service in services:
@@ -307,6 +311,9 @@ def build(lab, campaign=None):
                         clean(version, 120), service["last"], opened=int(service["first_epoch"] or 0), host=parent.id))
         node.port, node.proto = service["port"], service["proto"]
         node.details.append("Visto en: " + ", ".join(f"{sid} ({state})" for sid, state in history))
+        for row, lines in said.get((service["host"], service["port"], service["proto"]), ()):
+            node.details.append(f"{clean(row['script'], 60)} ({row['scan']}):")
+            node.details += ["  " + clean(line, 200) for line in lines[:12]] + (["  …"] if len(lines) > 12 else [])
         if service["state"] not in OPEN_STATES:
             node.gone, node.why = True, f"{service['state']} en {service['last']}"
         elif service["last"] in order:

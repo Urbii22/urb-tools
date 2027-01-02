@@ -59,8 +59,11 @@ ${C_BOLD}RECON${C_RESET}
   urb red recon <modifier>... [--target <ip|host>] [--sudo] [--dry-run]
                                   Command Engine: combine modifiers in any order
                                   (quick versions = versions quick). Details: urb help red recon
-  urb red recon web [--port N] [--pages 50] [--rate 5] [--dry-run]
-                                  Pages and forms linked from the target's web services.
+  urb red recon web [--port N] [--links] [--wordlist <file>] [--threads 10]
+                    [--pages 50] [--rate 5] [--dry-run]
+                                  Pages and forms of the target's web services: follows
+                                  links and, with gobuster, tries the names in common.txt
+                                  (about 4600 requests). --links only follows links.
                                   GET only, same host and port; forms are never sent.
 EOF
         ;;
@@ -378,6 +381,7 @@ _red_recon_after() {
         for i in "${!SCN_BASES[@]}"; do
             if [[ "${SCN_BASES[i]}" == "$b" ]]; then
                 msg_info "Scan ID: ${SCN_IDS[i]}  (urb red scans show ${SCN_IDS[i]} · urb red services)"
+                _svc_scripts_summary "${SCN_IDS[i]}"
                 break
             fi
         done

@@ -238,6 +238,16 @@ red_services_list() {
     msg_dim "  Inventory of what nmap observed: an open port is not a finding."
 }
 
+# Qué encontraron los scripts de un escaneo, una línea por puerto
+_svc_scripts_summary() {
+    local found cols="${COLUMNS:-0}"
+    (( cols >= 40 )) || cols="$(tput cols 2>/dev/null)" || cols=80
+    _svc_ensure >/dev/null 2>&1 || return 0
+    found="$("$(svc_python)" -I "$URB_HOME/lib/nmap_services.py" summary "$(svc_cache "$LAB_ROOT")" "$1" "${cols:-80}")"
+    [[ -n "$found" ]] || return 0
+    printf '\n  %sWhat the scripts found%s %s(in full: urb red services show <port>)%s\n%s\n' "$C_BOLD" "$C_RESET" "$T_DIM" "$C_RESET" "$found"
+}
+
 red_services_show() {
     local ref="$1" want_host="" want_port="" want_proto="" n=0 cache
     local tag host proto port state service product version extra hostname ls le lq fs fe hist h st
@@ -269,6 +279,11 @@ red_services_show() {
         printf '  %s%-10s%s' "$T_LABEL" "History" "$C_RESET"
         for h in $hist; do st="${h#*:}"; printf ' %s=%s' "${h%%:*}" "$st"; done
         printf '\n'
+        # Lo que encontraron los scripts de nmap. Es texto de la víctima, ya sin controles
+        h=""
+        grep -qF "script"$'\t'"${host}"$'\t'"${proto}"$'\t'"${port}"$'\t' "$cache" &&
+            h="$("$(svc_python)" -I "$URB_HOME/lib/nmap_services.py" port "$cache" "$host" "$proto" "$port")"
+        [[ -n "$h" ]] && printf '  %sNmap scripts%s\n%s\n' "$T_LABEL" "$C_RESET" "$h"
         msg_dim "  Key for future links: ${host}:${port}/${proto}"
     done <"$cache"
     if (( n == 0 )); then msg_err "No service on '${ref}' in this lab's scans."; msg_dim "    See: urb red services --all"; return 1; fi

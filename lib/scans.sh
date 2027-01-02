@@ -237,7 +237,7 @@ svc_refresh() {
     scn_sync "$lab" || { SVC_ERR="$SCN_ERR"; return 1; }
     dir="$(scn_dir "$lab")"
     cache="$(svc_cache "$lab")"
-    sig="$(scn_signature "$lab")"
+    sig="2:$(scn_signature "$lab")"      # 2: la caché guarda también lo que dicen los scripts
     if (( ! force )) && [[ -r "$cache" ]]; then
         IFS= read -r line <"$cache" || line=""
         [[ "$line" == "#sig"$'\t'"$sig" ]] && return 0

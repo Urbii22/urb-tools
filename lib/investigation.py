@@ -131,7 +131,8 @@ def report(lab):
                 present = False
             out.append(f"- Evidence: {cell(e)} ({'present' if present else 'missing or outside lab'})")
         for note in fields.get('note', []):
-            out.append(f"- Investigation note: {cell(note)}")
+            when, _, text = note.partition('|')
+            out.append(f"- Investigation note: {cell(when + ' — ' + text if text else note)}")
         out.append('')
     out += ['## Research notes', '']
     notes = lab / 'notes' / 'notes.md'
